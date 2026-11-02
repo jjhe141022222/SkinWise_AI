@@ -1,0 +1,417 @@
+/* ===================================================================
+   SKINWISE AI - Clean Beauty & Dermatology Laboratory Design System
+   Color Palette: Sage Green, Soft Beige, Ivory, White, Charcoal
+   Brand Tagline: "Understand Your Skincare Before You Apply."
+   =================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root {
+  /* Surface & Background - Clean Beauty Dermatology Lab */
+  --bg-primary: #FAF8F5;          /* Warm Ivory */
+  --bg-secondary: #F4F1DE;        /* Soft Warm Beige */
+  --bg-card: #FFFFFF;             /* Pure Crisp White Card */
+  --bg-card-hover: #FCFBF9;       /* Subtle warm surface hover */
+  --bg-card-tint: #F7F5EE;        /* Soft Beige Tint Card */
+  --bg-glass: rgba(255, 255, 255, 0.92);
+
+  /* Primary Accent: Sage Green (Trust, Biology & Botanical Precision) */
+  --sage-primary: #52796F;        /* Deep Sage Green */
+  --sage-dark: #354F52;           /* Dark Forest Sage */
+  --sage-medium: #6B8F80;         /* Pure Natural Sage */
+  --sage-light: #84A98C;          /* Soft Minty Sage */
+  --sage-soft: #E8EFEA;           /* Very Soft Sage Mist */
+  --sage-border: rgba(82, 121, 111, 0.22);
+  --sage-glow: rgba(82, 121, 111, 0.15);
+
+  /* Warm Beige & Accents */
+  --beige-warm: #EAE6D7;
+  --beige-soft: #F4F1DE;
+  --beige-light: #FAF8F2;
+  --amber-soft: #D97706;
+  --amber-light: #FEF3C7;
+  --rose-soft: #E11D48;
+  --rose-light: #FFE4E6;
+  --blue-soft: #2563EB;
+  --blue-light: #DBEAFE;
+
+  /* Typography: Charcoal & Slate */
+  --charcoal-dark: #1E2528;       /* Primary Titles */
+  --charcoal-body: #2D3748;       /* Body Text */
+  --charcoal-muted: #5A6A72;      /* Secondary Labels */
+  --charcoal-dim: #88969E;        /* Subtle Footnotes */
+
+  /* Borders & Shadows */
+  --border-subtle: #E8E4DA;
+  --border-card: #E4E0D5;
+  --border-focus: #52796F;
+  --shadow-xs: 0 1px 3px rgba(45, 55, 72, 0.04);
+  --shadow-sm: 0 3px 10px rgba(45, 55, 72, 0.05);
+  --shadow-md: 0 10px 28px -4px rgba(45, 55, 72, 0.07), 0 2px 6px -1px rgba(45, 55, 72, 0.03);
+  --shadow-lg: 0 20px 45px -8px rgba(45, 55, 72, 0.09), 0 4px 12px -2px rgba(45, 55, 72, 0.03);
+  --shadow-sage: 0 10px 30px -5px rgba(82, 121, 111, 0.16);
+
+  /* Radius (Smooth Rounded Cards) */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-xl: 32px;
+  --radius-full: 9999px;
+
+  /* Typography */
+  --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-heading: 'Outfit', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  /* Transitions */
+  --trans-fast: 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  --trans-med: 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Base Reset */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-size: 16px;
+  scroll-behavior: smooth;
+  background-color: var(--bg-primary);
+}
+
+body {
+  font-family: var(--font-body);
+  background-color: var(--bg-primary);
+  color: var(--charcoal-body);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  min-height: 100vh;
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* Subtle Organic Ambient Gradients */
+body::before {
+  content: "";
+  position: fixed;
+  top: -150px;
+  right: -100px;
+  width: 600px;
+  height: 600px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(132, 169, 140, 0.12) 0%, rgba(244, 241, 222, 0.05) 70%, transparent 100%);
+  z-index: -1;
+  pointer-events: none;
+}
+
+body::after {
+  content: "";
+  position: fixed;
+  bottom: -200px;
+  left: -150px;
+  width: 700px;
+  height: 700px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(234, 230, 215, 0.4) 0%, rgba(250, 248, 245, 0) 70%);
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* Layout Container */
+.app-container {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* Typography Defaults */
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-heading);
+  color: var(--charcoal-dark);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+p {
+  color: var(--charcoal-body);
+}
+
+a {
+  color: var(--sage-primary);
+  text-decoration: none;
+  transition: color var(--trans-fast);
+}
+
+a:hover {
+  color: var(--sage-dark);
+}
+
+/* Header & Navigation Bar */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(250, 248, 245, 0.88);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 14px 0;
+  transition: all var(--trans-med);
+}
+
+.header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+/* Brand Identity */
+.brand-area {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.brand-logo-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, var(--sage-medium), var(--sage-dark));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #FFFFFF;
+  font-size: 22px;
+  box-shadow: 0 4px 12px rgba(82, 121, 111, 0.25);
+  transition: transform var(--trans-fast);
+}
+
+.brand-area:hover .brand-logo-icon {
+  transform: scale(1.05);
+}
+
+.brand-title-wrap h1 {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--charcoal-dark);
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.brand-tagline {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--sage-primary);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  display: block;
+}
+
+/* Main Navigation Bar */
+.main-nav {
+  display: flex;
+  align-items: center;
+  background: rgba(244, 241, 222, 0.6);
+  padding: 4px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-subtle);
+  gap: 2px;
+}
+
+.nav-btn {
+  background: transparent;
+  border: none;
+  outline: none;
+  cursor: pointer;
+  padding: 8px 16px;
+  font-family: var(--font-body);
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--charcoal-muted);
+  border-radius: var(--radius-full);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  transition: all var(--trans-fast);
+}
+
+.nav-btn:hover {
+  color: var(--charcoal-dark);
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.nav-btn.active {
+  background: var(--bg-card);
+  color: var(--sage-dark);
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(45, 55, 72, 0.08);
+}
+
+/* User Profile Badge (Top Right) */
+.user-profile-badge-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--bg-card);
+  padding: 6px 14px 6px 8px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-card);
+  cursor: pointer;
+  transition: all var(--trans-fast);
+  box-shadow: var(--shadow-xs);
+}
+
+.user-profile-badge-btn:hover {
+  border-color: var(--sage-medium);
+  box-shadow: 0 4px 12px rgba(82, 121, 111, 0.12);
+  transform: translateY(-1px);
+}
+
+.profile-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--sage-soft);
+  color: var(--sage-dark);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+}
+
+.profile-info {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.profile-lbl {
+  font-size: 0.68rem;
+  color: var(--charcoal-dim);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.profile-val {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--charcoal-dark);
+}
+
+/* Main Content Area */
+.main-content {
+  padding: 36px 0 72px 0;
+}
+
+.tab-content {
+  display: none;
+  animation: fadeIn 0.3s ease;
+}
+
+.tab-content.active {
+  display: block;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Hero Section */
+.hero-banner {
+  text-align: center;
+  max-width: 780px;
+  margin: 0 auto 36px auto;
+  padding: 20px 0;
+}
+
+.hero-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: var(--radius-full);
+  background: var(--sage-soft);
+  color: var(--sage-dark);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: 16px;
+  border: 1px solid rgba(82, 121, 111, 0.2);
+}
+
+.hero-title {
+  font-size: 2.6rem;
+  line-height: 1.2;
+  color: var(--charcoal-dark);
+  margin-bottom: 14px;
+  font-weight: 800;
+}
+
+.hero-title span {
+  color: var(--sage-primary);
+}
+
+.hero-subtitle {
+  font-size: 1.08rem;
+  color: var(--charcoal-muted);
+  line-height: 1.6;
+  max-width: 660px;
+  margin: 0 auto;
+}
+
+/* Trust Badges Bar */
+.trust-badges-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+
+.trust-badge-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: var(--charcoal-muted);
+  font-weight: 600;
+}
+
+.trust-badge-item span {
+  color: var(--sage-primary);
+}
+
+/* Footer */
+.site-footer {
+  border-top: 1px solid var(--border-subtle);
+  background: #F7F5EE;
+  padding: 48px 0 32px 0;
+  margin-top: 80px;
+}
+
+.footer-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin-bottom: 28px;
+}
+
+.footer-disclaimer {
+  border-top: 1px solid #EAE6D7;
+  padding-top: 20px;
+  font-size: 0.8rem;
+  color: var(--charcoal-muted);
+  line-height: 1.5;
+}

@@ -1,0 +1,94 @@
+/* ===================================================================
+   SKINWISE AI - Responsive Media Queries
+   Optimal for Mobile (320px+), Tablet (768px+), Desktop (1024px+)
+   =================================================================== */
+
+@media (max-width: 1024px) {
+  .ocr-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .metrics-row {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .alerts-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .report-header-top {
+    flex-direction: column;
+  }
+
+  .compatibility-gauge-box {
+    width: 100%;
+  }
+}
+
+@media (max-width: 768px) {
+  .header-inner {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .main-nav {
+    overflow-x: auto;
+    padding: 4px;
+    justify-content: flex-start;
+  }
+
+  .nav-btn {
+    white-space: nowrap;
+    padding: 6px 12px;
+    font-size: 0.8rem;
+  }
+
+  .user-profile-badge-btn {
+    justify-content: center;
+    width: 100%;
+  }
+
+  .hero-title {
+    font-size: 1.85rem;
+  }
+
+  .hero-subtitle {
+    font-size: 0.95rem;
+  }
+
+  .metrics-row {
+    grid-template-columns: 1fr;
+  }
+
+  .scanner-header-bar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .scanner-mode-tabs {
+    width: 100%;
+  }
+
+  .mode-tab-btn {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .product-name-input-bar {
+    flex-direction: column;
+  }
+
+  .report-product-title {
+    font-size: 1.45rem;
+  }
+
+  .modal-dialog {
+    padding: 20px;
+    max-height: 95vh;
+  }
+
+  .chatbot-container {
+    height: 520px;
+  }
+}
