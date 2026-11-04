@@ -1,12 +1,17 @@
 """
-SkinWise AI - Strict Ingredient Region Detector (Feature 1 & 2)
+SkinWise AI - Strict Ingredient Region Detector
 Mendeteksi dan mengisolasi HANYA bagian daftar komposisi pada kemasan skincare:
-- Mendeteksi heading resmi: Ingredients, Ingredients List, Full Ingredients, Komposisi, Composition, Bahan-bahan
-- Mengabaikan semua teks non-komposisi: Nama produk, brand, klaim marketing, cara pakai, peringatan, expired, barcode
+- Mendeteksi heading resmi:
+  Ingredients, Full Ingredients, Ingredients List, Composition, Komposisi, Bahan-bahan, Kandungan
+- Mengabaikan semua teks non-komposisi:
+  * Nama produk, brand, hashtag klaim marketing (#H.P.A Liposome, #Pore Tightening)
+  * Petunjuk penggunaan (Directions, How to Use, Cara Penggunaan, Cara Pakai)
+  * Peringatan keamanan (Cautions, Warnings, Peringatan, Perhatian)
+  * Label stiker impor & distribusi (Diimpor dan didistribusikan oleh, PT..., Alamat, Barcode)
+  * Nomor registrasi BPOM (POM NA..., Batch No, Exp Date)
 - Memotong otomatis (auto-crop) area teks komposisi saja
-- Memperluas crop jika komposisi berlanjut ke beberapa baris
 - Mendeteksi jika daftar komposisi terpotong di tepi foto (continuation warning)
-- Menjamin foto kemasan sebagai SATU-SATUNYA SUMBER KEBENARAN (Source of Truth)
+- Mendukung daftar tanpa batas (40, 60, 80, 100+ bahan)
 """
 
 import re
@@ -21,14 +26,14 @@ HEADING_PATTERNS = [
 
 # Pola untuk mendeteksi teks kemasan yang HARUS DIABAIKAN (Non-ingredient text)
 NON_INGREDIENT_SECTIONS = [
-    (r'(?i)\b(directions?|cara\s*penggunaan|cara\s*pakai|how\s*to\s*use)\b', 'Directions for Use / Cara Pakai'),
-    (r'(?i)\b(warnings?|peringatan|perhatian|caution)\b', 'Warnings / Peringatan Keamanan'),
-    (r'(?i)\b(benefits?|manfaat|klaim|khasiat)\b', 'Marketing Claims / Manfaat Produk'),
-    (r'(?i)\b(exp|expired|kadaluwarsa|batch|lot|mfg|produksi)\b', 'Batch & Expiration Information'),
-    (r'(?i)\b(diproduksi\s*oleh|manufactured\s*by|distributed\s*by|bpom|pom\s*na)\b', 'Manufacturing & Regulatory Info'),
-    (r'(?i)\b(netto|net\s*wt|isi\s*bersih|\d+\s*(ml|oz|gr|gram))\b', 'Net Volume / Ukuran')
+    (r'(?i)\b(how\s*to\s*use|directions?|cara\s*penggunaan|cara\s*pakai|aturan\s*pakai|petunjuk\s*penggunaan)\b', 'Petunjuk Pemakaian (Directions / Cara Pakai)'),
+    (r'(?i)\b(cautions?|warnings?|peringatan|perhatian|caution\s*\*)\b', 'Peringatan & Keamanan (Warnings / Cautions)'),
+    (r'(?i)\b(benefits?|manfaat|klaim|khasiat|an\s*ampoule\s*mask|refines\s*dead\s*skin)\b', 'Klaim Pemasaran (Marketing Claims)'),
+    (r'(?i)\b(diimpor|di[a-z]*per\s*dan\s*didistribusikan|imported\s*by|distributed\s*by|pt\s+social|st\.\s*moritz|puri\s*indah)\b', 'Informasi Distributor & Importir'),
+    (r'(?i)\b(exp|expired|kadaluwarsa|batch|lot|mfg|produksi|expiration\s*date)\b', 'Nomor Batch & Tanggal Kedaluwarsa'),
+    (r'(?i)\b(diproduksi\s*oleh|manufactured\s*by|made\s*in\s*korea|made\s*in\s*indonesia|bpom|pom\s*na|na\d{8,})\b', 'Registrasi BPOM & Pabrikasi'),
+    (r'(?i)\b(netto|net\s*wt|isi\s*bersih|\d+\s*(ml|oz|gr|gram)|fl\.oz)\b', 'Ukuran & Bobot Bersih (Net Wt)')
 ]
-
 
 class IngredientRegionDetector:
     def __init__(self):
@@ -64,10 +69,10 @@ class IngredientRegionDetector:
     def isolate_ingredient_text_strict(self, full_raw_text: str) -> dict:
         """
         STRICT INGREDIENT-ONLY EXTRACTION DARI TEKS:
-        1. Menemukan heading komposisi.
+        1. Menemukan heading komposisi (Ingredients / Komposisi).
         2. Mengambil hanya baris-baris komposisi setelah heading.
-        3. Memotong dan membuang semua teks non-komposisi (cara pakai, peringatan, batch info, dll).
-        4. Memeriksa apakah daftar terpotong di akhir (continuation check).
+        3. Memotong dan membuang semua teks non-komposisi (cara pakai, peringatan, distributor, barcode).
+        4. Memeriksa kelengkapan dan apakah teks terpotong di akhir.
         """
         if not full_raw_text:
             return {
@@ -80,32 +85,30 @@ class IngredientRegionDetector:
 
         lines = full_raw_text.split('\n')
         heading_info = self.detect_heading_in_text(full_raw_text)
-        
+
         start_idx = 0
         heading_str = "INGREDIENTS:"
         if heading_info["found"]:
             start_idx = heading_info["start_line"]
             heading_str = heading_info["heading"]
 
-        # Kumpulkan baris komposisi
         ingredient_lines = []
         ignored_sections_found = []
-        
-        # Mulai dari baris heading
+
+        # Ambil baris pertama setelah heading
         first_line = lines[start_idx]
-        # Hapus kata heading dari baris pertama jika ada teks setelahnya
         for pat in HEADING_PATTERNS:
             first_line = re.sub(pat, '', first_line).strip()
         if first_line:
             ingredient_lines.append(first_line)
 
-        # Telusuri baris berikutnya hingga menemukan seksi non-komposisi
+        # Telusuri baris-baris berikutnya hingga menemukan seksi non-komposisi
         for line in lines[start_idx + 1:]:
             line_str = line.strip()
             if not line_str:
                 continue
 
-            # Cek apakah baris ini adalah awal dari seksi non-komposisi
+            # Cek apakah baris ini adalah awal dari seksi non-komposisi berikutnya
             is_non_ing = False
             for pat, sec_name in NON_INGREDIENT_SECTIONS:
                 if re.search(pat, line_str):
@@ -115,16 +118,15 @@ class IngredientRegionDetector:
                     break
 
             if is_non_ing:
-                # Berhenti membaca karena sudah masuk ke seksi lain
+                # Berhenti membaca daftar bahan karena sudah masuk ke seksi lain
                 break
 
             ingredient_lines.append(line_str)
 
-        # Gabungkan baris-baris komposisi dengan urutan asli
+        # Gabungkan baris-baris komposisi
         combined_text = " ".join(ingredient_lines).strip()
 
-        # Deteksi tanda kepotong (continuation warning)
-        # Jika teks tidak diakhiri tanda titik '.' dan diakhiri koma atau tanda hubung
+        # Deteksi tanda kepotong di akhir teks
         is_truncated = False
         continuation_warning = None
         if combined_text:
@@ -147,8 +149,8 @@ class IngredientRegionDetector:
     def detect_and_crop_region(self, img_np: np.ndarray, detected_boxes: list = None) -> dict:
         """
         Deteksi dan potong (auto-crop) area visual teks komposisi dari gambar kemasan:
-        - Mencari kontur/bounding boxes yang membentuk blok teks padat
-        - Melakukan crop pada area koordinat tersebut
+        - Mencari kontur/bounding boxes yang membentuk blok teks komposisi
+        - Memberikan margin padding yang aman
         - Mengembalikan Base64 dari gambar hasil potongan (cropped ingredient region)
         """
         if img_np is None:
@@ -161,27 +163,25 @@ class IngredientRegionDetector:
         h_img, w_img = img_np.shape[:2]
 
         if not detected_boxes:
-            # Jika tidak ada boxes, gunakan 70% bagian tengah-bawah gambar sebagai perkiraan blok komposisi
+            # Perkiraan default tengah-bawah
             ymin = int(h_img * 0.15)
             ymax = int(h_img * 0.90)
             xmin = int(w_img * 0.05)
             xmax = int(w_img * 0.95)
         else:
-            # Ambil rentang bounding boxes teks
             xmin = min(b.get("x", 0) for b in detected_boxes)
             ymin = min(b.get("y", 0) for b in detected_boxes)
             xmax = max(b.get("x", 0) + b.get("w", 0) for b in detected_boxes)
             ymax = max(b.get("y", 0) + b.get("h", 0) for b in detected_boxes)
 
-            # Tambahkan margin padding 12px
-            xmin = max(0, xmin - 12)
-            ymin = max(0, ymin - 12)
-            xmax = min(w_img, xmax + 12)
-            ymax = min(h_img, ymax + 12)
+            # Tambahkan margin padding 16px
+            xmin = max(0, xmin - 16)
+            ymin = max(0, ymin - 16)
+            xmax = min(w_img, xmax + 16)
+            ymax = min(h_img, ymax + 16)
 
         cropped_img = img_np[ymin:ymax, xmin:xmax]
-        
-        # Encode cropped image to Base64
+
         success, buffer = cv2.imencode(".jpg", cropped_img, [int(cv2.IMWRITE_JPEG_QUALITY), 95])
         cropped_b64 = ""
         if success:

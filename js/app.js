@@ -568,6 +568,29 @@ document.addEventListener("DOMContentLoaded", () => {
     };
   }
 
+  let verifSearchFilter = "";
+  const verifSearchInput = document.getElementById("verifSearchInput");
+  const btnToggleExpandList = document.getElementById("btnToggleExpandList");
+
+  if (verifSearchInput && !verifSearchInput.dataset.bound) {
+    verifSearchInput.dataset.bound = "true";
+    verifSearchInput.addEventListener("input", (e) => {
+      verifSearchFilter = e.target.value.trim().toLowerCase();
+      renderVerificationList();
+    });
+  }
+
+  if (btnToggleExpandList && !btnToggleExpandList.dataset.bound) {
+    btnToggleExpandList.dataset.bound = "true";
+    btnToggleExpandList.addEventListener("click", () => {
+      const listContainer = document.getElementById("verifListScroll");
+      if (listContainer) {
+        const isExp = listContainer.classList.toggle("expanded");
+        btnToggleExpandList.innerHTML = isExp ? "↕️ Ciutkan" : "↕️ Buka Semua";
+      }
+    });
+  }
+
   // Render Daftar Bahan di Panel Kanan
   function renderVerificationList() {
     const listContainer = document.getElementById("verifListScroll");
@@ -603,7 +626,20 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    listContainer.innerHTML = verifiedIngredientsData.map((item, idx) => {
+    let itemsToRender = verifiedIngredientsData.map((item, idx) => ({ item, idx }));
+    if (verifSearchFilter) {
+      itemsToRender = itemsToRender.filter(({ item }) => {
+        const name = (item.display_name || item.raw_extracted || "").toLowerCase();
+        return name.includes(verifSearchFilter);
+      });
+    }
+
+    if (itemsToRender.length === 0) {
+      listContainer.innerHTML = `<div style="text-align: center; padding: 20px; color: var(--charcoal-muted); font-size: 0.85rem;">Tidak ada bahan yang cocok dengan kata kunci "<strong>${escapeHtml(verifSearchFilter)}</strong>".</div>`;
+      return;
+    }
+
+    listContainer.innerHTML = itemsToRender.map(({ item, idx }) => {
       const isUnreadable = item.is_unreadable || item.status_color === "red" || String(item.raw_extracted).includes("[UNREADABLE");
       const colorClass = isUnreadable ? "red" : (item.status_color || "green");
       const labelText = isUnreadable ? "Unreadable" : (item.confidence_pct ? item.confidence_pct + '%' : item.status_label || 'High');
@@ -994,14 +1030,97 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // Bind Accuracy Benchmark Modal Handlers (Feature 10)
+  // Bind Accuracy Benchmark Modal Handlers (Feature 10 & 14)
   const openBenchmarkModalBtn = document.getElementById("openBenchmarkModalBtn");
   const benchmarkModal = document.getElementById("benchmarkModal");
   const closeBenchmarkModalBtn = document.getElementById("closeBenchmarkModalBtn");
+  const tabBtnMedihealTest = document.getElementById("tabBtnMedihealTest");
+  const tabBtnSyntheticBench = document.getElementById("tabBtnSyntheticBench");
+  const paneMedihealTest = document.getElementById("paneMedihealTest");
+  const paneSyntheticBench = document.getElementById("paneSyntheticBench");
+  const btnReloadMedihealBench = document.getElementById("btnReloadMedihealBench");
+
+  if (tabBtnMedihealTest && tabBtnSyntheticBench && paneMedihealTest && paneSyntheticBench) {
+    tabBtnMedihealTest.addEventListener("click", () => {
+      tabBtnMedihealTest.classList.add("active");
+      tabBtnSyntheticBench.classList.remove("active");
+      paneMedihealTest.style.display = "block";
+      paneSyntheticBench.style.display = "none";
+    });
+
+    tabBtnSyntheticBench.addEventListener("click", () => {
+      tabBtnSyntheticBench.classList.add("active");
+      tabBtnMedihealTest.classList.remove("active");
+      paneSyntheticBench.style.display = "block";
+      paneMedihealTest.style.display = "none";
+    });
+  }
+
+  async function loadMedihealBenchmark() {
+    const tableBody = document.getElementById("medihealTableBody");
+    if (!tableBody) return;
+    tableBody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding: 20px; color: var(--charcoal-muted);">Memuat hasil uji nyata Mediheal 45 bahan...</td></tr>`;
+
+    try {
+      const resp = await fetch("/api/benchmark/mediheal-test");
+      if (resp.ok) {
+        const data = await resp.json();
+        renderMedihealBenchmarkTable(data);
+      }
+    } catch (e) {
+      console.warn("Could not load Mediheal benchmark:", e);
+      tableBody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding: 20px; color: #ef4444;">Gagal memuat data benchmark.</td></tr>`;
+    }
+  }
+
+  function renderMedihealBenchmarkTable(data) {
+    const tableBody = document.getElementById("medihealTableBody");
+    if (!tableBody || !data.comparison_table) return;
+
+    if (data.summary_after_upgrade) {
+      const medTested = document.getElementById("medTestedRecall");
+      const medOld = document.getElementById("medOldRecall");
+      const medPrec = document.getElementById("medNewPrecision");
+      const medCer = document.getElementById("medNewCer");
+      if (medTested) medTested.textContent = `${data.summary_after_upgrade.ingredients_displayed} / ${data.total_ingredients_on_packaging}`;
+      if (medOld && data.summary_before_upgrade) medOld.textContent = `${data.summary_before_upgrade.correct_matches} / ${data.total_ingredients_on_packaging}`;
+      if (medPrec) medPrec.textContent = `${data.summary_after_upgrade.precision}`;
+      if (medCer) medCer.textContent = `${data.summary_after_upgrade.cer}`;
+    }
+
+    tableBody.innerHTML = data.comparison_table.map(row => {
+      const isAkurat = row.new_status && row.new_status.includes("Akurat");
+      const isOldAkurat = row.old_status === "Sesuai";
+      const statusBadge = isAkurat 
+        ? `<span class="verif-status-badge green">Akurat 100%</span>`
+        : `<span class="verif-status-badge yellow">${escapeHtml(row.new_status)}</span>`;
+      
+      const oldBadge = isOldAkurat
+        ? `<span style="color: #059669; font-weight: 600;">${escapeHtml(row.old_ocr)}</span>`
+        : `<span style="color: #ef4444; text-decoration: line-through;">${escapeHtml(row.old_ocr)}</span> <span style="font-size:0.7rem; color:#94a3b8;">(${escapeHtml(row.old_status)})</span>`;
+
+      return `
+        <tr>
+          <td style="font-weight: 700; color: var(--charcoal-muted);">${row.order}.</td>
+          <td><strong>${escapeHtml(row.ground_truth)}</strong></td>
+          <td>${oldBadge}</td>
+          <td style="color: #059669; font-weight: 700;">${escapeHtml(row.new_ocr)}</td>
+          <td>${statusBadge}</td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  if (btnReloadMedihealBench) {
+    btnReloadMedihealBench.addEventListener("click", () => {
+      loadMedihealBenchmark();
+    });
+  }
 
   if (openBenchmarkModalBtn && benchmarkModal) {
     openBenchmarkModalBtn.addEventListener("click", async () => {
       benchmarkModal.classList.add("active");
+      loadMedihealBenchmark();
       try {
         const resp = await fetch("/api/benchmark/accuracy");
         if (resp.ok) {

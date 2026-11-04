@@ -1312,6 +1312,36 @@
   flex-direction: column;
   gap: 8px;
   padding-right: 6px;
+  transition: max-height var(--trans-medium);
+}
+
+.verif-list-scroll.expanded {
+  max-height: 900px;
+}
+
+.benchmark-tab-bar {
+  display: flex;
+  gap: 8px;
+  border-bottom: 2px solid var(--border-card);
+  margin-bottom: 16px;
+}
+
+.benchmark-tab-btn {
+  padding: 8px 16px;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--charcoal-muted);
+  cursor: pointer;
+  transition: all var(--trans-fast);
+}
+
+.benchmark-tab-btn.active {
+  color: var(--sage-dark);
+  border-bottom-color: var(--sage-primary);
 }
 
 .verif-item-card {

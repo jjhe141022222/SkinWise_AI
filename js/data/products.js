@@ -2,6 +2,20 @@
 
 export const POPULAR_PRODUCTS = [
   {
+    id: "mediheal_hpa_mask",
+    name: "Derma Ampoule Mask H.P.A (LHA & PHA)",
+    brand: "Mediheal",
+    category: "Sheet Mask / Ampoule Mask",
+    badge: "Uji Nyata: 45 Ingredients",
+    rating: 4.9,
+    price: "Rp 29.000 (26ml)",
+    inciText: `Water, Dipropylene Glycol, Propanediol, Glycerin, Niacinamide, 1,2-Hexanediol, Trehalose, Hydroxyacetophenone, Carbomer, Arginine, Panthenol, Polyglyceryl-10 Laurate, Adenosine, Rosa Damascena Flower Water, Xanthan Gum, Pyrus Communis (Pear) Fruit Extract, Disodium EDTA, Lactobacillus Ferment Lysate, Lactococcus Ferment Lysate, Bifida Ferment Filtrate, Bifida Ferment Lysate, Saccharomyces Ferment Filtrate, Butylene Glycol, Allantoin, Hedera Helix (Ivy) Leaf/Stem Extract, Streptococcus Thermophilus Ferment, Hydrogenated Lecithin, Glycine, Glutamic Acid, Aspartic Acid, Sodium Polyacrylate, Taraxacum Officinale (Dandelion) Rhizome/Root Extract, Sodium Chloride, Perilla Frutescens Leaf Extract, Cyperus Rotundus Root Extract, Serine, Histidine, Alanine, Threonine, Proline, Acrylates/C10-30 Alkyl Acrylate Crosspolymer, Magnesium Chloride, Gluconolactone, Capryloyl Salicylic Acid, Calcium Chloride`,
+    keyFeatures: ["45 Bahan Terbaca Lengkap (Tanpa Batas 25)", "LHA & PHA Gentle Exfoliating", "5 Probiotik Ferment Lysate", "9 Asam Amino Alami"],
+    targetConcerns: ["textured_skin", "clogged_pores", "dullness", "sensitive"],
+    texture: "Ampoule Mask Lembut Menyerap Sempurna",
+    summary: "Masker ampul berformulasi 45 bahan lengkap dengan kombinasi eksfoliasi lembut LHA/PHA, 5 kompleks fermentasi ragi/bakteri baik, dan 9 asam amino esensial."
+  },
+  {
     id: "skintific_5x_ceramide",
     name: "5X Ceramide Barrier Repair Moisture Gel",
     brand: "Skintific",

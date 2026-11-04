@@ -1,6 +1,33 @@
 // SkinWise AI - Sample Products Catalog
 export const SAMPLE_PRODUCTS_CATALOG = [
   {
+    id: "mediheal_hpa_mask",
+    name: "Derma Ampoule Mask H.P.A (LHA & PHA)",
+    brand: "Mediheal",
+    category: "Sheet Mask (45 Bahan)",
+    presetKey: "mediheal_hpa_mask",
+    price: "Rp 29.000",
+    image: "assets/sample_thumb.png",
+    packagingInfo: "Kemasan Sachet Sheet Mask Korea dengan daftar 45 bahan lengkap (termasuk stiker distributor Indonesia).",
+    inciList: [
+      "Water", "Dipropylene Glycol", "Propanediol", "Glycerin", "Niacinamide",
+      "1,2-Hexanediol", "Trehalose", "Hydroxyacetophenone", "Carbomer", "Arginine",
+      "Panthenol", "Polyglyceryl-10 Laurate", "Adenosine", "Rosa Damascena Flower Water",
+      "Xanthan Gum", "Pyrus Communis (Pear) Fruit Extract", "Disodium EDTA",
+      "Lactobacillus Ferment Lysate", "Lactococcus Ferment Lysate", "Bifida Ferment Filtrate",
+      "Bifida Ferment Lysate", "Saccharomyces Ferment Filtrate", "Butylene Glycol",
+      "Allantoin", "Hedera Helix (Ivy) Leaf/Stem Extract", "Streptococcus Thermophilus Ferment",
+      "Hydrogenated Lecithin", "Glycine", "Glutamic Acid", "Aspartic Acid",
+      "Sodium Polyacrylate", "Taraxacum Officinale (Dandelion) Rhizome/Root Extract",
+      "Sodium Chloride", "Perilla Frutescens Leaf Extract", "Cyperus Rotundus Root Extract",
+      "Serine", "Histidine", "Alanine", "Threonine", "Proline",
+      "Acrylates/C10-30 Alkyl Acrylate Crosspolymer", "Magnesium Chloride",
+      "Gluconolactone", "Capryloyl Salicylic Acid", "Calcium Chloride"
+    ],
+    primaryActives: ["LHA (Capryloyl Salicylic Acid)", "PHA (Gluconolactone)", "5 Ferment Probiotics", "9 Essential Amino Acids"],
+    claims: "Eksfoliasi lembut mengangkat sel kulit mati, mengencangkan pori, dan menghaluskan tekstur kulit."
+  },
+  {
     id: "skintific_ceramide",
     name: "5X Ceramide Barrier Repair Moisture Gel",
     brand: "Skintific",
