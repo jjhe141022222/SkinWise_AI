@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: skinwise-ai-api
+    runtime: docker
+    rootDir: backend_api
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: AUTH_PROVIDER
+        value: local
+      - key: DATABASE_URL
+        fromDatabase:
+          name: skinwise-ai-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: FRONTEND_ORIGIN
+        sync: false
+      - key: PRIVATE_STORAGE_DIR
+        value: /tmp/skinwise_private_storage
+      - key: OPENAI_API_KEY
+        sync: false
+
+databases:
+  - name: skinwise-ai-db
+    plan: free
+    databaseName: skinwise
+    user: skinwise

@@ -1,0 +1,46 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --sw-forest: #244A40;
+  --sw-sage: #52796F;
+  --sw-mint: #84A98C;
+  --sw-canvas: #FAF8F5;
+  --sw-beige: #F4F1DE;
+  --sw-surface: #FFFFFF;
+  --sw-surface-subtle: #F7F4EC;
+  --sw-text-primary: #1E2528;
+  --sw-text-secondary: #64747A;
+  --sw-border: #E5E2DA;
+}
+
+[data-theme="dark"] {
+  --sw-canvas: #131918;
+  --sw-surface: #1A2220;
+  --sw-surface-subtle: #202A27;
+  --sw-text-primary: #F1F4F2;
+  --sw-text-secondary: #9CA8A4;
+  --sw-border: #2C3835;
+}
+
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: var(--sw-canvas);
+    color: var(--sw-text-primary);
+  }
+}
+
+@layer components {
+  .clinical-card {
+    background-color: var(--sw-surface);
+    border: 1px solid var(--sw-border);
+    border-radius: 12px;
+    box-shadow: 0 1px 2px rgba(30, 37, 40, 0.04), 0 4px 12px rgba(30, 37, 40, 0.03);
+  }
+
+  .clinical-badge {
+    @apply inline-flex items-center gap-1.5 rounded-md px-2.5 py-0.5 text-xs font-medium border;
+  }
+}

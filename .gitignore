@@ -47,3 +47,14 @@ wheels/
 .gemini/
 .agents/
 scratch/
+
+# Virtualenvs, Local DBs, Private Uploads & Node
+.venv/
+*.db
+*.sqlite
+*.sqlite3
+private_storage/
+backend_api/private_storage/
+node_modules/
+frontend-web/node_modules/
+frontend-web/dist/

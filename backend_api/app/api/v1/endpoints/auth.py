@@ -1,0 +1,151 @@
+from datetime import datetime, timedelta, timezone
+from fastapi import APIRouter, Depends, status
+from sqlalchemy.orm import Session
+
+from app.core.config import get_settings
+from app.core.dependencies import get_current_user
+from app.core.exceptions import conflict_error, unauthorized_error
+from app.core.security import (
+    create_access_token,
+    generate_refresh_token,
+    hash_password,
+    hash_token,
+    verify_password,
+)
+from app.db.session import get_db
+from app.models.tables import PasswordResetToken, RefreshToken, User, UserProfile
+from app.schemas.schemas import (
+    PasswordResetConfirmRequest,
+    PasswordResetRequest,
+    RefreshTokenRequest,
+    TokenResponse,
+    UserLoginRequest,
+    UserRegisterRequest,
+    UserResponse,
+)
+
+router = APIRouter(prefix="/auth", tags=["auth"])
+
+
+def _issue_tokens(db: Session, user: User) -> TokenResponse:
+    settings = get_settings()
+    access = create_access_token(subject=user.id, role=user.role)
+    raw_refresh = generate_refresh_token()
+    db.add(
+        RefreshToken(
+            user_id=user.id,
+            token_hash=hash_token(raw_refresh),
+            expires_at=datetime.now(timezone.utc) + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS),
+        )
+    )
+    db.commit()
+    return TokenResponse(
+        access_token=access,
+        refresh_token=raw_refresh,
+        expires_in_seconds=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+    )
+
+
+@router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
+def register(payload: UserRegisterRequest, db: Session = Depends(get_db)):
+    existing = db.query(User).filter(User.email == payload.email.lower()).first()
+    if existing:
+        raise conflict_error("Email is already registered")
+    user = User(
+        email=payload.email.lower(),
+        password_hash=hash_password(payload.password),
+        full_name=payload.full_name.strip(),
+        role="USER",
+    )
+    db.add(user)
+    db.flush()
+    db.add(UserProfile(user_id=user.id))
+    db.commit()
+    db.refresh(user)
+    return user
+
+
+@router.post("/login", response_model=TokenResponse)
+def login(payload: UserLoginRequest, db: Session = Depends(get_db)):
+    user = db.query(User).filter(User.email == payload.email.lower()).first()
+    if not user or not verify_password(payload.password, user.password_hash):
+        raise unauthorized_error("Invalid email or password")
+    if not user.is_active:
+        raise unauthorized_error("Account is inactive")
+    return _issue_tokens(db, user)
+
+
+@router.post("/refresh", response_model=TokenResponse)
+def refresh_access_token(payload: RefreshTokenRequest, db: Session = Depends(get_db)):
+    hashed = hash_token(payload.refresh_token)
+    rt = db.query(RefreshToken).filter(RefreshToken.token_hash == hashed).first()
+    now = datetime.now(timezone.utc)
+    if not rt or rt.revoked_at is not None:
+        raise unauthorized_error("Refresh token is invalid or revoked")
+    exp = rt.expires_at if rt.expires_at.tzinfo else rt.expires_at.replace(tzinfo=timezone.utc)
+    if exp < now:
+        raise unauthorized_error("Refresh token expired")
+
+    user = db.query(User).filter(User.id == rt.user_id, User.is_active.is_(True)).first()
+    if not user:
+        raise unauthorized_error("User inactive or not found")
+
+    rt.revoked_at = now
+    db.add(rt)
+    return _issue_tokens(db, user)
+
+
+@router.post("/logout")
+def logout(payload: RefreshTokenRequest, db: Session = Depends(get_db)):
+    hashed = hash_token(payload.refresh_token)
+    rt = db.query(RefreshToken).filter(RefreshToken.token_hash == hashed).first()
+    if rt and rt.revoked_at is None:
+        rt.revoked_at = datetime.now(timezone.utc)
+        db.commit()
+    return {"status": "logged_out"}
+
+
+@router.post("/password-reset/request")
+def request_password_reset(payload: PasswordResetRequest, db: Session = Depends(get_db)):
+    user = db.query(User).filter(User.email == payload.email.lower()).first()
+    if user:
+        raw_reset = generate_refresh_token()
+        db.add(
+            PasswordResetToken(
+                user_id=user.id,
+                token_hash=hash_token(raw_reset),
+                expires_at=datetime.now(timezone.utc) + timedelta(hours=1),
+            )
+        )
+        db.commit()
+    return {"status": "ok", "message": "If the email exists, a reset flow has been initiated."}
+
+
+@router.post("/password-reset/confirm")
+def confirm_password_reset(payload: PasswordResetConfirmRequest, db: Session = Depends(get_db)):
+    hashed = hash_token(payload.reset_token)
+    prt = db.query(PasswordResetToken).filter(PasswordResetToken.token_hash == hashed).first()
+    now = datetime.now(timezone.utc)
+    if not prt or prt.used_at is not None:
+        raise unauthorized_error("Invalid or used reset token")
+    exp = prt.expires_at if prt.expires_at.tzinfo else prt.expires_at.replace(tzinfo=timezone.utc)
+    if exp < now:
+        raise unauthorized_error("Reset token expired")
+
+    user = db.query(User).filter(User.id == prt.user_id).first()
+    if not user:
+        raise unauthorized_error("User not found")
+    user.password_hash = hash_password(payload.new_password)
+    prt.used_at = now
+    db.commit()
+    return {"status": "password_updated"}
+
+
+@router.get("/me", response_model=UserResponse)
+def auth_me(current_user: User = Depends(get_current_user)):
+    return current_user
+
+
+@router.get("/status")
+def auth_status(current_user: User = Depends(get_current_user)):
+    return {"authenticated": True, "user_id": current_user.id, "role": current_user.role}
