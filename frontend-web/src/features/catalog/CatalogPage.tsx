@@ -143,7 +143,7 @@ export const CatalogPage: React.FC = () => {
       </div>
 
       {errorMsg && (
-        <div className="rounded-clinical border border-amber-200 bg-amber-50/70 p-4 text-xs text-amber-900">
+        <div className="rounded-clinical border border-[var(--sw-border)] bg-[var(--sw-surface-elevated)] p-4 text-xs text-[var(--sw-text-primary)]">
           {errorMsg}
         </div>
       )}
@@ -210,7 +210,7 @@ export const CatalogPage: React.FC = () => {
         {activeProduct && (
           <div className="space-y-4 text-xs">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded bg-mint-subtle px-2 py-0.5 font-semibold text-forest">
+              <span className="rounded bg-[var(--sw-surface-elevated)] px-2 py-0.5 font-semibold text-[var(--sw-text-accent)]">
                 {activeProduct.verification_state}
               </span>
               <span className="rounded bg-beige px-2 py-0.5 font-semibold text-ink-muted">
@@ -250,7 +250,7 @@ export const CatalogPage: React.FC = () => {
                     key={`${ing.ingredient_order}-${ing.raw_ocr_text}`}
                     className={`rounded border px-2 py-0.5 text-[11px] ${
                       ing.verification_status === 'UNKNOWN'
-                        ? 'border-amber-200 bg-amber-50 text-amber-900'
+                        ? 'border-[var(--sw-border)] bg-[var(--sw-surface-elevated)] text-[var(--sw-text-primary)]'
                         : 'border-border bg-surface text-ink'
                     }`}
                   >
@@ -277,7 +277,7 @@ export const CatalogPage: React.FC = () => {
                   setActiveProduct(null);
                   navigate('/recommendations');
                 }}
-                className="rounded-clinical bg-forest px-3 py-1.5 font-semibold text-white hover:bg-forest-deep"
+                className="rounded-clinical bg-[#A85F7C] px-3 py-1.5 font-semibold text-white hover:bg-[#D58AA6]"
               >
                 Check Profile Fit
               </button>

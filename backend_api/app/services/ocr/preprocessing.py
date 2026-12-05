@@ -4,6 +4,7 @@ from typing import Dict, Optional, Tuple
 import cv2
 import numpy as np
 
+from app.core.config import get_settings
 from app.services.ocr.base import ImageQualityReport
 
 
@@ -12,6 +13,21 @@ ALLOWED_IMAGE_MAGIC = {
     b"\x89PNG\r\n\x1a\n": "image/png",
     b"RIFF": "image/webp",
 }
+
+
+def resolve_private_storage_path(storage_key: Optional[str]) -> Optional[str]:
+    """Ensure a stored path resolves strictly inside PRIVATE_STORAGE_DIR."""
+    if not storage_key:
+        return None
+    root = os.path.realpath(get_settings().PRIVATE_STORAGE_DIR)
+    candidate = os.path.realpath(storage_key)
+    try:
+        common = os.path.commonpath([root, candidate])
+    except ValueError:
+        return None
+    if common != root or candidate == root:
+        return None
+    return candidate
 
 
 def validate_image_bytes(raw_bytes: bytes) -> Tuple[str, np.ndarray]:
@@ -31,6 +47,13 @@ def validate_image_bytes(raw_bytes: bytes) -> Tuple[str, np.ndarray]:
     img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
     if img is None or img.size == 0:
         raise ValueError("Failed to decode image bytes via OpenCV.")
+
+    settings = get_settings()
+    h, w = img.shape[:2]
+    if h > settings.MAX_IMAGE_DIMENSION or w > settings.MAX_IMAGE_DIMENSION:
+        raise ValueError(f"Image dimensions exceed maximum allowed ({settings.MAX_IMAGE_DIMENSION}px).")
+    if h * w > settings.MAX_IMAGE_PIXELS:
+        raise ValueError("Image pixel count exceeds maximum allowed safety limit.")
     return detected_mime, img
 
 

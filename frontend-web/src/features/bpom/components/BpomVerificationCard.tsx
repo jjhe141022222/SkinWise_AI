@@ -45,7 +45,7 @@ export const BpomVerificationCard: React.FC<{
     </div>
 
     {result.error_note && (
-      <div className="rounded-clinical border border-amber-200 bg-amber-50/60 p-3 text-xs text-amber-900">
+      <div className="rounded-clinical border border-[var(--sw-border)] bg-[var(--sw-surface-elevated)] p-3 text-xs text-[var(--sw-text-primary)]">
         {result.error_note}
       </div>
     )}

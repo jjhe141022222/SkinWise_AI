@@ -89,11 +89,10 @@ export const ProductComparisonPage: React.FC = () => {
                 <button
                   key={p.id}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => toggleProduct(p.id)}
-                  className={`rounded-clinical border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                    active
-                      ? 'border-forest bg-forest text-white'
-                      : 'border-border bg-surface text-ink-muted hover:text-ink'
+                  className={`rounded-clinical px-3 py-1.5 text-xs font-semibold ${
+                    active ? 'sw-option-pill-active' : 'sw-option-pill'
                   }`}
                 >
                   {p.brand} — {p.name}
@@ -105,7 +104,7 @@ export const ProductComparisonPage: React.FC = () => {
       </div>
 
       {errorMsg && (
-        <div className="rounded-clinical border border-amber-200 bg-amber-50/70 p-4 text-xs text-amber-900">
+        <div className="rounded-clinical border border-[var(--sw-border)] bg-[var(--sw-surface-elevated)] p-4 text-xs text-[var(--sw-text-primary)]">
           {errorMsg}
         </div>
       )}

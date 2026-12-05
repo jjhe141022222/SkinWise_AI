@@ -74,7 +74,7 @@ export const RecommendationsPage: React.FC = () => {
             type="button"
             onClick={loadRecommendations}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-clinical bg-forest px-4 py-2 text-xs font-semibold text-white hover:bg-forest-deep disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-clinical bg-[#A85F7C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#D58AA6] disabled:opacity-50"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             <span>{loading ? 'Generating...' : 'Refresh Ranking'}</span>
@@ -148,14 +148,14 @@ export const RecommendationsPage: React.FC = () => {
       )}
 
       {errorMsg && (
-        <div className="rounded-clinical border border-amber-200 bg-amber-50/70 p-4 text-xs text-amber-900 space-y-2">
+        <div className="rounded-clinical border border-[var(--sw-border)] bg-[var(--sw-surface-elevated)] p-4 text-xs text-[var(--sw-text-primary)] space-y-2">
           <div>
             <strong>Authentication / Backend Required:</strong> {errorMsg}
           </div>
           <button
             type="button"
             onClick={() => navigate('/skin-assessment')}
-            className="rounded-clinical bg-forest px-3 py-1.5 text-xs font-semibold text-white hover:bg-forest-deep"
+            className="rounded-clinical bg-[#A85F7C] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#D58AA6]"
           >
             Go to Skin Assessment
           </button>
@@ -172,7 +172,7 @@ export const RecommendationsPage: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate('/skin-assessment')}
-            className="rounded-clinical bg-forest px-4 py-2 text-xs font-semibold text-white hover:bg-forest-deep"
+            className="rounded-clinical bg-[#A85F7C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#D58AA6]"
           >
             Complete Skin Assessment
           </button>
@@ -250,7 +250,7 @@ export const RecommendationsPage: React.FC = () => {
                 <div>
                   <div className="font-bold text-ink">Sensitivity &amp; Formulation Cautions</div>
                   {rec.cautions.length > 0 ? (
-                    <ul className="mt-1.5 space-y-1 text-amber-900">
+                    <ul className="mt-1.5 space-y-1 text-[var(--sw-text-primary)]">
                       {rec.cautions.map((c) => (
                         <li key={c} className="flex items-start gap-1">
                           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />

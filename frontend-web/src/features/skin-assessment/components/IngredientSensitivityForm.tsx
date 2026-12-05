@@ -1,4 +1,5 @@
 import React from 'react';
+import { Check } from 'lucide-react';
 
 const SENSITIVITIES = [
   'Synthetic Fragrance / Parfum',
@@ -23,26 +24,26 @@ export const IngredientSensitivityForm: React.FC<{
           <button
             key={s}
             type="button"
+            aria-pressed={active}
             onClick={() => onToggle(s)}
-            className={`rounded-md border px-3 py-1.5 text-xs font-medium ${
-              active
-                ? 'border-forest bg-forest text-white'
-                : 'border-border bg-surface text-ink hover:bg-beige/50'
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium ${
+              active ? 'sw-option-pill-active' : 'sw-option-pill'
             }`}
           >
-            {s}
+            {active && <Check className="h-3 w-3 text-[var(--sw-text-accent)]" aria-hidden="true" />}
+            <span>{s}</span>
           </button>
         );
       })}
     </div>
     <label className="block space-y-1 text-xs">
-      <span className="font-semibold text-ink">Catatan Reaksi Produk (Opsional)</span>
+      <span className="font-semibold text-[var(--sw-text-accent)]">Catatan Reaksi Produk (Opsional)</span>
       <input
         type="text"
         value={reactionNote}
         onChange={(e) => onReactionChange(e.target.value)}
         placeholder="Mis. Perih saat memakai toner asam tinggi..."
-        className="w-full rounded-clinical border border-border bg-surface px-3 py-2"
+        className="w-full rounded-clinical border border-[var(--sw-border)] bg-[var(--sw-surface)] px-3 py-2 text-[var(--sw-text-primary)]"
       />
     </label>
   </div>

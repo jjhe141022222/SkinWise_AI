@@ -24,7 +24,7 @@ export const BpomCandidateList: React.FC<{
         <button
           type="button"
           onClick={() => onConfirm(cand.registration_number)}
-          className="rounded-clinical bg-forest px-3 py-1.5 font-semibold text-white hover:bg-forest-deep"
+          className="rounded-clinical bg-[#A85F7C] px-3 py-1.5 font-semibold text-white hover:bg-[#D58AA6]"
         >
           Confirm Identity
         </button>

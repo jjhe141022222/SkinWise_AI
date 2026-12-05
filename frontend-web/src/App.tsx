@@ -1,49 +1,82 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppStateProvider } from '@/store/AppStateContext';
 import { AppShell } from '@/components/layout/AppShell';
-import { OverviewPage } from '@/features/overview/OverviewPage';
-import { CatalogPage } from '@/features/catalog/CatalogPage';
-import { SkinAssessmentPage } from '@/features/skin-assessment/SkinAssessmentPage';
-import { SkinAnalysisPage } from '@/features/skin-analysis/SkinAnalysisPage';
-import { UniversalScannerPage } from '@/features/scanner/UniversalScannerPage';
-import { BpomVerificationPage } from '@/features/bpom/BpomVerificationPage';
-import { IngredientIntelligencePage } from '@/features/ingredients/IngredientIntelligencePage';
-import { FormulaAnalysisPage } from '@/features/formula-analysis/FormulaAnalysisPage';
-import { ProductComparisonPage } from '@/features/comparison/ProductComparisonPage';
-import { RecommendationsPage } from '@/features/recommendations/RecommendationsPage';
-import { RoutineBuilderPage } from '@/features/routine-builder/RoutineBuilderPage';
-import { AssistantPage } from '@/features/assistant/AssistantPage';
-import { CollectionPage } from '@/features/collection/CollectionPage';
-import { SkinProgressPage } from '@/features/progress/SkinProgressPage';
-import { EvidenceCenterPage } from '@/features/evidence/EvidenceCenterPage';
-import { SettingsPage } from '@/features/settings/SettingsPage';
+import { LoadingState } from '@/components/ui/LoadingState';
+
+const OverviewPage = lazy(() =>
+  import('@/features/overview/OverviewPage').then((m) => ({ default: m.OverviewPage })),
+);
+const SettingsPage = lazy(() =>
+  import('@/features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })),
+);
+const SkinProfileHubPage = lazy(() =>
+  import('@/features/hubs/SkinProfileHubPage').then((m) => ({ default: m.SkinProfileHubPage })),
+);
+const ProductScannerHubPage = lazy(() =>
+  import('@/features/hubs/ProductScannerHubPage').then((m) => ({ default: m.ProductScannerHubPage })),
+);
+const IngredientIntelligenceHubPage = lazy(() =>
+  import('@/features/hubs/IngredientIntelligenceHubPage').then((m) => ({
+    default: m.IngredientIntelligenceHubPage,
+  })),
+);
+const SmartRecommendationsHubPage = lazy(() =>
+  import('@/features/hubs/SmartRecommendationsHubPage').then((m) => ({
+    default: m.SmartRecommendationsHubPage,
+  })),
+);
+const SkincareRoutineHubPage = lazy(() =>
+  import('@/features/hubs/SkincareRoutineHubPage').then((m) => ({
+    default: m.SkincareRoutineHubPage,
+  })),
+);
+const LumiAssistantHubPage = lazy(() =>
+  import('@/features/hubs/LumiAssistantHubPage').then((m) => ({ default: m.LumiAssistantHubPage })),
+);
 
 export const App: React.FC = () => {
   return (
     <AppStateProvider>
       <BrowserRouter>
         <AppShell>
-          <Routes>
-            <Route path="/" element={<Navigate to="/overview" replace />} />
-            <Route path="/overview" element={<OverviewPage />} />
-            <Route path="/catalog" element={<CatalogPage />} />
-            <Route path="/skin-assessment" element={<SkinAssessmentPage />} />
-            <Route path="/skin-analysis" element={<SkinAnalysisPage />} />
-            <Route path="/scanner" element={<UniversalScannerPage />} />
-            <Route path="/bpom" element={<BpomVerificationPage />} />
-            <Route path="/ingredients" element={<IngredientIntelligencePage />} />
-            <Route path="/formula-analysis" element={<FormulaAnalysisPage />} />
-            <Route path="/comparison" element={<ProductComparisonPage />} />
-            <Route path="/recommendations" element={<RecommendationsPage />} />
-            <Route path="/routine-builder" element={<RoutineBuilderPage />} />
-            <Route path="/assistant" element={<AssistantPage />} />
-            <Route path="/collection" element={<CollectionPage />} />
-            <Route path="/progress" element={<SkinProgressPage />} />
-            <Route path="/evidence" element={<EvidenceCenterPage />} />
-            <Route path="/settings" element={<SettingsPage />} />
-            <Route path="*" element={<Navigate to="/overview" replace />} />
-          </Routes>
+          <Suspense fallback={<LoadingState label="Memuat halaman SkinWise AI..." />}>
+            <Routes>
+              <Route path="/" element={<Navigate to="/overview" replace />} />
+              <Route path="/overview" element={<OverviewPage />} />
+
+              {/* Consolidated 6 Core Feature Hubs */}
+              <Route path="/skin-profile" element={<SkinProfileHubPage defaultTab="assessment" />} />
+              <Route path="/product-scanner" element={<ProductScannerHubPage defaultTab="scanner" />} />
+              <Route path="/ingredient-intelligence" element={<IngredientIntelligenceHubPage defaultTab="explorer" />} />
+              <Route path="/smart-recommendations" element={<SmartRecommendationsHubPage defaultTab="recommendations" />} />
+              <Route path="/skincare-routine" element={<SkincareRoutineHubPage />} />
+              <Route path="/lumi-assistant" element={<LumiAssistantHubPage defaultTab="chat" />} />
+
+              {/* Legacy Route Compatibility (preserves all bookmarks & internal links) */}
+              <Route path="/skin-assessment" element={<SkinProfileHubPage defaultTab="assessment" />} />
+              <Route path="/skin-analysis" element={<SkinProfileHubPage defaultTab="analysis" />} />
+              <Route path="/progress" element={<SkinProfileHubPage defaultTab="progress" />} />
+
+              <Route path="/scanner" element={<ProductScannerHubPage defaultTab="scanner" />} />
+              <Route path="/bpom" element={<ProductScannerHubPage defaultTab="bpom" />} />
+              <Route path="/collection" element={<ProductScannerHubPage defaultTab="collection" />} />
+
+              <Route path="/ingredients" element={<IngredientIntelligenceHubPage defaultTab="explorer" />} />
+              <Route path="/formula-analysis" element={<IngredientIntelligenceHubPage defaultTab="formula" />} />
+              <Route path="/evidence" element={<IngredientIntelligenceHubPage defaultTab="evidence" />} />
+
+              <Route path="/recommendations" element={<SmartRecommendationsHubPage defaultTab="recommendations" />} />
+              <Route path="/catalog" element={<SmartRecommendationsHubPage defaultTab="catalog" />} />
+              <Route path="/comparison" element={<SmartRecommendationsHubPage defaultTab="comparison" />} />
+
+              <Route path="/routine-builder" element={<SkincareRoutineHubPage />} />
+              <Route path="/assistant" element={<LumiAssistantHubPage defaultTab="chat" />} />
+
+              <Route path="/settings" element={<SettingsPage />} />
+              <Route path="*" element={<Navigate to="/overview" replace />} />
+            </Routes>
+          </Suspense>
         </AppShell>
       </BrowserRouter>
     </AppStateProvider>

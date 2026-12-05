@@ -165,7 +165,7 @@ export const IngredientIntelligencePage: React.FC = () => {
       />
 
       {backendError && (
-        <div className="rounded-clinical border border-amber-200 bg-amber-50/70 px-4 py-2.5 text-xs text-amber-900">
+        <div className="rounded-clinical border border-[var(--sw-border)] bg-[var(--sw-surface-elevated)] px-4 py-2.5 text-xs text-[var(--sw-text-primary)]">
           <strong>Offline Fallback:</strong> {backendError}
         </div>
       )}
@@ -201,7 +201,7 @@ export const IngredientIntelligencePage: React.FC = () => {
           <button
             type="submit"
             disabled={tokenLoading || !tokenInput.trim()}
-            className="rounded-clinical bg-forest px-4 py-2 text-xs font-semibold text-white hover:bg-forest-deep disabled:opacity-50"
+            className="rounded-clinical bg-[#A85F7C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#D58AA6] disabled:opacity-50"
           >
             {tokenLoading ? 'Checking...' : 'Identify INCI Token'}
           </button>
@@ -216,8 +216,8 @@ export const IngredientIntelligencePage: React.FC = () => {
               <span
                 className={`rounded px-2 py-0.5 text-[11px] font-semibold ${
                   tokenResult.matched
-                    ? 'bg-mint-subtle text-forest'
-                    : 'bg-amber-100 text-amber-900'
+                    ? 'bg-[var(--sw-surface-elevated)] text-[var(--sw-text-accent)]'
+                    : 'bg-[var(--sw-surface-elevated)] text-[var(--sw-text-accent)]'
                 }`}
               >
                 {tokenResult.verification_status} ({tokenResult.match_method})
@@ -227,7 +227,7 @@ export const IngredientIntelligencePage: React.FC = () => {
               Categories: {tokenResult.categories.join(', ')}
             </div>
             {!tokenResult.matched && (
-              <div className="text-amber-900">
+              <div className="text-[var(--sw-text-primary)]">
                 {tokenResult.knowledge_quality || 'Unavailable in verified monograph database.'}
               </div>
             )}
@@ -305,7 +305,7 @@ export const IngredientIntelligencePage: React.FC = () => {
               </p>
             </div>
 
-            <div className="rounded-clinical border border-amber-200 bg-amber-50/50 p-3 text-ink-muted">
+            <div className="rounded-clinical border border-[var(--sw-border)] bg-[var(--sw-surface-elevated)] p-3 text-ink-muted">
               <strong className="text-ink">Potential Concerns:</strong> {activeItem.potentialConcerns}
             </div>
 

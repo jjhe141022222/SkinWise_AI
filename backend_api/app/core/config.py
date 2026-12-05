@@ -28,8 +28,12 @@ class Settings(BaseSettings):
     SUPABASE_JWT_SECRET: str = Field(default="")
 
     FRONTEND_ORIGIN: str = Field(default="http://localhost:5173,http://localhost:3000")
+    TRUSTED_PROXIES: str = Field(default="")
     RATE_LIMIT_PER_MINUTE: int = Field(default=120, ge=1)
+    AUTH_RATE_LIMIT_PER_MINUTE: int = Field(default=30, ge=1)
     MAX_REQUEST_BYTES: int = Field(default=10 * 1024 * 1024, ge=1024)
+    MAX_IMAGE_DIMENSION: int = Field(default=4096, ge=256)
+    MAX_IMAGE_PIXELS: int = Field(default=16_000_000, ge=65536)
     PRIVATE_STORAGE_DIR: str = Field(default="./private_storage")
 
     GEMINI_API_KEY: str = Field(default="")
@@ -59,9 +63,17 @@ class Settings(BaseSettings):
         return v
 
     @property
+    def is_production(self) -> bool:
+        return self.APP_ENV.lower() == "production"
+
+    @property
+    def trusted_proxies(self) -> List[str]:
+        return [p.strip() for p in self.TRUSTED_PROXIES.split(",") if p.strip()]
+
+    @property
     def cors_origins(self) -> List[str]:
         origins = [o.strip() for o in self.FRONTEND_ORIGIN.split(",") if o.strip()]
-        if self.APP_ENV.lower() == "production":
+        if self.is_production:
             origins = [o for o in origins if o != "*"]
         return origins
 

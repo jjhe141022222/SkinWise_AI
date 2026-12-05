@@ -1,11 +1,9 @@
 from typing import Any, Dict, List
 
-import httpx
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from app.core.config import get_settings
 from app.core.dependencies import get_current_user
 from app.db.session import get_db
 from app.models.tables import (
@@ -17,6 +15,7 @@ from app.models.tables import (
     SkinProgressRecord,
     User,
 )
+from app.services.ai import AIChatRequest, get_ai_orchestrator
 
 router = APIRouter(prefix="/assistant", tags=["assistant"])
 
@@ -53,12 +52,18 @@ def assistant_chat(
     )
     catalog_count = db.query(Product).filter(Product.is_public.is_(True)).count()
 
-    # Check if user's question mentions any verified ingredient in DB
+    # Check if user's question mentions any verified ingredient in DB (column projection avoids full ORM hydration)
     q_lower = payload.message.lower()
     matched_monographs: List[str] = []
-    for ing in db.query(Ingredient).all():
-        if ing.inci_name.lower() in q_lower or ing.common_name.lower() in q_lower:
-            matched_monographs.append(f"{ing.inci_name} ({ing.ingredient_category}): {ing.benefits}")
+    ingredient_rows = db.query(
+        Ingredient.inci_name,
+        Ingredient.common_name,
+        Ingredient.ingredient_category,
+        Ingredient.benefits,
+    ).all()
+    for inci_name, common_name, category, benefits in ingredient_rows:
+        if inci_name.lower() in q_lower or common_name.lower() in q_lower:
+            matched_monographs.append(f"{inci_name} ({category}): {benefits}")
 
     context_summary: Dict[str, Any] = {
         "skin_profile": profile.primary_skin_type if profile else None,
@@ -69,52 +74,21 @@ def assistant_chat(
         "matched_ingredients": matched_monographs[:4],
     }
 
-    settings = get_settings()
-    if settings.OPENAI_API_KEY and settings.OPENAI_API_KEY.strip():
-        try:
-            with httpx.Client(timeout=20.0) as client:
-                resp = client.post(
-                    "https://api.openai.com/v1/chat/completions",
-                    headers={"Authorization": f"Bearer {settings.OPENAI_API_KEY.strip()}"},
-                    json={
-                        "model": "gpt-4o-mini",
-                        "messages": [
-                            {
-                                "role": "system",
-                                "content": (
-                                    "You are SkinWise AI Skincare Assistant. Answer concisely using ONLY the provided user context and never fabricate clinical diagnoses or citations. "
-                                    f"Context: {context_summary}"
-                                ),
-                            },
-                            {"role": "user", "content": payload.message.strip()},
-                        ],
-                        "max_tokens": 450,
-                    },
-                )
-                resp.raise_for_status()
-                reply = resp.json()["choices"][0]["message"]["content"]
-                return {
-                    "provider_status": "connected",
-                    "provider_name": "openai",
-                    "reply": reply,
-                    "context_attached": context_summary,
-                }
-        except Exception:
-            return {
-                "provider_status": "unavailable",
-                "provider_name": "openai",
-                "reply": (
-                    "External AI assistant provider is currently unreachable. Your workspace context is attached, and no synthetic LLM response was generated."
-                ),
-                "context_attached": context_summary,
-            }
-
+    orchestrator = get_ai_orchestrator()
+    result = orchestrator.generate_chat_reply(
+        AIChatRequest(
+            user_id=str(current_user.id),
+            message=payload.message,
+            context_summary=context_summary,
+        )
+    )
     return {
-        "provider_status": "unavailable",
-        "provider_name": "unconfigured",
-        "reply": (
-            "External LLM provider is not configured on this server (OPENAI_API_KEY unset). "
-            "No fabricated AI response was generated. Your live SkinWise context is attached below."
-        ),
+        "provider_status": result.provider_status,
+        "provider_name": result.provider_name,
+        "model": result.model,
+        "reply": result.reply,
+        "latency_ms": result.latency_ms,
+        "fallback_used": result.fallback_used,
+        "error_code": result.error_code,
         "context_attached": context_summary,
     }

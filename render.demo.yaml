@@ -1,0 +1,28 @@
+# Unified Single-URL Exhibition Demo Blueprint (Render Free + External Supabase Free PostgreSQL)
+# Serves both React SPA + FastAPI /api/v1/* on one Render URL.
+# NOTE: Render Free sleeps after ~15 min inactivity (30-60s cold start) and has ephemeral /tmp storage.
+services:
+  - type: web
+    name: skinwise-ai-demo
+    runtime: docker
+    plan: free
+    rootDir: .
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: AUTH_PROVIDER
+        value: local
+      - key: DATABASE_URL
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: PRIVATE_STORAGE_DIR
+        value: /tmp/skinwise_demo_storage
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GOOGLE_CLOUD_VISION_API_KEY
+        sync: false

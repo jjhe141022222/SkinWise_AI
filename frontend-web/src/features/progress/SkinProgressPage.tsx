@@ -76,7 +76,7 @@ export const SkinProgressPage: React.FC = () => {
       />
 
       {errorMsg && (
-        <div className="rounded-clinical border border-amber-200 bg-amber-50/70 p-4 text-xs text-amber-900">
+        <div className="rounded-clinical border border-[var(--sw-border)] bg-[var(--sw-surface-elevated)] p-4 text-xs text-[var(--sw-text-primary)]">
           {errorMsg}
         </div>
       )}
@@ -99,7 +99,7 @@ export const SkinProgressPage: React.FC = () => {
           </div>
 
           {compareMsg.length > 0 && (
-            <div className="rounded-clinical border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-950 space-y-1">
+            <div className="rounded-clinical border border-[var(--sw-border)] bg-[var(--sw-surface-elevated)] p-3 text-xs text-[var(--sw-text-primary)] space-y-1">
               <div className="font-bold">Comparability Notice</div>
               {compareMsg.map((m) => (
                 <div key={m}>• {m}</div>
@@ -151,7 +151,7 @@ export const SkinProgressPage: React.FC = () => {
           <button
             type="submit"
             disabled={!changes.trim()}
-            className="w-full rounded-clinical bg-forest px-4 py-2 text-xs font-semibold text-white hover:bg-forest-deep disabled:opacity-50"
+            className="w-full rounded-clinical bg-[#A85F7C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#D58AA6] disabled:opacity-50"
           >
             Save Progress Entry
           </button>

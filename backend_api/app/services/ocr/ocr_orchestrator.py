@@ -53,9 +53,9 @@ class OcrOrchestrator:
 
             p_res = self.paddle.recognize(target_img)
             if not p_res.available or (not p_res.lines and self.easy):
-                # Fallback to secondary only if primary unavailable or produced zero lines
+                # Fallback to secondary when primary is unavailable or returns zero lines
                 e_res = self.easy.recognize(target_img)
-                if not p_res.available:
+                if not p_res.available or (not p_res.lines and e_res.available and e_res.lines):
                     p_res = e_res
                 elif e_res.available and e_res.lines:
                     secondary_results.append(e_res)

@@ -1,19 +1,12 @@
 import {
-  Activity,
   Award,
-  BookOpen,
   Bot,
   CalendarClock,
-  FlaskConical,
-  GitCompare,
   LayoutDashboard,
   Microscope,
-  Package,
   ScanFace,
   ScanLine,
-  Search,
   Settings,
-  ShieldCheck,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -21,25 +14,74 @@ export interface NavItem {
   id: string;
   label: string;
   path: string;
-  section: 'WORKSPACE' | 'INTELLIGENCE & VAULT';
+  matchPaths: string[];
+  section: 'UTILITY' | 'CORE';
   icon: LucideIcon;
 }
 
 export const NAV_ITEMS: NavItem[] = [
-  { id: 'overview', label: 'Overview', path: '/overview', section: 'WORKSPACE', icon: LayoutDashboard },
-  { id: 'catalog', label: 'Product Catalog', path: '/catalog', section: 'WORKSPACE', icon: Search },
-  { id: 'skin-assessment', label: 'Skin Assessment', path: '/skin-assessment', section: 'WORKSPACE', icon: ScanFace },
-  { id: 'skin-analysis', label: 'Facial Skin Analysis', path: '/skin-analysis', section: 'WORKSPACE', icon: ScanFace },
-  { id: 'scanner', label: 'Universal Scanner', path: '/scanner', section: 'WORKSPACE', icon: ScanLine },
-  { id: 'bpom', label: 'BPOM Verification', path: '/bpom', section: 'WORKSPACE', icon: ShieldCheck },
-  { id: 'ingredients', label: 'Ingredient Intelligence', path: '/ingredients', section: 'WORKSPACE', icon: Microscope },
-  { id: 'formula-analysis', label: 'Formula Analysis', path: '/formula-analysis', section: 'WORKSPACE', icon: FlaskConical },
-  { id: 'comparison', label: 'Product Comparison', path: '/comparison', section: 'WORKSPACE', icon: GitCompare },
-  { id: 'recommendations', label: 'AI Recommendations', path: '/recommendations', section: 'WORKSPACE', icon: Award },
-  { id: 'routine-builder', label: 'Routine Builder', path: '/routine-builder', section: 'WORKSPACE', icon: CalendarClock },
-  { id: 'assistant', label: 'AI Skincare Assistant', path: '/assistant', section: 'INTELLIGENCE & VAULT', icon: Bot },
-  { id: 'collection', label: 'My Collection', path: '/collection', section: 'INTELLIGENCE & VAULT', icon: Package },
-  { id: 'progress', label: 'Skin Progress', path: '/progress', section: 'INTELLIGENCE & VAULT', icon: Activity },
-  { id: 'evidence', label: 'Scientific Evidence Center', path: '/evidence', section: 'INTELLIGENCE & VAULT', icon: BookOpen },
-  { id: 'settings', label: 'Settings', path: '/settings', section: 'INTELLIGENCE & VAULT', icon: Settings },
+  {
+    id: 'overview',
+    label: 'Overview',
+    path: '/overview',
+    matchPaths: ['/overview'],
+    section: 'UTILITY',
+    icon: LayoutDashboard,
+  },
+  {
+    id: 'skin-profile',
+    label: 'Skin Profile',
+    path: '/skin-profile',
+    matchPaths: ['/skin-profile', '/skin-assessment', '/skin-analysis', '/progress'],
+    section: 'CORE',
+    icon: ScanFace,
+  },
+  {
+    id: 'product-scanner',
+    label: 'Product Scanner',
+    path: '/product-scanner',
+    matchPaths: ['/product-scanner', '/scanner', '/bpom', '/collection'],
+    section: 'CORE',
+    icon: ScanLine,
+  },
+  {
+    id: 'ingredient-intelligence',
+    label: 'Ingredient Intelligence',
+    path: '/ingredient-intelligence',
+    matchPaths: ['/ingredient-intelligence', '/ingredients', '/formula-analysis', '/evidence'],
+    section: 'CORE',
+    icon: Microscope,
+  },
+  {
+    id: 'smart-recommendations',
+    label: 'Smart Recommendations',
+    path: '/smart-recommendations',
+    matchPaths: ['/smart-recommendations', '/recommendations', '/catalog', '/comparison'],
+    section: 'CORE',
+    icon: Award,
+  },
+  {
+    id: 'skincare-routine',
+    label: 'Skincare Routine',
+    path: '/skincare-routine',
+    matchPaths: ['/skincare-routine', '/routine-builder'],
+    section: 'CORE',
+    icon: CalendarClock,
+  },
+  {
+    id: 'lumi-assistant',
+    label: 'Lumi AI Assistant',
+    path: '/lumi-assistant',
+    matchPaths: ['/lumi-assistant', '/assistant'],
+    section: 'CORE',
+    icon: Bot,
+  },
+  {
+    id: 'settings',
+    label: 'Settings',
+    path: '/settings',
+    matchPaths: ['/settings'],
+    section: 'UTILITY',
+    icon: Settings,
+  },
 ];

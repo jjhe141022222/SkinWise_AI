@@ -89,7 +89,7 @@ export const FormulaAnalysisPage: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate('/scanner')}
-              className="inline-flex items-center gap-2 rounded-clinical bg-forest px-4 py-2 text-xs font-semibold text-white hover:bg-forest-deep"
+              className="inline-flex items-center gap-2 rounded-clinical bg-[#A85F7C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#D58AA6]"
             >
               <ScanLine className="h-4 w-4" />
               <span>Scan Packaging Label</span>
@@ -143,7 +143,7 @@ export const FormulaAnalysisPage: React.FC = () => {
             <button
               type="submit"
               disabled={analyzing || !rawInciInput.trim()}
-              className="inline-flex items-center gap-1.5 rounded-clinical bg-forest px-4 py-2 text-xs font-semibold text-white hover:bg-forest-deep disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-clinical bg-[#A85F7C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#D58AA6] disabled:opacity-50"
             >
               <Sparkles className="h-3.5 w-3.5" />
               <span>{analyzing ? 'Analyzing Formula...' : 'Run Live Formula Analysis'}</span>
@@ -152,7 +152,7 @@ export const FormulaAnalysisPage: React.FC = () => {
         </form>
 
         {analysisError && (
-          <div className="rounded-clinical border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-900">
+          <div className="rounded-clinical border border-[var(--sw-border)] bg-[var(--sw-surface-elevated)] p-3 text-xs text-[var(--sw-text-primary)]">
             <strong>Notice:</strong> {analysisError}
           </div>
         )}
@@ -184,7 +184,7 @@ export const FormulaAnalysisPage: React.FC = () => {
                   </div>
                 </div>
                 {liveAnalysis.skin_profile_id ? (
-                  <span className="rounded bg-mint-subtle px-2.5 py-1 text-xs font-semibold text-forest">
+                  <span className="rounded bg-[var(--sw-surface-elevated)] px-2.5 py-1 text-xs font-semibold text-[var(--sw-text-accent)]">
                     Personalized to Your Skin Profile
                   </span>
                 ) : (
@@ -217,7 +217,7 @@ export const FormulaAnalysisPage: React.FC = () => {
               )}
 
               {liveAnalysis.unknown_ingredients.length > 0 && (
-                <div className="rounded-clinical border border-amber-200 bg-amber-50/60 p-3 text-xs text-amber-900">
+                <div className="rounded-clinical border border-[var(--sw-border)] bg-[var(--sw-surface-elevated)] p-3 text-xs text-[var(--sw-text-primary)]">
                   <div className="flex items-center gap-1.5 font-bold">
                     <AlertTriangle className="h-3.5 w-3.5" />
                     <span>Unknown / Unverified Tokens ({liveAnalysis.unknown_ingredients.length})</span>
@@ -263,7 +263,7 @@ export const FormulaAnalysisPage: React.FC = () => {
                   });
                   pushToast(`Saved "${activeFormulaProduct.name}" to My Collection.`, 'success');
                 }}
-                className="rounded-clinical bg-forest px-4 py-2 text-xs font-semibold text-white hover:bg-forest-deep"
+                className="rounded-clinical bg-[#A85F7C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#D58AA6]"
               >
                 Save to My Collection
               </button>
@@ -320,7 +320,7 @@ export const FormulaAnalysisPage: React.FC = () => {
                     {activeFormulaProduct.keyActives.map((act) => (
                       <span
                         key={act}
-                        className="rounded border border-sage/30 bg-mint-subtle px-2.5 py-1 text-xs font-semibold text-forest"
+                        className="rounded border border-sage/30 bg-[var(--sw-surface-elevated)] px-2.5 py-1 text-xs font-semibold text-[var(--sw-text-accent)]"
                       >
                         {act}
                       </span>
@@ -351,7 +351,7 @@ export const FormulaAnalysisPage: React.FC = () => {
             {reportTab === 'evidence' && (
               <div className="mt-4 space-y-3 text-xs">
                 <EvidenceBadge level="Strong Clinical Evidence" />
-                <div className="rounded-clinical border border-amber-200 bg-amber-50/50 p-3.5 text-ink-muted">
+                <div className="rounded-clinical border border-[var(--sw-border)] bg-[var(--sw-surface-elevated)] p-3.5 text-ink-muted">
                   <strong className="text-ink">Potential Concerns &amp; Limitations:</strong>{' '}
                   {liveAnalysis?.limitations?.join(' ') || activeFormulaProduct.potentialConcerns.join('; ')}
                 </div>
@@ -396,7 +396,7 @@ export const FormulaAnalysisPage: React.FC = () => {
                 <div key={`${item.pair}-${item.cls}`} className="rounded-clinical border border-border bg-beige/30 p-3.5 text-xs">
                   <div className="flex items-center justify-between gap-2">
                     <strong className="text-ink">{item.pair}</strong>
-                    <span className="rounded bg-mint-subtle px-2 py-0.5 font-semibold text-forest">
+                    <span className="rounded bg-[var(--sw-surface-elevated)] px-2 py-0.5 font-semibold text-[var(--sw-text-accent)]">
                       {item.cls}
                     </span>
                   </div>

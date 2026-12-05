@@ -18,7 +18,7 @@ export const SkinConcernSummary: React.FC<{ profile: GeneratedSkinProfileDto }> 
       <div className="font-semibold text-ink-muted mb-1">Tujuan Pengguna:</div>
       <div className="flex flex-wrap gap-1.5">
         {profile.skincare_goals.map((g) => (
-          <span key={g} className="rounded border border-sage/30 bg-mint-subtle px-2 py-0.5 font-medium text-forest">
+          <span key={g} className="rounded border border-sage/30 bg-[var(--sw-surface-elevated)] px-2 py-0.5 font-medium text-[var(--sw-text-accent)]">
             {g}
           </span>
         ))}

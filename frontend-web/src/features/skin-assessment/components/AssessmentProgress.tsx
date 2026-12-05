@@ -14,9 +14,9 @@ export const AssessmentProgress: React.FC<{ currentStep: number; onJump?: (s: nu
   onJump,
 }) => (
   <div className="clinical-card p-4">
-    <div className="flex items-center justify-between text-xs text-ink-muted mb-2">
-      <span className="font-semibold text-ink">Langkah {currentStep} dari {STEPS.length}</span>
-      <span className="font-mono">{Math.round((currentStep / STEPS.length) * 100)}%</span>
+    <div className="mb-2 flex items-center justify-between text-xs text-[var(--sw-text-secondary)]">
+      <span className="font-semibold text-[var(--sw-text-primary)]">Langkah {currentStep} dari {STEPS.length}</span>
+      <span className="font-mono text-[var(--sw-text-accent)]">{Math.round((currentStep / STEPS.length) * 100)}%</span>
     </div>
     <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
       {STEPS.map((label, idx) => {
@@ -28,12 +28,12 @@ export const AssessmentProgress: React.FC<{ currentStep: number; onJump?: (s: nu
             key={label}
             type="button"
             onClick={() => onJump && onJump(stepNum)}
-            className={`rounded-md border px-2 py-1.5 text-[11px] font-semibold transition-colors ${
+            className={`px-2 py-1.5 text-[11px] font-semibold ${
               active
-                ? 'border-forest bg-forest text-white'
+                ? 'sw-option-pill-active'
                 : done
-                ? 'border-mint bg-mint-subtle text-forest'
-                : 'border-border bg-surface text-ink-muted'
+                ? 'rounded-md border border-[var(--sw-border-accent)] bg-[var(--sw-surface-active)] text-[var(--sw-text-accent)] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sw-focus-ring)]'
+                : 'sw-option-pill text-[var(--sw-text-secondary)]'
             }`}
           >
             {stepNum}. {label}

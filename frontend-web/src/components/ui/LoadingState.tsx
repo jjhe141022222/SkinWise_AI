@@ -1,11 +1,11 @@
 import React from 'react';
-import { Loader2 } from 'lucide-react';
+import { LumiMascot } from '@/components/brand/LumiMascot';
+import { FloatingSparkles } from '@/components/brand/CuteOrnaments';
 
-export const LoadingState: React.FC<{ label?: string }> = ({
-  label = 'Loading clinical workspace...',
-}) => (
-  <div className="clinical-card flex flex-col items-center justify-center gap-3 p-10 text-center">
-    <Loader2 className="h-6 w-6 animate-spin text-forest" />
-    <span className="text-xs font-medium text-ink-muted">{label}</span>
+export const LoadingState: React.FC<{ label?: string }> = ({ label = 'Loading clinical data...' }) => (
+  <div className="clinical-card relative flex flex-col items-center justify-center gap-3 p-10 text-sm text-[var(--sw-text-secondary)]">
+    <FloatingSparkles className="opacity-75" />
+    <LumiMascot size="sm" mood="thinking" />
+    <div className="font-medium text-[var(--sw-text-primary)]">{label}</div>
   </div>
 );

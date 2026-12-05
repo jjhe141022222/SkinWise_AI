@@ -16,9 +16,19 @@ import type {
   SkinProfile,
 } from '@/types';
 import { AppStateContext, type ToastMessage } from './app-state-context';
+import {
+  applyThemeToDocument,
+  getSystemPrefersDark,
+  persistThemePreference,
+  readStoredThemePreference,
+  resolveTheme,
+  type ThemePreference,
+} from './themeUtils';
 
 export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [theme, setTheme] = useState<'light' | 'dark'>('light');
+  const [themePreference, setThemePreferenceState] = useState<ThemePreference>(readStoredThemePreference);
+  const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(getSystemPrefersDark);
+  const theme = resolveTheme(themePreference, systemPrefersDark);
   const [demoMode] = useState(true);
   const [profile, setProfile] = useState<SkinProfile>(DEMO_SKIN_PROFILE);
   const [products, setProducts] = useState<ProductRecord[]>(DEMO_PRODUCTS);
@@ -30,10 +40,27 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
+    applyThemeToDocument(theme);
   }, [theme]);
 
-  const toggleTheme = () => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
+  useEffect(() => {
+    if (!window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = (e: MediaQueryListEvent) => setSystemPrefersDark(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  const setThemePreference = (pref: ThemePreference) => {
+    setThemePreferenceState(pref);
+    persistThemePreference(pref);
+  };
+
+  const toggleTheme = () => {
+    const next: ThemePreference =
+      themePreference === 'dark' ? 'light' : themePreference === 'light' ? 'system' : 'dark';
+    setThemePreference(next);
+  };
 
   const updateProfile = (patch: Partial<SkinProfile>) => {
     setProfile((prev) => ({ ...prev, ...patch }));
@@ -85,6 +112,8 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     <AppStateContext.Provider
       value={{
         theme,
+        themePreference,
+        setThemePreference,
         toggleTheme,
         demoMode,
         profile,

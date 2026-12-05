@@ -26,7 +26,12 @@ from app.services.assessment.questionnaire import (
     QUESTIONNAIRE_VERSION,
     validate_complete_answers,
 )
-from app.services.ocr.preprocessing import ImagePreprocessor, sanitize_filename, validate_image_bytes
+from app.services.ocr.preprocessing import (
+    ImagePreprocessor,
+    resolve_private_storage_path,
+    sanitize_filename,
+    validate_image_bytes,
+)
 
 router = APIRouter(prefix="/skin-assessment", tags=["skin-assessment"])
 _preprocessor = ImagePreprocessor()
@@ -367,7 +372,8 @@ def get_private_skin_image(
         )
         .first()
     )
-    if not row or not os.path.exists(row.private_storage_key):
+    safe_path = resolve_private_storage_path(row.private_storage_key if row else None)
+    if not row or not safe_path or not os.path.exists(safe_path):
         raise not_found_error("Skin assessment image")
-    with open(row.private_storage_key, "rb") as f:
+    with open(safe_path, "rb") as f:
         return Response(content=f.read(), media_type=row.mime_type)

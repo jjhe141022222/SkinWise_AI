@@ -3,7 +3,11 @@ import { apiRequest } from './api-client';
 export interface AssistantChatResponseDto {
   provider_status: 'connected' | 'unavailable';
   provider_name: string;
+  model?: string | null;
   reply: string;
+  latency_ms?: number;
+  fallback_used?: boolean;
+  error_code?: string | null;
   context_attached: {
     skin_profile: string | null;
     latest_skin_analysis_status: string | null;
@@ -14,11 +18,34 @@ export interface AssistantChatResponseDto {
   };
 }
 
+export interface AIProviderStatusItemDto {
+  name: string;
+  capability: 'llm_chat' | 'vision_analysis' | 'ocr_cloud' | 'bpom_registry';
+  configured: boolean;
+  status: 'configured' | 'unconfigured';
+  model?: string | null;
+}
+
+export interface AIStatusDto {
+  overall_status: 'ready' | 'fallback_only';
+  providers: AIProviderStatusItemDto[];
+  usage_summary: {
+    total_requests: number;
+    connected_requests: number;
+    fallback_requests: number;
+    error_count: number;
+    avg_latency_ms: number;
+  };
+}
+
 export const assistantService = {
   chat(message: string): Promise<AssistantChatResponseDto> {
     return apiRequest<AssistantChatResponseDto>('/assistant/chat', {
       method: 'POST',
       body: JSON.stringify({ message }),
     });
+  },
+  getStatus(): Promise<AIStatusDto> {
+    return apiRequest<AIStatusDto>('/ai/status');
   },
 };

@@ -51,8 +51,11 @@ scratch/
 # Virtualenvs, Local DBs, Private Uploads & Node
 .venv/
 *.db
+*.db-shm
+*.db-wal
 *.sqlite
 *.sqlite3
+backend/data/user_profile.json
 private_storage/
 backend_api/private_storage/
 node_modules/

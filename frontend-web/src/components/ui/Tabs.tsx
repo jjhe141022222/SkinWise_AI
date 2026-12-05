@@ -15,7 +15,7 @@ export const Tabs: React.FC<{
 }> = ({ tabs, activeTab, onChange, className }) => (
   <div
     role="tablist"
-    className={cn('flex flex-wrap gap-1 border-b border-border', className)}
+    className={cn('flex flex-wrap gap-1 border-b border-[var(--sw-border)]', className)}
   >
     {tabs.map((tab) => {
       const isActive = tab.id === activeTab;
@@ -27,10 +27,10 @@ export const Tabs: React.FC<{
           aria-selected={isActive}
           onClick={() => onChange(tab.id)}
           className={cn(
-            'inline-flex items-center gap-2 border-b-2 px-3.5 py-2.5 text-xs font-semibold transition-colors',
+            'inline-flex items-center gap-2 rounded-t-lg border-b-2 px-3.5 py-2.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sw-focus-ring)]',
             isActive
-              ? 'border-forest text-forest'
-              : 'border-transparent text-ink-muted hover:text-ink'
+              ? 'border-[#E9B7C7] bg-[var(--sw-surface-elevated)]/75 text-[var(--sw-text-primary)]'
+              : 'border-transparent text-[var(--sw-text-secondary)] hover:bg-[var(--sw-surface-elevated)]/35 hover:text-white'
           )}
         >
           {tab.icon}

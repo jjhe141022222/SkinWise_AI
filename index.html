@@ -3,1135 +3,1598 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SkinWise AI - Understand Your Skincare Before You Apply</title>
-  <meta name="description" content="Platform AI intelegensi formulasi kosmetik dan analisis kandungan skincare berbasis bukti klinis (CosIng, PubChem, CIR). Pindai dan evaluasi kesesuaian produk apa pun dengan profil kulit Anda.">
-  <meta name="keywords" content="SkinWise AI, analisis skincare, INCI analyzer, skin barrier, kosmetik dermatologi, kecocokan kulit, HEO framework">
+  <title>SkinWise AI — An Evidence-Based Skincare Intelligence Platform</title>
+  <meta name="description" content="SkinWise AI: An Evidence-Based Skincare Intelligence Platform. Skin Assessment, Ingredient Intelligence, Formula Analysis, Product Comparison, Scientific AI Assistant, and My Collection.">
 
-  <!-- Favicon -->
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌿</text></svg>">
+  <!-- Crisp Minimalist SVG Favicon -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2222%22 fill=%22%231F3D36%22/><text x=%2250%22 y=%2264%22 font-family=%22sans-serif%22 font-weight=%22700%22 font-size=%2242%22 fill=%22%23FAF9F6%22 text-anchor=%22middle%22>SW</text></svg>">
 
   <!-- CSS Stylesheets -->
-  <link rel="stylesheet" href="css/main.css">
-  <link rel="stylesheet" href="css/components.css">
-  <link rel="stylesheet" href="css/responsive.css">
+  <link rel="stylesheet" href="css/main.css?v=20261126a">
+  <link rel="stylesheet" href="css/components.css?v=20261126a">
+  <link rel="stylesheet" href="css/responsive.css?v=20261126a">
 </head>
 <body>
 
-  <!-- Site Header -->
-  <header class="site-header">
-    <div class="app-container header-inner">
-      <a href="#" class="brand-area" id="brandLogo" title="SkinWise AI - Beranda">
-        <div class="brand-logo-icon">🌿</div>
-        <div class="brand-title-wrap">
-          <h1>SkinWise AI</h1>
-          <span class="brand-tagline">Understand Your Skincare Before You Apply</span>
-        </div>
-      </a>
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
 
-      <!-- Main Navigation -->
-      <nav class="main-nav" aria-label="Navigasi Utama">
-        <button class="nav-btn active" data-tab="tab-analyzer" id="navAnalyzerBtn">
-          <span>📸</span> Scan Skincare
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <div id="appShell" class="app-shell">
+
+    <!-- =========================================================================
+         EXPANDABLE / COLLAPSIBLE CLINICAL SIDEBAR
+         ========================================================================= -->
+    <aside id="appSidebar" class="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-header">
+        <a href="#overview" class="brand-mark-link" data-nav="overview">
+          <div class="brand-square">SW</div>
+          <div class="brand-text-col">
+            <span class="brand-name">SkinWise AI</span>
+            <span class="brand-sub">Skincare Intelligence</span>
+          </div>
+        </a>
+        <button type="button" id="btnToggleSidebar" class="sidebar-collapse-btn" title="Collapse / Expand Sidebar" aria-label="Toggle Sidebar">
+          <span data-icon="panel-left-close" data-size="16"></span>
         </button>
-        <button class="nav-btn" data-tab="tab-synergy" id="navSynergyBtn">
-          <span>🧪</span> Sinergi & Formulasi
+      </div>
+
+      <nav class="sidebar-nav">
+        <span class="nav-section-caption">Workspace</span>
+        <button type="button" class="sidebar-nav-btn active" data-view="overview" id="navBtn-overview">
+          <span data-icon="layout-dashboard" data-size="18"></span>
+          <span class="nav-label">Overview</span>
         </button>
-        <button class="nav-btn" data-tab="tab-comparator" id="navComparatorBtn">
-          <span>⚖️</span> Komparasi Produk
+        <button type="button" class="sidebar-nav-btn" data-view="skin-assessment" id="navBtn-skin-assessment">
+          <span data-icon="scan-face" data-size="18"></span>
+          <span class="nav-label">Skin Assessment</span>
         </button>
-        <button class="nav-btn" data-tab="tab-encyclopedia" id="navEncyclopediaBtn">
-          <span>📖</span> Kamus Bahan
+        <button type="button" class="sidebar-nav-btn" data-view="ingredient-intelligence" id="navBtn-ingredient-intelligence">
+          <span data-icon="microscope" data-size="18"></span>
+          <span class="nav-label">Ingredient Intelligence</span>
         </button>
-        <button class="nav-btn" data-tab="tab-assistant" id="navAssistantBtn">
-          <span>💬</span> Tanya AI
+        <button type="button" class="sidebar-nav-btn" data-view="formula-analysis" id="navBtn-formula-analysis">
+          <span data-icon="flask-conical" data-size="18"></span>
+          <span class="nav-label">Formula Analysis</span>
         </button>
-        <button class="nav-btn" data-tab="tab-collection" id="navCollectionBtn">
-          <span>💼</span> Koleksi Saya
+        <button type="button" class="sidebar-nav-btn" data-view="product-comparison" id="navBtn-product-comparison">
+          <span data-icon="git-compare" data-size="18"></span>
+          <span class="nav-label">Product Comparison</span>
+        </button>
+
+        <span class="nav-section-caption">Intelligence &amp; Vault</span>
+        <button type="button" class="sidebar-nav-btn" data-view="ai-assistant" id="navBtn-ai-assistant">
+          <span data-icon="bot" data-size="18"></span>
+          <span class="nav-label">AI Assistant</span>
+        </button>
+        <button type="button" class="sidebar-nav-btn" data-view="my-collection" id="navBtn-my-collection">
+          <span data-icon="bookmark" data-size="18"></span>
+          <span class="nav-label">My Collection</span>
+        </button>
+        <button type="button" class="sidebar-nav-btn" data-view="settings" id="navBtn-settings">
+          <span data-icon="settings" data-size="18"></span>
+          <span class="nav-label">Settings</span>
         </button>
       </nav>
 
-      <!-- User Active Profile Badge -->
-      <div class="user-profile-badge-btn" id="editProfileBtn" title="Klik untuk mengubah profil & sensitivitas kulit Anda">
-        <span class="profile-avatar">👤</span>
-        <div class="profile-info">
-          <span class="profile-lbl">Profil Kulit Aktif</span>
-          <span class="profile-val" id="currentProfileBadge">Memuat profil...</span>
+      <div class="sidebar-footer">
+        <div class="sidebar-footer-card">
+          <div style="font-weight: 700; color: var(--charcoal-dark); margin-bottom: 3px;">Evidence Registry</div>
+          <div>CosIng · PubChem · CIR · ECHA</div>
+          <div style="margin-top: 4px; color: var(--sage-primary); font-family: var(--font-mono); font-size: 0.69rem;">DB Updated: 2026-11-24</div>
         </div>
       </div>
-    </div>
-  </header>
+    </aside>
 
-  <!-- Main Content Container -->
-  <main class="app-container main-content">
+    <!-- =========================================================================
+         MAIN WORKSPACE AREA
+         ========================================================================= -->
+    <div class="workspace-wrap">
 
-    <!-- ==========================================
-         TAB 1: SCAN & ANALISIS SKINCARE (FEATURE A & C)
-         ========================================== -->
-    <section id="tab-analyzer" class="tab-content active">
-      
-      <!-- Clean Beauty Hero -->
-      <div class="hero-banner">
-        <div class="hero-pill">
-          <span>🔬</span> AI-Powered Formulation Intelligence
-        </div>
-        <h2 class="hero-title">
-          Pahami Formula Skincare <span>Sebelum Anda Mengaplikasikannya</span>
-        </h2>
-        <p class="hero-subtitle">
-          Bukan sekadar pemeriksa bahan. Pindai foto kemasan atau masukkan komposisi produk apa pun di dunia untuk membedah fungsi bahan, rasio HEO, serta kecocokan ilmiah dengan kulit Anda.
-        </p>
+      <!-- Top Utility Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="btnMobileMenu" class="mobile-menu-btn" aria-label="Open Navigation Menu">
+            <span data-icon="menu" data-size="18"></span>
+          </button>
 
-        <div class="trust-badges-bar">
-          <div class="trust-badge-item"><span>✓</span> EU CosIng Database</div>
-          <div class="trust-badge-item"><span>✓</span> PubChem Chemical Registry</div>
-          <div class="trust-badge-item"><span>✓</span> CIR Safety Evaluation</div>
-          <div class="trust-badge-item"><span>✓</span> Universal: Mendukung Semua Produk</div>
-        </div>
-      </div>
-
-      <!-- Scanner Input Card -->
-      <div class="clean-card" style="margin-bottom: 32px;">
-        
-        <div class="scanner-header-bar">
-          <div class="scanner-title-wrap">
-            <span class="report-badge-pill" style="margin-bottom: 6px;">⚡ Ultra-Accurate AI Scanner 2.0</span>
-            <h3>Pindai & Verifikasi Komposisi Skincare</h3>
-            <p>Didukung OpenCV Advanced Preprocessing (CLAHE, Deskew, Super-Resolution) & Multi-Engine Consensus.</p>
-          </div>
-
-          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-            <button id="openBenchmarkModalBtn" class="toolbar-btn" style="background: var(--bg-card-tint); color: var(--sage-dark);" title="Lihat evaluasi metrik akurasi CER, WER, Precision & Recall">
-              <span>📊</span> Laporan Akurasi OCR
+          <div class="history-nav-group">
+            <button type="button" id="btnNavBack" class="btn-history-nav" title="Previous View" disabled>
+              <span data-icon="chevron-left" data-size="16"></span>
             </button>
-            <div class="scanner-mode-tabs">
-              <button id="modeOcrBtn" class="mode-tab-btn active">
-                <span>📷</span> Scan Foto Kemasan
-              </button>
-              <button id="modeManualBtn" class="mode-tab-btn">
-                <span>✍️</span> Tempel / Tulis Teks
-              </button>
-            </div>
+            <button type="button" id="btnNavNext" class="btn-history-nav" title="Next View" disabled>
+              <span data-icon="chevron-right" data-size="16"></span>
+            </button>
+          </div>
+
+          <div class="topbar-breadcrumb">
+            <span class="topbar-title" id="topbarTitle">Overview</span>
+            <span class="topbar-subtitle" id="topbarSubtitle">SkinWise AI — An Evidence-Based Skincare Intelligence Platform</span>
           </div>
         </div>
 
-        <!-- Mode 1: OCR Photo Scan -->
-        <div id="sectionOcrScan">
-          
-          <!-- Multi-Photo Packaging Pills Bar (Feature 5) -->
-          <div style="margin-bottom: 16px; padding: 12px 16px; background: var(--bg-card-tint); border-radius: var(--radius-md); border: 1px solid var(--border-card);">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
-              <span style="font-size: 0.78rem; font-weight: 800; color: var(--charcoal-dark); text-transform: uppercase;">
-                📸 Mode Multi-Foto (Untuk Kemasan Melengkung / Komposisi Panjang):
-              </span>
-              <span style="font-size: 0.75rem; color: var(--charcoal-muted);">Sistem otomatis mendeteksi irisan teks & menghapus duplikasi</span>
-            </div>
-            <div class="multi-photo-pills-row">
-              <button class="multi-photo-pill active" id="photoPill1"><span>📷</span> Bagian 1 (Atas)</button>
-              <button class="multi-photo-pill" id="photoPill2"><span>➕</span> Bagian 2 (Tengah)</button>
-              <button class="multi-photo-pill" id="photoPill3"><span>➕</span> Bagian 3 (Bawah)</button>
-              <button id="openCameraGuidanceBtn" class="multi-photo-pill" style="border-color: var(--sage-primary); color: var(--sage-dark); margin-left: auto;">
-                <span>🎯</span> Buka Smart Camera Guide
-              </button>
-            </div>
-          </div>
-
-          <div class="ocr-grid">
-            <!-- Dropzone -->
-            <label for="packagingPhotoInput" class="dropzone-box" id="dropzoneContainer">
-              <input type="file" id="packagingPhotoInput" accept="image/*" style="display: none;">
-              <div class="dropzone-icon">📸</div>
-              <h4 class="dropzone-title">Unggah Foto Kemasan Skincare</h4>
-              <p class="dropzone-desc">Pilih foto kamera ponsel atau seret berkas JPG/PNG. Sistem akan mengeksekusi OpenCV CLAHE enhancement & Deskew secara instan.</p>
-              <div class="dropzone-formats">
-                <span>Mendukung kemasan botol melengkung, tulisan kecil, miring, dan pencahayaan redup</span>
-              </div>
-            </label>
-
-            <!-- Sample Presets Sidebar -->
-            <div class="presets-sidebar">
-              <div class="presets-sidebar-header">
-                <h4>Uji Sampel Foto Nyata:</h4>
-                <span>Pilih kemasan untuk menguji akurasi:</span>
-              </div>
-              <div class="preset-samples-list" id="presetSamplesList">
-                <!-- Diisi otomatis oleh JavaScript -->
-              </div>
-            </div>
-          </div>
-
-          <!-- Active Packaging Scanning Animation Bar -->
-          <div class="packaging-preview-wrap" id="packagingPreviewWrap">
-            <div class="scan-beam"></div>
-            <div class="packaging-preview-inner">
-              <img id="packagingThumbImg" src="assets/sample_thumb.png" alt="Packaging Preview" class="packaging-img-thumb">
-              <div class="packaging-ocr-status">
-                <h5 id="packagingScanTitle">Memproses Pipeline Gambar OpenCV & Multi-Engine OCR...</h5>
-                <p id="packagingScanSub">Mengeksekusi Deskewing, CLAHE Contrast Enhancement, Bounding Box Extraction, dan CosIng INCI Validation.</p>
-              </div>
-            </div>
-          </div>
+        <div class="topbar-right">
+          <span class="clinical-tag teal" id="topbarLlmBadge">Checking API...</span>
+          <button type="button" id="btnOpenProfileQuick" class="profile-chip-btn" title="Edit Biophysical Skin Profile in Settings">
+            <span class="profile-chip-dot"></span>
+            <span class="profile-chip-text" id="currentProfileBadge">Loading profile...</span>
+          </button>
         </div>
+      </header>
 
-        <!-- Mode 2: Universal Raw Text Input -->
-        <div id="sectionManualText" style="display: none;">
-          <div class="manual-text-wrap">
-            <div class="product-name-input-bar">
-              <input type="text" id="manualProductNameInput" class="custom-input" placeholder="Nama Produk (opsional, misal: CeraVe Moisturizing Cream)...">
-              <select id="presetDropdownSelect" class="custom-input" style="max-width: 260px;">
-                <option value="">-- Pilih Contoh Cepat --</option>
-              </select>
-            </div>
-            <textarea id="rawInciTextarea" class="custom-textarea" placeholder="Tempel daftar komposisi lengkap di sini (Contoh: Aqua, Glycerin, Niacinamide, Ceramide NP, Squalane, Sodium Hyaluronate, Centella Asiatica Extract, Salicylic Acid, Phenoxyethanol)..."></textarea>
-            <div style="display: flex; justify-content: space-between; font-size: 0.78rem; color: #5A6A72; margin-top: 6px;">
-              <span>Mendukung daftar INCI dari brand apa saja di seluruh dunia (BPOM, Sephora, kemasan fisik).</span>
-              <button id="parseRawTextBtn" class="detail-view-btn" style="padding: 2px 8px;">Perbarui Verifikasi Bahan ➔</button>
-            </div>
-          </div>
-        </div>
+      <!-- Workspace Content Stage -->
+      <main class="main-content">
 
-        <!-- =========================================================
-             FEATURE 6, 7 & 8: STRICT INGREDIENT EXTRACTION & VERIFICATION
-             Left: Original Image / Cropped Region + Bounding Boxes
-             Right: Raw Exact Transcription / Itemized Tokens + Verification
-             ========================================================= -->
-        <div id="ocrVerificationSection" style="display: none;">
-
-          <!-- Feature 7: 8-Step Architecture Stepper -->
-          <div class="workflow-stepper-row" id="workflowStepperRow">
-            <div class="workflow-step-pill completed" id="stepPill1"><span class="step-num">1</span> Foto Diunggah</div>
-            <span class="workflow-arrow">➔</span>
-            <div class="workflow-step-pill completed" id="stepPill2"><span class="step-num">2</span> Deteksi Region Komposisi</div>
-            <span class="workflow-arrow">➔</span>
-            <div class="workflow-step-pill completed" id="stepPill3"><span class="step-num">3</span> Ekstraksi OCR Eksak</div>
-            <span class="workflow-arrow">➔</span>
-            <div class="workflow-step-pill active" id="stepPill4"><span class="step-num">4</span> Verifikasi Multi-Engine</div>
-            <span class="workflow-arrow">➔</span>
-            <div class="workflow-step-pill" id="stepPill5"><span class="step-num">5</span> Konfirmasi Pengguna</div>
-            <span class="workflow-arrow">➔</span>
-            <div class="workflow-step-pill" id="stepPill6"><span class="step-num">6</span> Pencocokan Database INCI</div>
-            <span class="workflow-arrow">➔</span>
-            <div class="workflow-step-pill" id="stepPill7"><span class="step-num">7</span> Analisis Bahan AI</div>
-            <span class="workflow-arrow">➔</span>
-            <div class="workflow-step-pill" id="stepPill8"><span class="step-num">8</span> Analisis Formulasi</div>
-          </div>
-
-          <div class="verification-split-grid">
-            
-            <!-- Left Panel: Image Viewer with Interactive Bounding Boxes & Toolbar -->
-            <div class="image-viewer-panel">
-              <div class="image-viewer-toolbar">
-                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                  <strong style="font-size: 0.85rem; color: var(--charcoal-dark);">🖼️ Visual Kemasan:</strong>
-                  <button id="btnShowFullImg" class="toolbar-btn active" style="padding: 2px 8px; font-size: 0.72rem;">Foto Asli</button>
-                  <button id="btnShowCroppedRegion" class="toolbar-btn" style="padding: 2px 8px; font-size: 0.72rem;">✂️ Region Komposisi</button>
-                </div>
-                <div class="image-toolbar-actions">
-                  <button id="btnZoomIn" class="toolbar-btn" title="Perbesar Gambar">🔍+ 1.5x</button>
-                  <button id="btnZoomReset" class="toolbar-btn" title="Reset Ukuran">🔍 1x</button>
-                  <button id="btnRotateImg" class="toolbar-btn" title="Putar 90 Derajat">🔄 Putar</button>
-                  <button id="btnToggleBBox" class="toolbar-btn active" title="Tampilkan/Sembunyikan Bounding Box">📦 Kotak Teks</button>
-                </div>
+        <!-- ===================================================================
+             VIEW 1: OVERVIEW (DASHBOARD)
+             =================================================================== -->
+        <section id="view-overview" class="view-section active">
+          <!-- Editorial Clinical Hero + Integrated Telemetry Bar -->
+          <div class="overview-hero">
+            <div class="overview-hero-top">
+              <div>
+                <span class="overview-hero-kicker">An Evidence-Based Skincare Intelligence Platform</span>
+                <h2 class="overview-hero-title">Clinical Intelligence Overview</h2>
+                <p class="overview-hero-desc">Unified workspace for optical skin surface assessment, INCI formulation breakdown, objective multi-product comparison, and verifiable dermatological monographs.</p>
               </div>
-
-              <!-- Viewport Stage -->
-              <div class="image-stage-viewport" id="imageStageViewport">
-                <img id="verifDisplayImg" src="" alt="Kemasan Produk" class="image-stage-img">
-                <canvas id="bboxCanvasLayer" class="bbox-canvas-layer"></canvas>
-              </div>
-
-              <!-- Heading & Quality Strip -->
-              <div class="quality-assessment-strip" id="qualityAssessmentStrip">
-                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                  <span style="font-size: 0.75rem; font-weight: 700; color: var(--sage-dark);" id="detectedHeadingText">
-                    🏷️ Heading: "INGREDIENTS:"
-                  </span>
-                  <span id="qualityText" style="font-size: 0.72rem; color: var(--charcoal-muted);">Kualitas Gambar: Optimal</span>
-                </div>
-                <span id="skewText" style="font-size: 0.72rem; opacity: 0.8;">Rotasi: Terkoreksi 0°</span>
-              </div>
-
-              <!-- Ignored Non-Ingredient Sections Banner -->
-              <div class="ignored-sections-banner" id="ignoredSectionsBanner">
-                <span>🛡️ Teks Non-Komposisi Dieliminasi:</span>
-                <div id="ignoredTagsWrap" style="display: flex; gap: 4px; flex-wrap: wrap;">
-                  <span class="ignored-tag">Cara Pakai</span>
-                  <span class="ignored-tag">Peringatan</span>
-                  <span class="ignored-tag">Batch & Exp</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Right Panel: Extracted Ingredients List with Status & Inline Editing -->
-            <div class="ingredients-verif-panel">
-              <div class="verif-panel-header">
-                <div>
-                  <h4>Daftar Bahan Terdeteksi (Strict Mode)</h4>
-                  <span style="font-size: 0.75rem; color: var(--charcoal-muted);">Hanya membaca teks asli kemasan tanpa mengarang</span>
-                </div>
-                <div style="display: flex; gap: 4px; flex-wrap: wrap;">
-                  <span class="verif-status-badge green" id="badgeHighCount">0 Tinggi</span>
-                  <span class="verif-status-badge yellow" id="badgeVerifCount">0 Perlu Cek</span>
-                  <span class="verif-status-badge red" id="badgeUnreadableCount" style="display: none;">0 Unreadable</span>
-                </div>
-              </div>
-
-              <!-- View Mode Tabs -->
-              <div class="view-switch-tabs">
-                <button id="btnViewTokens" class="view-switch-tab-btn active">Kartu Bahan Berurutan</button>
-                <button id="btnViewRawText" class="view-switch-tab-btn">📝 Transkripsi Teks Mentah (Editable)</button>
-              </div>
-
-              <!-- Search & Expand Controls -->
-              <div class="verif-search-filter-wrap" style="display: flex; gap: 8px; margin: 8px 0 10px 0; align-items: center;">
-                <input type="text" id="verifSearchInput" class="custom-input" style="padding: 6px 12px; font-size: 0.8rem; flex: 1;" placeholder="🔍 Cari nama bahan (misal: Ceramide, Centella, Water)...">
-                <button id="btnToggleExpandList" class="toolbar-btn" style="padding: 6px 10px; font-size: 0.75rem; white-space: nowrap;" title="Buka seluruh tampilan daftar bahan">
-                  ↕️ Buka Semua
+              <div class="overview-hero-actions">
+                <button type="button" class="btn btn-hero-ivory" data-jump="formula-analysis">
+                  <span data-icon="flask-conical" data-size="16"></span>
+                  <span>Scan Formula</span>
+                </button>
+                <button type="button" class="btn btn-hero-ghost" data-jump="skin-assessment">
+                  <span data-icon="scan-face" data-size="16"></span>
+                  <span>Skin Assessment</span>
                 </button>
               </div>
+            </div>
 
-              <!-- View 1: Scrollable Verification List (Tokens) -->
-              <div class="verif-list-scroll" id="verifListScroll">
-                <!-- Diisi otomatis oleh JavaScript -->
+            <div class="overview-hero-metrics">
+              <div class="hero-metric-pill" data-jump="my-collection">
+                <div class="hero-metric-top"><span>Saved Products</span><span data-icon="bookmark" data-size="14"></span></div>
+                <div class="hero-metric-val" id="kpiSavedProducts">0</div>
+                <div class="hero-metric-sub">Formulations in vault</div>
               </div>
+              <div class="hero-metric-pill" data-jump="my-collection" data-col-tab="ingredients">
+                <div class="hero-metric-top"><span>Saved Ingredients</span><span data-icon="microscope" data-size="14"></span></div>
+                <div class="hero-metric-val" id="kpiSavedIngredients">0</div>
+                <div class="hero-metric-sub">Bookmarked INCI monographs</div>
+              </div>
+              <div class="hero-metric-pill" data-jump="skin-assessment">
+                <div class="hero-metric-top"><span>Skin Assessments</span><span data-icon="scan-face" data-size="14"></span></div>
+                <div class="hero-metric-val" id="kpiAssessments">0</div>
+                <div class="hero-metric-sub">Optical + questionnaire runs</div>
+              </div>
+              <div class="hero-metric-pill" data-jump="overview" data-scroll-target="overviewActivityHistory">
+                <div class="hero-metric-top"><span>Recent Activity</span><span data-icon="activity" data-size="14"></span></div>
+                <div class="hero-metric-val" id="kpiActivityCount">0</div>
+                <div class="hero-metric-sub">Tracked workspace actions</div>
+              </div>
+            </div>
+          </div>
 
-              <!-- View 2: Editable Raw OCR Textarea -->
-              <div id="rawTextEditWrap" style="display: none; margin-top: 6px;">
-                <p style="font-size: 0.75rem; color: var(--charcoal-muted); margin-bottom: 6px;">
-                  Transkripsi eksak OCR persis sesuai urutan kemasan. Anda dapat mengedit langsung di bawah:
-                </p>
-                <textarea id="exactRawOcrTextarea" class="raw-ocr-textarea" rows="6"></textarea>
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 6px;">
-                  <span style="font-size: 0.72rem; color: #64748B;">Pisahkan nama bahan dengan tanda koma (,)</span>
-                  <button id="btnSyncFromRawText" class="toolbar-btn" style="background: var(--sage-soft); color: var(--sage-dark); font-weight: 700;">
-                    🔄 Sinkronkan ke Daftar Kartu
+          <!-- Quick Action Tiles -->
+          <div class="grid-4" style="margin-bottom: 18px;">
+            <button type="button" class="quick-action-btn" data-jump="formula-analysis">
+              <div class="quick-action-icon"><span data-icon="flask-conical" data-size="18"></span></div>
+              <div style="flex:1; min-width:0;">
+                <div style="font-size: 0.85rem; font-weight: 700; color: var(--charcoal-dark);">Formula Analysis</div>
+                <div style="font-size: 0.74rem; color: var(--charcoal-muted);">Strict INCI OCR &amp; HEO Matrix</div>
+              </div>
+              <span data-icon="chevron-right" data-size="15" style="color: var(--charcoal-dim);"></span>
+            </button>
+            <button type="button" class="quick-action-btn" data-jump="skin-assessment">
+              <div class="quick-action-icon"><span data-icon="scan-face" data-size="18"></span></div>
+              <div style="flex:1; min-width:0;">
+                <div style="font-size: 0.85rem; font-weight: 700; color: var(--charcoal-dark);">Skin Assessment</div>
+                <div style="font-size: 0.74rem; color: var(--charcoal-muted);">Optical CV + Questionnaire</div>
+              </div>
+              <span data-icon="chevron-right" data-size="15" style="color: var(--charcoal-dim);"></span>
+            </button>
+            <button type="button" class="quick-action-btn" data-jump="product-comparison">
+              <div class="quick-action-icon"><span data-icon="git-compare" data-size="18"></span></div>
+              <div style="flex:1; min-width:0;">
+                <div style="font-size: 0.85rem; font-weight: 700; color: var(--charcoal-dark);">Compare Products</div>
+                <div style="font-size: 0.74rem; color: var(--charcoal-muted);">INCI Overlap &amp; Limitations</div>
+              </div>
+              <span data-icon="chevron-right" data-size="15" style="color: var(--charcoal-dim);"></span>
+            </button>
+            <button type="button" class="quick-action-btn" data-jump="ingredient-intelligence">
+              <div class="quick-action-icon"><span data-icon="microscope" data-size="18"></span></div>
+              <div style="flex:1; min-width:0;">
+                <div style="font-size: 0.85rem; font-weight: 700; color: var(--charcoal-dark);">Ingredient Explorer</div>
+                <div style="font-size: 0.74rem; color: var(--charcoal-muted);">MW, pH, Solubility &amp; CIR</div>
+              </div>
+              <span data-icon="chevron-right" data-size="15" style="color: var(--charcoal-dim);"></span>
+            </button>
+          </div>
+
+          <!-- Overview Main Split: Profile Summary + Recommended Analysis -->
+          <div class="grid-sidebar-split" style="margin-bottom: 18px;">
+            <div class="surface-card">
+              <div class="surface-card-header">
+                <h3 class="surface-card-title">
+                  <span data-icon="sparkles" data-size="17"></span>
+                  <span>Recommended Evidence-Based Formulations</span>
+                </h3>
+                <button type="button" class="btn-link" data-jump="product-comparison">Compare Selected →</button>
+              </div>
+              <div id="overviewRecommendations" class="grid-2"></div>
+            </div>
+
+            <div class="surface-card">
+              <div class="surface-card-header">
+                <h3 class="surface-card-title">
+                  <span data-icon="shield-check" data-size="17"></span>
+                  <span>Active Skin Profile</span>
+                </h3>
+                <button type="button" id="btnOverviewEditProfile" class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.76rem;">Edit Profile</button>
+              </div>
+              <div id="overviewProfileCard"></div>
+            </div>
+          </div>
+
+          <!-- Overview Lower Grid: Recent Assessments, Recent Products, Saved Ingredients, Activity -->
+          <div class="grid-2" style="margin-bottom: 18px;">
+            <div class="surface-card">
+              <div class="surface-card-header">
+                <h3 class="surface-card-title"><span data-icon="scan-face" data-size="17"></span><span>Recent Skin Assessments</span></h3>
+                <button type="button" class="btn-link" data-jump="skin-assessment">New Assessment →</button>
+              </div>
+              <div id="overviewRecentAssessments"></div>
+            </div>
+
+            <div class="surface-card">
+              <div class="surface-card-header">
+                <h3 class="surface-card-title"><span data-icon="flask-conical" data-size="17"></span><span>Recently Saved &amp; Analyzed Products</span></h3>
+                <button type="button" class="btn-link" data-jump="my-collection">Open Collection →</button>
+              </div>
+              <div id="overviewRecentProducts"></div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="surface-card">
+              <div class="surface-card-header">
+                <h3 class="surface-card-title"><span data-icon="bookmark-check" data-size="17"></span><span>Saved Ingredients</span></h3>
+                <button type="button" class="btn-link" data-jump="ingredient-intelligence">Browse Registry →</button>
+              </div>
+              <div id="overviewSavedIngredients"></div>
+            </div>
+
+            <div class="surface-card">
+              <div class="surface-card-header">
+                <h3 class="surface-card-title"><span data-icon="clock" data-size="17"></span><span>Skincare Activity History</span></h3>
+              </div>
+              <div id="overviewActivityHistory" style="max-height: 220px; overflow-y: auto;"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================================
+             VIEW 2: SKIN ASSESSMENT (PART 5A + SECTION B EPISTEMIC SEPARATION)
+             =================================================================== -->
+        <section id="view-skin-assessment" class="view-section">
+          <div class="view-header-bar">
+            <div>
+              <span class="clinical-tag teal">Computer Vision Integration Layer + Biophysical Questionnaire</span>
+              <h2 class="view-header-title" style="margin-top: 6px;">Skin Condition Assessment</h2>
+              <p class="view-header-desc">Evaluates 8 optical surface parameters via OpenCV while strictly separating Visual Observation, User-Reported Information, AI Interpretation, and Instrument-Based Limitations.</p>
+            </div>
+            <button type="button" id="btnDeleteSkinSession" class="btn btn-danger-outline">
+              <span data-icon="trash-2" data-size="16"></span>
+              <span>Delete Session Photos &amp; History</span>
+            </button>
+          </div>
+
+          <div class="surface-card" style="margin-bottom: 16px; border-left: 4px solid var(--teal-muted); background: var(--bg-tint);">
+            <div style="display: flex; gap: 10px; align-items: flex-start;">
+              <span data-icon="info" data-size="18" style="color: var(--teal-muted); margin-top: 2px;"></span>
+              <div style="font-size: 0.82rem; color: var(--charcoal-body);">
+                <strong>Epistemic &amp; Clinical Transparency Notice:</strong> Optical CV models analyze 2D surface imagery only (redness a*, pigmentation L*, texture Sobel gradient, pores, fine lines, scaling). Cameras <strong>cannot directly measure hydration capacitance (Corneometer), sebum secretion rate (Sebumeter), neurosensory sensitivity, or TEWL barrier integrity (Tewameter)</strong>. Non-visual parameters require the standardized questionnaire or dedicated laboratory instruments. This is a cosmetic assessment, not a dermatological medical diagnosis.
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-bottom: 18px;">
+            <!-- Left: Photo Upload, Live AI Camera, Preview & Calibration Specimens -->
+            <div class="surface-card" style="display: flex; flex-direction: column;">
+              <div class="surface-card-header">
+                <h3 class="surface-card-title"><span data-icon="camera" data-size="17"></span><span>1. Optical Surface Image Input</span></h3>
+                <div class="segmented-bar" style="padding: 3px;">
+                  <button type="button" id="skinInputUploadBtn" class="segmented-btn active" style="padding: 5px 10px; font-size: 0.76rem;">
+                    <span data-icon="upload" data-size="13"></span>
+                    <span>Upload Photo</span>
+                  </button>
+                  <button type="button" id="skinInputLiveCamBtn" class="segmented-btn" style="padding: 5px 10px; font-size: 0.76rem;">
+                    <span data-icon="video" data-size="13"></span>
+                    <span>Live AI Camera</span>
                   </button>
                 </div>
               </div>
 
-              <!-- Add Ingredient Inline -->
-              <div style="margin-top: 10px; display: flex; gap: 6px;">
-                <input type="text" id="verifNewIngInput" class="custom-input" style="padding: 8px 12px; font-size: 0.85rem;" placeholder="Tambah bahan yang terlewat (misal: Panthenol, Squalane)...">
-                <button id="btnVerifAddIng" class="toolbar-btn" style="background: var(--sage-soft); color: var(--sage-dark); font-weight: 700;">+ Tambah</button>
+              <div id="skinUploadPanel" style="display: flex; flex-direction: column; flex: 1;">
+                <label for="skinPhotoInput" class="dropzone-box" id="skinPhotoDropzone" style="margin-bottom: 12px; flex: 1; min-height: 210px;">
+                  <input type="file" id="skinPhotoInput" accept="image/*" class="sr-file-input">
+                  <div class="dropzone-icon-box"><span data-icon="upload" data-size="20"></span></div>
+                  <div class="dropzone-title">Upload Face / Cheek Region Photo</div>
+                  <div class="dropzone-desc">Supports JPG/PNG (min. 260px). OpenCV checks luminance, sharpness (Laplacian), white-balance shift, and skin ROI coverage before analysis.</div>
+                </label>
+              </div>
+
+              <!-- Live WebRTC + MediaPipe Skin Camera Panel -->
+              <div id="skinLiveCameraPanel" style="display: none; margin-bottom: 12px;">
+                <div class="camera-stage-viewport">
+                  <video id="skinCameraVideo" class="camera-video-el" autoplay playsinline muted></video>
+                  <canvas id="skinCameraOverlay" class="camera-overlay-canvas"></canvas>
+                  <svg class="camera-guide-svg" viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true">
+                    <ellipse cx="200" cy="148" rx="84" ry="112" fill="none" stroke="rgba(250,249,246,0.75)" stroke-width="2" stroke-dasharray="6 5" />
+                    <line x1="200" y1="36" x2="200" y2="54" stroke="rgba(250,249,246,0.6)" stroke-width="1.5" />
+                    <line x1="200" y1="242" x2="200" y2="260" stroke="rgba(250,249,246,0.6)" stroke-width="1.5" />
+                  </svg>
+                </div>
+
+                <div class="camera-hud-bar">
+                  <span id="skinCamFaceStatus" class="camera-hud-pill"><span data-icon="scan-face" data-size="13"></span><span>Face Guide: Standby</span></span>
+                  <span id="skinCamLightingStatus" class="camera-hud-pill"><span data-icon="eye" data-size="13"></span><span>Lighting: —</span></span>
+                  <span id="skinCamFocusStatus" class="camera-hud-pill"><span data-icon="activity" data-size="13"></span><span>Focus: —</span></span>
+                </div>
+
+                <div class="camera-controls-bar">
+                  <button type="button" id="btnSkinCamStart" class="btn btn-primary" style="padding: 7px 12px; font-size: 0.79rem;">
+                    <span data-icon="video" data-size="14"></span>
+                    <span>Start Camera</span>
+                  </button>
+                  <button type="button" id="btnSkinCamFlip" class="btn btn-secondary" style="padding: 7px 12px; font-size: 0.79rem;" disabled>
+                    <span data-icon="switch-camera" data-size="14"></span>
+                    <span>Flip Lens</span>
+                  </button>
+                  <button type="button" id="btnSkinCamCapture" class="btn btn-primary" style="padding: 7px 12px; font-size: 0.79rem;" disabled>
+                    <span data-icon="camera" data-size="14"></span>
+                    <span>Capture Frame</span>
+                  </button>
+                  <button type="button" id="btnSkinCamStop" class="btn btn-danger-outline" style="padding: 7px 12px; font-size: 0.79rem;" disabled>
+                    <span data-icon="video-off" data-size="14"></span>
+                    <span>Stop</span>
+                  </button>
+                </div>
+
+                <div id="skinCamConfirmBar" style="display: none; margin-top: 10px; background: var(--bg-ivory); border: 1px solid var(--border-card); border-radius: var(--radius-sm); padding: 10px; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                  <span style="font-size: 0.78rem; font-weight: 600; color: var(--forest-deep);">Frame captured in-memory. Confirm to analyze with OpenCV?</span>
+                  <div style="display: flex; gap: 6px;">
+                    <button type="button" id="btnSkinCamRetake" class="btn btn-secondary" style="padding: 5px 10px; font-size: 0.76rem;">Retake</button>
+                    <button type="button" id="btnSkinCamConfirm" class="btn btn-primary" style="padding: 5px 12px; font-size: 0.76rem;">Confirm &amp; Analyze</button>
+                  </div>
+                </div>
+
+                <div id="skinCamErrorBox" class="camera-error-box" style="display: none;"></div>
+                <p style="font-size: 0.71rem; color: var(--charcoal-muted); margin-top: 8px;">
+                  Separation notice: WebRTC + MediaPipe Face Landmarker handle image capture &amp; face framing only; optical surface indices are computed server-side via OpenCV and are not a clinical diagnosis.
+                </p>
+              </div>
+
+              <!-- Active Photo Preview + Retake / Remove Actions -->
+              <div id="skinPhotoPreviewBar" style="display: none; background: var(--bg-ivory); border: 1px solid var(--border-card); border-radius: var(--radius-sm); padding: 12px; margin-bottom: 12px;">
+                <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                  <img id="skinUploadedThumb" src="" alt="Uploaded Skin Specimen Preview" style="width: 76px; height: 76px; object-fit: cover; border-radius: var(--radius-xs); border: 1px solid var(--border-strong);">
+                  <div style="flex: 1; min-width: 160px;">
+                    <strong id="skinUploadedName" style="font-size: 0.85rem; color: var(--charcoal-dark); display: block;">Image Ready</strong>
+                    <span id="skinUploadedSourceTag" class="clinical-tag" style="margin-top: 4px;">Processed In-Memory (RAM Only)</span>
+                  </div>
+                  <div style="display: flex; gap: 6px;">
+                    <button type="button" id="btnRetakeSkinPhoto" class="btn btn-secondary" style="padding: 6px 10px; font-size: 0.78rem;">
+                      <span data-icon="refresh-cw" data-size="14"></span>
+                      <span>Retake</span>
+                    </button>
+                    <button type="button" id="btnRemoveSkinPhoto" class="btn btn-danger-outline" style="padding: 6px 10px; font-size: 0.78rem;">
+                      <span data-icon="trash-2" data-size="14"></span>
+                      <span>Remove</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Explicitly Labeled Demo Calibration Specimens -->
+              <div style="background: var(--bg-tint); padding: 10px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-card);">
+                <span class="meta-label">[Demo Calibration Specimens — Synthetic OpenCV Validation]</span>
+                <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                  <button type="button" id="btnSampleFaceBalanced" class="toolbar-btn">Demo: Balanced Lighting</button>
+                  <button type="button" id="btnSampleFaceErythema" class="toolbar-btn">Demo: Redness &amp; PIH Pattern</button>
+                  <button type="button" id="btnSampleFaceLowLight" class="toolbar-btn">Demo: Low-Light Quality Reject</button>
+                </div>
               </div>
             </div>
 
-          </div>
+            <!-- Right: Standardized Biophysical Questionnaire Form -->
+            <form id="skinAssessmentForm" class="surface-card" style="display: flex; flex-direction: column; gap: 11px;">
+              <div class="surface-card-header" style="margin-bottom: 4px;">
+                <h3 class="surface-card-title"><span data-icon="file-text" data-size="17"></span><span>2. Standardized Skin Assessment Form</span></h3>
+              </div>
 
-          <!-- Feature 6: Ingredient Completeness Checker Summary Bar -->
-          <div class="completeness-summary-bar" id="completenessSummaryBar">
-            <div class="completeness-metrics-row">
-              <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                <span class="completeness-status-pill verified" id="completenessStatusPill">
-                  ✓ Daftar Terbaca Lengkap
-                </span>
-                <strong id="completenessRatioText" style="font-size: 0.88rem; color: var(--charcoal-dark);">
-                  Memverifikasi Daftar Komposisi...
-                </strong>
-                <button id="btnOpenIntegrityModal" class="toolbar-btn" style="padding: 3px 10px; font-size: 0.75rem; border-color: #6366F1; color: #4F46E5;">
-                  🛡️ Telusuri Integritas Data (7 Tahap)
+              <div>
+                <label class="meta-label" for="qTightnessAfterWash">Post-Cleansing Tightness (Subjective Hydration / Barrier Proxy)</label>
+                <select id="qTightnessAfterWash" class="form-select">
+                  <option value="false">No — Skin feels comfortable after cleansing</option>
+                  <option value="true">Yes — Skin feels tight, stretched, or dry after rinsing</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="meta-label" for="qSebumLevel">Midday Shine &amp; Sebum Onset Perception</label>
+                <select id="qSebumLevel" class="form-select">
+                  <option value="balanced">Balanced — Minimal T-zone shine after 4–6 hours</option>
+                  <option value="high">High — Generalized surface oiliness within 2 hours</option>
+                  <option value="low">Low — Persistent dryness with minimal lipid shine</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="meta-label" for="qStingingScore">Neurosensory Stinging / Reactivity Scale (0–4)</label>
+                <select id="qStingingScore" class="form-select">
+                  <option value="0">0 — Never stings with baseline skincare</option>
+                  <option value="1">1 — Mild tingling with strong acids only</option>
+                  <option value="2">2 — Occasional cheek stinging</option>
+                  <option value="3">3 — Frequent stinging &amp; flushing with new products</option>
+                  <option value="4">4 — Severe reactivity even with gentle cleanser/water</option>
+                </select>
+              </div>
+
+              <div class="grid-2" style="gap: 10px;">
+                <div>
+                  <label class="meta-label" for="qExfoliantFreq">Active Exfoliant / Retinoid Use</label>
+                  <select id="qExfoliantFreq" class="form-select">
+                    <option value="1-2x_weekly">1–2x per week</option>
+                    <option value="none">None currently</option>
+                    <option value="daily_high">Daily / high frequency</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="meta-label" for="qDeviceMeasurement">Instrument Reading (Optional)</label>
+                  <input type="text" id="qDeviceMeasurement" class="custom-input" placeholder="e.g., Corneometer 45 AU">
+                </div>
+              </div>
+
+              <label style="display: flex; align-items: flex-start; gap: 8px; font-size: 0.78rem; color: var(--charcoal-muted); background: var(--bg-ivory); padding: 8px 10px; border-radius: var(--radius-xs); cursor: pointer;">
+                <input type="checkbox" id="skinPrivacyConsentCb" checked style="margin-top: 2px;">
+                <span>I understand the photo is processed in-memory for non-diagnostic optical skin assessment.</span>
+              </label>
+
+              <div style="display: flex; gap: 8px; margin-top: auto;">
+                <button type="button" id="btnResetAssessmentForm" class="btn btn-secondary">
+                  <span data-icon="rotate-cw" data-size="15"></span>
+                  <span>Reset</span>
+                </button>
+                <button type="submit" id="btnRunSkinAssessment" class="btn btn-primary" style="flex: 1;">
+                  <span data-icon="scan-face" data-size="16"></span>
+                  <span>Run Skin Assessment</span>
                 </button>
               </div>
-              <div style="font-size: 0.78rem; color: var(--charcoal-muted);" id="uncertainMetricsNote">
-                Semua bahan memenuhi ambang keyakinan konsensus OCR.
+            </form>
+          </div>
+
+          <!-- Assessment Loading State -->
+          <div id="skinAssessmentLoading" class="surface-card loading-analysis-wrap" style="margin-bottom: 16px;">
+            <div class="clinical-spinner"></div>
+            <h4 style="font-size: 1rem;">Executing OpenCV Image Quality Gate &amp; 8-Parameter Optical Analysis...</h4>
+            <p style="font-size: 0.82rem; color: var(--charcoal-muted);">Checking luminance, sharpness, CIE LAB color cast, and compiling epistemic separation report.</p>
+          </div>
+
+          <!-- Image Quality Gate Banner -->
+          <div id="skinQualityGateBanner" class="surface-card" style="display: none; margin-bottom: 16px;"></div>
+
+          <!-- 4-Layer Epistemic Results Dashboard -->
+          <div id="skinAssessmentResultsWrap" style="display: none; margin-bottom: 18px;"></div>
+
+          <!-- Persistent Assessment History & Visual Progress Chart -->
+          <div class="surface-card">
+            <div class="surface-card-header">
+              <h3 class="surface-card-title"><span data-icon="trending-up" data-size="17"></span><span>Visual Progress Tracking &amp; Assessment History</span></h3>
+              <span class="clinical-tag">Multi-Session Trend</span>
+            </div>
+            <div id="skinProgressChartWrap" style="display: none;"></div>
+            <div id="skinProgressHistoryWrap"></div>
+          </div>
+        </section>
+
+        <!-- ===================================================================
+             VIEW 3: INGREDIENT INTELLIGENCE (PART 5B + SECTION C)
+             =================================================================== -->
+        <section id="view-ingredient-intelligence" class="view-section">
+          <div class="view-header-bar">
+            <div>
+              <span class="clinical-tag">INCI Registry · EU CosIng · PubChem · CIR · ECHA · PubMed</span>
+              <h2 class="view-header-title" style="margin-top: 6px;">Advanced Ingredient Intelligence</h2>
+              <p class="view-header-desc">Search and inspect cosmetic ingredients by INCI nomenclature, molecular weight, phase solubility, 12 functional categories, clinical evidence tier, and irritation profile.</p>
+            </div>
+          </div>
+
+          <div class="surface-card" style="margin-bottom: 18px;">
+            <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px;">
+              <div class="search-input-wrap">
+                <span class="search-icon-pos" data-icon="search" data-size="16"></span>
+                <input type="text" id="encSearchInput" placeholder="Search INCI name, chemical synonym, or formula (e.g., Niacinamide, Ceramide NP, Retinol)...">
+              </div>
+              <button type="button" id="btnEncSearch" class="btn btn-primary">
+                <span data-icon="search" data-size="15"></span>
+                <span>Search</span>
+              </button>
+              <button type="button" id="btnPubChemDirectLookup" class="btn btn-secondary" title="Query NIH PubChem REST API directly for any INCI compound">
+                <span data-icon="database" data-size="15"></span>
+                <span>Lookup on PubChem</span>
+              </button>
+              <button type="button" id="btnEncClear" class="btn btn-secondary">Clear</button>
+              <div style="min-width: 190px;">
+                <select id="encSortSelect" class="form-select" aria-label="Sort Ingredients">
+                  <option value="name_asc">Sort: INCI Name (A–Z)</option>
+                  <option value="name_desc">Sort: INCI Name (Z–A)</option>
+                  <option value="evidence">Sort: Strongest Evidence First</option>
+                  <option value="irritation_asc">Sort: Lowest Irritation First</option>
+                </select>
               </div>
             </div>
 
-            <!-- Truncation / Missing Section Alert (Shown if text cut off) -->
-            <div class="completeness-warning-banner" id="completenessWarningBanner" style="display: none;">
-              <span>⚠️</span>
-              <div id="completenessWarningText">
-                Daftar komposisi terdeteksi terpotong di tepi foto. Mohon ambil foto tambahan dari sisa kemasan sebelum melanjutkan.
+            <!-- Live External PubChem Compound Box -->
+            <div id="pubChemLookupResultBox" style="display: none; margin-bottom: 12px;"></div>
+
+            <!-- Search History Strip -->
+            <div id="encSearchHistoryWrap" style="display: none; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border-card); font-size: 0.76rem;">
+              <span style="font-weight: 700; color: var(--charcoal-muted);">Recent Searches:</span>
+              <div id="encSearchHistoryChips" style="display: flex; gap: 5px; flex-wrap: wrap;"></div>
+              <button type="button" id="btnClearSearchHistory" class="btn-link" style="margin-left: auto; font-size: 0.73rem;">Clear History</button>
+            </div>
+
+            <!-- Evidence Tier Filter -->
+            <div style="margin-bottom: 10px;">
+              <span class="meta-label">Evidence Level Classification</span>
+              <div class="filter-pills-bar">
+                <button type="button" class="filter-pill active" data-evidence="all">All Evidence Levels</button>
+                <button type="button" class="filter-pill" data-evidence="Strong clinical">Strong clinical evidence</button>
+                <button type="button" class="filter-pill" data-evidence="Moderate clinical">Moderate clinical evidence</button>
+                <button type="button" class="filter-pill" data-evidence="Preclinical">Preclinical evidence</button>
               </div>
             </div>
 
-            <!-- Mandatory Confirm Button (Unlocks Analysis) -->
-            <button id="btnConfirmIngredientList" class="btn-confirm-list-cta">
-              <span>✓</span> Konfirmasi Daftar Komposisi & Jalankan Analisis Formulasi AI
+            <!-- 12 Functional Groups Filter -->
+            <div>
+              <span class="meta-label">12 Standardized Cosmetic Functional Groups</span>
+              <div class="filter-pills-bar">
+                <button type="button" class="filter-pill active" data-category="all">All 12 Groups</button>
+                <button type="button" class="filter-pill" data-category="Humectants">Humectants</button>
+                <button type="button" class="filter-pill" data-category="Emollients">Emollients</button>
+                <button type="button" class="filter-pill" data-category="Occlusives">Occlusives</button>
+                <button type="button" class="filter-pill" data-category="Surfactants">Surfactants</button>
+                <button type="button" class="filter-pill" data-category="Preservatives">Preservatives</button>
+                <button type="button" class="filter-pill" data-category="Antioxidants">Antioxidants</button>
+                <button type="button" class="filter-pill" data-category="Skin conditioning">Skin Conditioning</button>
+                <button type="button" class="filter-pill" data-category="Exfoliating">Exfoliating Agents</button>
+                <button type="button" class="filter-pill" data-category="Anti-inflammatory">Anti-Inflammatory</button>
+                <button type="button" class="filter-pill" data-category="Brightening">Brightening Agents</button>
+                <button type="button" class="filter-pill" data-category="Barrier-supporting">Barrier-Supporting</button>
+                <button type="button" class="filter-pill" data-category="UV filters">UV Filters</button>
+              </div>
+            </div>
+          </div>
+
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <span id="encResultCount" style="font-size: 0.82rem; font-weight: 600; color: var(--charcoal-muted);">Loading INCI monographs...</span>
+          </div>
+
+          <div id="encyclopediaGrid" class="encyclopedia-grid"></div>
+        </section>
+
+        <!-- ===================================================================
+             VIEW 4: FORMULA ANALYSIS (PART 5C + STRICT OCR + SYNERGY NETWORK)
+             =================================================================== -->
+        <section id="view-formula-analysis" class="view-section">
+          <div class="view-header-bar">
+            <div>
+              <span class="clinical-tag">Strict INCI Extraction · Physicochemical Evaluation · 4-Tier Interactions</span>
+              <h2 class="view-header-title" style="margin-top: 6px;">Formula Analysis &amp; Synergy Intelligence</h2>
+              <p class="view-header-desc">Isolate and verify exact packaging ingredient lists via multi-engine OCR, analyze phase solubility, pH compatibility, risk mapping, BPOM traceability, and explore the Ingredient Interaction Network.</p>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button type="button" id="openBenchmarkModalBtn" class="btn btn-secondary">
+                <span data-icon="shield-check" data-size="15"></span>
+                <span>OCR Benchmark</span>
+              </button>
+              <button type="button" id="openCameraGuidanceBtn" class="btn btn-secondary">
+                <span data-icon="camera" data-size="15"></span>
+                <span>Capture Protocol</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Sub-View Mode Tabs -->
+          <div style="margin-bottom: 16px;">
+            <div class="segmented-bar">
+              <button type="button" id="modeOcrBtn" class="segmented-btn active">
+                <span data-icon="camera" data-size="15"></span>
+                <span>OCR Packaging Scan</span>
+              </button>
+              <button type="button" id="modeManualBtn" class="segmented-btn">
+                <span data-icon="file-text" data-size="15"></span>
+                <span>Manual INCI Input</span>
+              </button>
+              <button type="button" id="modeSynergyBtn" class="segmented-btn">
+                <span data-icon="layers" data-size="15"></span>
+                <span>Synergy &amp; Interaction Network</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- SUB-VIEW A & B CONTAINER -->
+          <div id="formulaAnalyzerWorkspace">
+            <div class="surface-card" style="margin-bottom: 20px;">
+              <!-- Mode 1: OCR Packaging Scan (Upload + Live Camera + Barcode) -->
+              <div id="sectionOcrScan">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; padding: 10px 12px; background: var(--bg-ivory); border: 1px solid var(--border-card); border-radius: var(--radius-sm);">
+                  <div class="segmented-bar" style="padding: 3px;">
+                    <button type="button" id="prodScanUploadBtn" class="segmented-btn active" style="padding: 5px 10px; font-size: 0.76rem;">
+                      <span data-icon="upload" data-size="13"></span>
+                      <span>Upload Label</span>
+                    </button>
+                    <button type="button" id="prodScanCameraBtn" class="segmented-btn" style="padding: 5px 10px; font-size: 0.76rem;">
+                      <span data-icon="video" data-size="13"></span>
+                      <span>Live Camera</span>
+                    </button>
+                    <button type="button" id="prodScanBarcodeBtn" class="segmented-btn" style="padding: 5px 10px; font-size: 0.76rem;">
+                      <span data-icon="barcode" data-size="13"></span>
+                      <span>Barcode / BPOM</span>
+                    </button>
+                  </div>
+
+                  <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                    <select id="ocrEngineSelect" class="form-select" style="width: auto; min-width: 215px; padding: 5px 30px 5px 10px; font-size: 0.76rem;" aria-label="OCR Engine Selection">
+                      <option value="backend">OCR Engine: OpenCV + PaddleOCR / EasyOCR</option>
+                      <option value="tesseract">OCR Engine: Client-Side Tesseract.js (WASM)</option>
+                    </select>
+                    <div style="display: flex; gap: 4px; flex-wrap: wrap;">
+                      <button type="button" class="toolbar-btn active" id="photoPill1">Seg 1</button>
+                      <button type="button" class="toolbar-btn" id="photoPill2">+ Seg 2</button>
+                      <button type="button" class="toolbar-btn" id="photoPill3">+ Seg 3</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Sub-panel A: Upload & Catalog Presets -->
+                <div id="prodUploadPane">
+                  <div class="ocr-grid">
+                    <label for="packagingPhotoInput" class="dropzone-box" id="dropzoneContainer">
+                      <input type="file" id="packagingPhotoInput" accept="image/*" class="sr-file-input">
+                      <div class="dropzone-icon-box"><span data-icon="upload" data-size="20"></span></div>
+                      <div class="dropzone-title">Upload Packaging Ingredients Photo</div>
+                      <div class="dropzone-desc">Isolates only the Ingredients / Komposisi block using OpenCV CLAHE + PaddleOCR/EasyOCR (or Tesseract.js). Automatically reverses 180° labels.</div>
+                    </label>
+
+                    <div class="presets-sidebar">
+                      <span class="meta-label">Verified Catalog Presets (Quick Evaluation)</span>
+                      <div class="preset-samples-list" id="presetSamplesList"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Sub-panel B: Live WebRTC Product Packaging Camera -->
+                <div id="productLiveCameraPanel" style="display: none; margin-bottom: 12px;">
+                  <div class="camera-stage-viewport">
+                    <video id="prodCameraVideo" class="camera-video-el" autoplay playsinline muted></video>
+                    <canvas id="prodCameraOverlay" class="camera-overlay-canvas"></canvas>
+                    <svg class="camera-guide-svg" viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true">
+                      <rect x="36" y="46" width="328" height="208" rx="10" fill="none" stroke="rgba(250,249,246,0.8)" stroke-width="2" stroke-dasharray="8 6" />
+                      <text x="200" y="34" fill="rgba(250,249,246,0.9)" font-size="11" font-family="sans-serif" font-weight="600" text-anchor="middle">Align INGREDIENTS / KOMPOSISI block inside frame</text>
+                    </svg>
+                  </div>
+
+                  <div class="camera-hud-bar">
+                    <span id="prodCamLightingStatus" class="camera-hud-pill"><span data-icon="eye" data-size="13"></span><span>Lighting: Standby</span></span>
+                    <span id="prodCamFocusStatus" class="camera-hud-pill"><span data-icon="activity" data-size="13"></span><span>Sharpness: —</span></span>
+                  </div>
+
+                  <div class="camera-controls-bar">
+                    <button type="button" id="btnProdCamStart" class="btn btn-primary" style="padding: 7px 12px; font-size: 0.79rem;">
+                      <span data-icon="video" data-size="14"></span>
+                      <span>Start Packaging Camera</span>
+                    </button>
+                    <button type="button" id="btnProdCamFlip" class="btn btn-secondary" style="padding: 7px 12px; font-size: 0.79rem;" disabled>
+                      <span data-icon="switch-camera" data-size="14"></span>
+                      <span>Flip Lens</span>
+                    </button>
+                    <button type="button" id="btnProdCamCapture" class="btn btn-primary" style="padding: 7px 12px; font-size: 0.79rem;" disabled>
+                      <span data-icon="camera" data-size="14"></span>
+                      <span>Capture Label</span>
+                    </button>
+                    <button type="button" id="btnScanBarcodeLive" class="btn btn-secondary" style="padding: 7px 12px; font-size: 0.79rem;" disabled>
+                      <span data-icon="barcode" data-size="14"></span>
+                      <span>Scan Barcode Frame</span>
+                    </button>
+                    <button type="button" id="btnProdCamStop" class="btn btn-danger-outline" style="padding: 7px 12px; font-size: 0.79rem;" disabled>
+                      <span data-icon="video-off" data-size="14"></span>
+                      <span>Stop</span>
+                    </button>
+                  </div>
+
+                  <div id="prodCamConfirmBar" style="display: none; margin-top: 10px; background: var(--bg-ivory); border: 1px solid var(--border-card); border-radius: var(--radius-sm); padding: 10px; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                    <span style="font-size: 0.78rem; font-weight: 600; color: var(--forest-deep);">Label captured cleanly. Extract INCI ingredients?</span>
+                    <div style="display: flex; gap: 6px;">
+                      <button type="button" id="btnProdCamRetake" class="btn btn-secondary" style="padding: 5px 10px; font-size: 0.76rem;">Retake</button>
+                      <button type="button" id="btnProdCamExtract" class="btn btn-primary" style="padding: 5px 12px; font-size: 0.76rem;">Confirm &amp; Extract OCR</button>
+                    </div>
+                  </div>
+                  <div id="prodCamErrorBox" class="camera-error-box" style="display: none;"></div>
+                </div>
+
+                <!-- Sub-panel C: Barcode & BPOM Lookup -->
+                <div id="productBarcodePanel" style="display: none; background: var(--bg-ivory); border: 1px solid var(--border-card); border-radius: var(--radius-md); padding: 16px; margin-bottom: 12px;">
+                  <span class="meta-label">Cosmetic Barcode (EAN-13 / UPC) &amp; BPOM Registration Lookup</span>
+                  <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
+                    <input type="text" id="barcodeCodeInput" class="custom-input" style="flex: 1; min-width: 220px;" placeholder="Enter 8–14 digit EAN barcode or BPOM number (e.g., NA26230200184 or 3337872412998)...">
+                    <button type="button" id="btnLookupBarcode" class="btn btn-primary">
+                      <span data-icon="barcode" data-size="15"></span>
+                      <span>Lookup Barcode / BPOM</span>
+                    </button>
+                  </div>
+                  <div id="barcodeLookupResult" style="font-size: 0.8rem; color: var(--charcoal-muted);">
+                    Checks the local verified BPOM registry first, then queries the external Open Beauty Facts database (`/api/products/barcode`).
+                  </div>
+                </div>
+
+                <!-- Active Scan Progress Bar -->
+                <div id="packagingPreviewWrap" style="display: none; margin-top: 14px; background: var(--bg-ivory); border: 1px solid var(--border-card); border-radius: var(--radius-sm); padding: 12px; position: relative; overflow: hidden;">
+                  <div class="scan-beam"></div>
+                  <div style="display: flex; align-items: center; gap: 14px;">
+                    <img id="packagingThumbImg" src="assets/sample_thumb.png" alt="Packaging Preview" style="width: 64px; height: 64px; object-fit: cover; border-radius: var(--radius-xs); border: 1px solid var(--border-strong);">
+                    <div>
+                      <strong id="packagingScanTitle" style="font-size: 0.88rem; color: var(--charcoal-dark); display: block;">Running Strict Ingredient Extraction...</strong>
+                      <span id="packagingScanSub" style="font-size: 0.78rem; color: var(--charcoal-muted);">Detecting Komposisi heading and validating INCI nomenclature.</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Mode 2: Manual INCI Input -->
+              <div id="sectionManualText" style="display: none;">
+                <div class="grid-3" style="margin-bottom: 10px;">
+                  <div>
+                    <label class="meta-label" for="manualProductNameInput">Product Name</label>
+                    <input type="text" id="manualProductNameInput" class="custom-input" placeholder="e.g., Barrier Moisture Gel">
+                  </div>
+                  <div>
+                    <label class="meta-label" for="manualBpomInput">BPOM Notification (Optional)</label>
+                    <input type="text" id="manualBpomInput" class="custom-input" placeholder="e.g., NA18201901847">
+                  </div>
+                  <div>
+                    <label class="meta-label" for="presetDropdownSelect">Load Reference Product</label>
+                    <select id="presetDropdownSelect" class="form-select">
+                      <option value="">-- Select Reference Product --</option>
+                    </select>
+                  </div>
+                </div>
+
+                <label class="meta-label" for="rawInciTextarea">INCI Ingredient List (Comma Separated)</label>
+                <textarea id="rawInciTextarea" class="custom-textarea" placeholder="Paste comma-separated INCI ingredients (e.g., Aqua, Glycerin, Niacinamide, Ceramide NP, Squalane, Phenoxyethanol)..."></textarea>
+
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 10px;">
+                  <span style="font-size: 0.77rem; color: var(--charcoal-muted);">Supports global INCI lists (EU CosIng, FDA, ASEAN BPOM).</span>
+                  <div style="display: flex; gap: 8px;">
+                    <button type="button" id="btnResetManualFormula" class="btn btn-secondary">
+                      <span data-icon="rotate-cw" data-size="14"></span>
+                      <span>Reset Input</span>
+                    </button>
+                    <button type="button" id="parseRawTextBtn" class="btn btn-primary">
+                      <span>Verify &amp; Extract INCI</span>
+                      <span data-icon="arrow-right" data-size="15"></span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- STRICT OCR EXTRACTION & USER VERIFICATION SPLIT PANEL -->
+              <div id="ocrVerificationSection" style="display: none;">
+                <div class="workflow-stepper-row" id="workflowStepperRow">
+                  <div class="workflow-step-pill completed" id="stepPill1">1. Input Image</div>
+                  <span data-icon="chevron-right" data-size="13"></span>
+                  <div class="workflow-step-pill completed" id="stepPill2">2. Isolate Komposisi</div>
+                  <span data-icon="chevron-right" data-size="13"></span>
+                  <div class="workflow-step-pill completed" id="stepPill3">3. Exact OCR</div>
+                  <span data-icon="chevron-right" data-size="13"></span>
+                  <div class="workflow-step-pill active" id="stepPill4">4. User Review</div>
+                  <span data-icon="chevron-right" data-size="13"></span>
+                  <div class="workflow-step-pill" id="stepPill5">5. Confirmed</div>
+                  <span data-icon="chevron-right" data-size="13"></span>
+                  <div class="workflow-step-pill" id="stepPill6">6. INCI Match</div>
+                  <span data-icon="chevron-right" data-size="13"></span>
+                  <div class="workflow-step-pill" id="stepPill7">7. Risk Map</div>
+                  <span data-icon="chevron-right" data-size="13"></span>
+                  <div class="workflow-step-pill" id="stepPill8">8. Report</div>
+                </div>
+
+                <div class="verification-split-grid">
+                  <!-- Left Panel: Image & Bounding Boxes -->
+                  <div class="image-viewer-panel">
+                    <div class="image-viewer-toolbar">
+                      <div style="display: flex; gap: 6px;">
+                        <button type="button" id="btnShowFullImg" class="toolbar-btn active">Full Photo</button>
+                        <button type="button" id="btnShowCroppedRegion" class="toolbar-btn">Cropped INCI</button>
+                      </div>
+                      <div style="display: flex; gap: 4px; flex-wrap: wrap;">
+                        <button type="button" id="btnZoomIn" class="toolbar-btn"><span data-icon="zoom-in" data-size="13"></span><span>1.5x</span></button>
+                        <button type="button" id="btnZoomReset" class="toolbar-btn">1x</button>
+                        <button type="button" id="btnRotateImg" class="toolbar-btn"><span data-icon="rotate-cw" data-size="13"></span><span>Rotate</span></button>
+                        <button type="button" id="btnToggleBBox" class="toolbar-btn active">BBox</button>
+                      </div>
+                    </div>
+
+                    <div class="image-stage-viewport">
+                      <img id="verifDisplayImg" src="assets/sample_thumb.png" alt="Packaging Verification" class="image-stage-img">
+                      <canvas id="bboxCanvasLayer" class="bbox-canvas-layer"></canvas>
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; font-size: 0.74rem; color: var(--charcoal-muted); background: var(--bg-ivory); padding: 6px 10px; border-radius: var(--radius-xs); border: 1px solid var(--border-card);">
+                      <strong id="detectedHeadingText" style="color: var(--forest-deep);">Heading: "INGREDIENTS:"</strong>
+                      <span id="qualityText">Optical Quality: OK</span>
+                      <span id="skewText">Orientation: 0°</span>
+                    </div>
+
+                    <div class="ignored-sections-banner" id="ignoredSectionsBanner">
+                      <span>Eliminated Non-INCI:</span>
+                      <div id="ignoredTagsWrap" style="display: flex; gap: 4px; flex-wrap: wrap;">
+                        <span class="ignored-tag">Directions</span>
+                        <span class="ignored-tag">Warnings</span>
+                        <span class="ignored-tag">Batch/Exp</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Right Panel: Editable Token List -->
+                  <div style="display: flex; flex-direction: column;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border-card);">
+                      <div>
+                        <strong style="font-size: 0.94rem; color: var(--charcoal-dark); display: block;">Verified INCI Sequence</strong>
+                        <span style="font-size: 0.74rem; color: var(--charcoal-muted);">Inspect and edit extracted ingredients before analysis</span>
+                      </div>
+                      <div style="display: flex; gap: 4px;">
+                        <span class="verif-status-badge green" id="badgeHighCount">0 Verified</span>
+                        <span class="verif-status-badge yellow" id="badgeVerifCount">0 Check</span>
+                        <span class="verif-status-badge red" id="badgeUnreadableCount" style="display: none;">0 Unreadable</span>
+                      </div>
+                    </div>
+
+                    <div style="display: flex; gap: 6px; margin-bottom: 8px;">
+                      <button type="button" id="btnViewTokens" class="toolbar-btn active">Ordered Token Cards</button>
+                      <button type="button" id="btnViewRawText" class="toolbar-btn">Editable Raw Text</button>
+                      <button type="button" id="btnToggleExpandList" class="toolbar-btn" style="margin-left: auto;">Expand List</button>
+                    </div>
+
+                    <input type="text" id="verifSearchInput" class="custom-input" style="margin-bottom: 8px; padding: 6px 10px; font-size: 0.8rem;" placeholder="Filter detected ingredients...">
+
+                    <div class="verif-list-scroll" id="verifListScroll"></div>
+
+                    <div id="rawTextEditWrap" style="display: none;">
+                      <textarea id="exactRawOcrTextarea" class="raw-ocr-textarea" rows="6"></textarea>
+                      <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 6px;">
+                        <span style="font-size: 0.72rem; color: var(--charcoal-muted);">Separate items with commas (,)</span>
+                        <button type="button" id="btnSyncFromRawText" class="btn btn-secondary" style="padding: 5px 10px; font-size: 0.76rem;">Sync to Token Cards</button>
+                      </div>
+                    </div>
+
+                    <div style="display: flex; gap: 6px; margin-top: 10px;">
+                      <input type="text" id="verifNewIngInput" class="custom-input" style="padding: 7px 10px; font-size: 0.82rem;" placeholder="Add missing ingredient (e.g., Panthenol)...">
+                      <button type="button" id="btnVerifAddIng" class="btn btn-secondary" style="padding: 7px 12px;">
+                        <span data-icon="plus" data-size="14"></span>
+                        <span>Add</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Completeness Check & Mandatory Confirm Button -->
+                <div style="background: var(--bg-tint); border: 1px solid var(--border-card); border-radius: var(--radius-md); padding: 14px; margin-top: 14px;">
+                  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
+                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                      <span class="clinical-tag" id="completenessStatusPill">Complete Sequence</span>
+                      <strong id="completenessRatioText" style="font-size: 0.85rem; color: var(--charcoal-dark);">Verifying INCI list...</strong>
+                    </div>
+                    <button type="button" id="btnOpenIntegrityModal" class="btn btn-secondary" style="padding: 5px 10px; font-size: 0.75rem;">
+                      <span data-icon="shield-check" data-size="14"></span>
+                      <span>7-Stage Provenance Audit</span>
+                    </button>
+                  </div>
+
+                  <div id="completenessWarningBanner" style="display: none; background: var(--status-error-bg); border: 1px solid rgba(180,35,24,0.25); color: var(--status-error); padding: 8px 12px; border-radius: var(--radius-xs); font-size: 0.8rem; margin-bottom: 10px;">
+                    <span id="completenessWarningText">Potential edge truncation detected.</span>
+                  </div>
+
+                  <button type="button" id="btnConfirmIngredientList" class="cta-analyze-btn full-width">
+                    <span data-icon="check-circle" data-size="17"></span>
+                    <span>Confirm INCI List &amp; Run Formula Analysis</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Secondary Analyze Button -->
+              <button type="button" id="runAnalysisCtaBtn" class="cta-analyze-btn full-width" style="margin-top: 14px;" disabled>
+                <span data-icon="flask-conical" data-size="17"></span>
+                <span>Run Formula Analysis (Confirm INCI First)</span>
+              </button>
+            </div>
+
+            <!-- Loading State -->
+            <div id="loadingAnalysisCard" class="surface-card loading-analysis-wrap">
+              <div class="clinical-spinner"></div>
+              <h3 style="font-size: 1.05rem;">Evaluating Physicochemical Matrix &amp; Evidence Hierarchy...</h3>
+              <p style="font-size: 0.82rem; color: var(--charcoal-muted);">Mapping INCI 1% thresholds, phase solubility, pH windows, 4-tier interactions, and irritation risk profile.</p>
+            </div>
+
+            <!-- FORMULA REPORT DASHBOARD -->
+            <div id="formulationReportView" style="display: none;">
+              <div class="surface-card" style="margin-bottom: 16px;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px; margin-bottom: 14px;">
+                  <div>
+                    <span class="clinical-tag teal" id="reportProductCategory">O/W Emulsion</span>
+                    <h3 id="reportProductName" style="font-size: 1.35rem; margin-top: 6px;">Product Name</h3>
+                    <p style="font-size: 0.84rem; color: var(--charcoal-muted); margin-top: 3px;">
+                      Primary Function: <strong id="reportOverallFunction" style="color: var(--charcoal-dark);">-</strong> (<span id="reportVehicleType">-</span>)
+                    </p>
+                  </div>
+
+                  <div style="background: var(--bg-ivory); border: 1px solid var(--border-card); border-radius: var(--radius-md); padding: 12px 18px; text-align: center; min-width: 190px;">
+                    <div id="reportScoreNum" style="font-size: 2.1rem; font-weight: 700; font-family: var(--font-mono); color: var(--forest-deep); line-height: 1;">86%</div>
+                    <div style="font-size: 0.7rem; font-weight: 700; text-transform: uppercase; color: var(--charcoal-muted); margin-top: 4px;">Profile Alignment Index</div>
+                    <div id="reportVerdictTag" class="clinical-tag" style="margin-top: 6px;">High Compatibility</div>
+                    <div style="font-size: 0.66rem; color: var(--charcoal-dim); margin-top: 5px; line-height: 1.3;">Heuristic profile alignment; not an absolute allergy safety probability.</div>
+                    <button type="button" id="btnOpenMethodologyModal" class="btn-link" style="margin-top: 6px; font-size: 0.72rem; justify-content: center;">
+                      <span data-icon="calculator" data-size="12"></span>
+                      <span>Inspect Score Formula</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div style="background: var(--bg-ivory); border-left: 3px solid var(--forest-deep); padding: 12px 14px; border-radius: var(--radius-xs);">
+                  <span class="meta-label">Objective Formulation Synthesis</span>
+                  <p id="reportAiSummaryText" style="font-size: 0.86rem; line-height: 1.6;"></p>
+                </div>
+              </div>
+
+              <!-- Report Navigation Tabs -->
+              <div class="report-tabs-bar" id="reportTabsBar">
+                <button type="button" class="report-tab-btn active" data-report-tab="overview">
+                  <span data-icon="layout-dashboard" data-size="15"></span>
+                  <span>Executive Summary &amp; Matrix</span>
+                </button>
+                <button type="button" class="report-tab-btn" data-report-tab="physicochemical">
+                  <span data-icon="flask-conical" data-size="15"></span>
+                  <span>Physicochemical &amp; Synergies</span>
+                </button>
+                <button type="button" class="report-tab-btn" data-report-tab="risk">
+                  <span data-icon="shield-check" data-size="15"></span>
+                  <span>Risk, BPOM &amp; 6-Tier Evidence</span>
+                </button>
+                <button type="button" class="report-tab-btn" data-report-tab="inci">
+                  <span data-icon="microscope" data-size="15"></span>
+                  <span>Full INCI Breakdown</span>
+                </button>
+              </div>
+
+              <!-- Report Tab 1: Executive Summary & HEO Matrix -->
+              <div class="report-tab-pane active" data-report-pane="overview">
+                <div class="grid-3" style="margin-bottom: 16px;">
+                  <div class="surface-card">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                      <span class="meta-label" style="margin: 0;">HEO Matrix Balance</span>
+                      <span class="clinical-tag">H / E / O</span>
+                    </div>
+                    <div class="heo-bar-wrap">
+                      <div class="heo-seg-humectant" id="heoBarHumectant" style="width: 50%;"></div>
+                      <div class="heo-seg-emollient" id="heoBarEmollient" style="width: 35%;"></div>
+                      <div class="heo-seg-occlusive" id="heoBarOcclusive" style="width: 15%;"></div>
+                    </div>
+                    <div class="heo-legend-grid">
+                      <div class="heo-legend-item"><span style="background: var(--teal-muted);"></span>Hum: <strong id="heoValHum">0%</strong></div>
+                      <div class="heo-legend-item"><span style="background: var(--sage-primary);"></span>Emo: <strong id="heoValEmo">0%</strong></div>
+                      <div class="heo-legend-item"><span style="background: #B7791F;"></span>Occ: <strong id="heoValOcc">0%</strong></div>
+                    </div>
+                  </div>
+
+                  <div class="surface-card">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                      <span class="meta-label" style="margin: 0;">Profile Compatibility</span>
+                      <span id="metricProfileLabel" class="clinical-tag teal">PROFILE</span>
+                    </div>
+                    <div id="reportProfilePoints" style="font-size: 0.81rem; line-height: 1.5;"></div>
+                  </div>
+
+                  <div class="surface-card">
+                    <span class="meta-label">Safety &amp; Comedogenic Literature Index</span>
+                    <div style="display: flex; justify-content: space-around; text-align: center; padding-top: 8px;">
+                      <div>
+                        <span style="font-size: 0.72rem; color: var(--charcoal-muted); display: block;">Mean Hazard Score</span>
+                        <strong id="reportAvgEwg" style="font-size: 1.35rem; font-family: var(--font-mono); color: var(--forest-deep);">1.0</strong>
+                      </div>
+                      <div style="border-left: 1px solid var(--border-card); padding-left: 18px;">
+                        <span style="font-size: 0.72rem; color: var(--charcoal-muted); display: block;">Peak Comedogenicity</span>
+                        <strong id="reportMaxComedo" style="font-size: 1.35rem; font-family: var(--font-mono); color: var(--charcoal-dark);">0 / 5</strong>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Report Tab 2: Physicochemical & Interactions -->
+              <div class="report-tab-pane" data-report-pane="physicochemical">
+                <div class="surface-card" style="margin-bottom: 16px;">
+                  <div class="surface-card-header">
+                    <h4 class="surface-card-title"><span data-icon="flask-conical" data-size="16"></span><span>Physicochemical Profile, Solubility, pH Compatibility &amp; Stability</span></h4>
+                    <span class="clinical-tag teal mono-text" id="reportEstimatedPhBadge">Est. pH: 5.0–6.0</span>
+                  </div>
+                  <div id="reportPhysicochemicalPanel"></div>
+                </div>
+
+                <div class="grid-2" style="margin-bottom: 16px;">
+                  <div class="surface-card" style="border-top: 3px solid var(--status-success);">
+                    <h5 style="font-size: 0.92rem; margin-bottom: 10px; color: var(--status-success);">Compatible &amp; Synergistic Interactions</h5>
+                    <div id="reportSynergiesContainer"></div>
+                  </div>
+                  <div class="surface-card" style="border-top: 3px solid var(--status-warn);">
+                    <h5 style="font-size: 0.92rem; margin-bottom: 10px; color: var(--status-warn);">Formulation Considerations &amp; Precautions</h5>
+                    <div id="reportConflictsContainer"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Report Tab 3: Risk Map, BPOM & 6-Tier Evidence -->
+              <div class="report-tab-pane" data-report-pane="risk">
+                <div class="grid-2" style="margin-bottom: 16px;">
+                  <div class="surface-card">
+                    <div class="surface-card-header">
+                      <h4 class="surface-card-title"><span data-icon="alert-triangle" data-size="16"></span><span>Ingredient Risk Mapping</span></h4>
+                    </div>
+                    <div id="reportRiskMapContainer" style="max-height: 290px; overflow-y: auto;"></div>
+                  </div>
+
+                  <div class="surface-card">
+                    <div class="surface-card-header">
+                      <h4 class="surface-card-title"><span data-icon="shield-check" data-size="16"></span><span>Product Authenticity &amp; BPOM Traceability</span></h4>
+                    </div>
+                    <div id="reportAuthenticityContainer"></div>
+                  </div>
+                </div>
+
+                <div class="surface-card" style="margin-bottom: 16px; background: var(--bg-tint);">
+                  <div class="surface-card-header">
+                    <h4 class="surface-card-title"><span data-icon="database" data-size="16"></span><span>6-Tier Scientific Evidence Distribution &amp; Limitations</span></h4>
+                    <span style="font-size: 0.74rem; color: var(--charcoal-muted);" class="mono-text">DB Updated: 2026-11-24</span>
+                  </div>
+                  <div id="reportTransparencyContainer"></div>
+                </div>
+              </div>
+
+              <!-- Report Tab 4: Full INCI Table -->
+              <div class="report-tab-pane" data-report-pane="inci">
+                <div class="surface-card" style="margin-bottom: 16px;">
+                  <div class="surface-card-header">
+                    <h4 class="surface-card-title"><span data-icon="microscope" data-size="16"></span><span>Full INCI Monograph Breakdown</span></h4>
+                    <span class="clinical-tag" id="tableIngCount">0 Ingredients</span>
+                  </div>
+                  <div class="table-responsive" style="max-height: 520px; border: 1px solid var(--border-card); border-radius: var(--radius-sm);">
+                    <table class="inci-data-table">
+                      <thead>
+                        <tr>
+                          <th style="width: 22%;">Order, INCI &amp; Synonym</th>
+                          <th style="width: 20%;">12-Group &amp; Physicochemical</th>
+                          <th style="width: 34%;">Mechanism, Function &amp; Conc. Note</th>
+                          <th style="width: 14%;">Evidence Tier</th>
+                          <th style="width: 10%; text-align: center;">Monograph</th>
+                        </tr>
+                      </thead>
+                      <tbody id="inciTableBody"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Report Action Buttons -->
+              <div class="surface-card" style="padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                  <button type="button" id="saveToCollectionBtn" class="btn btn-primary">
+                    <span data-icon="bookmark" data-size="16"></span>
+                    <span>Save Product to My Collection</span>
+                  </button>
+                  <button type="button" id="compareThisProductBtn" class="btn btn-secondary">
+                    <span data-icon="git-compare" data-size="16"></span>
+                    <span>Add to Product Comparison</span>
+                  </button>
+                  <button type="button" id="askAiAboutThisBtn" class="btn btn-secondary">
+                    <span data-icon="bot" data-size="16"></span>
+                    <span>Ask AI Assistant About Formula</span>
+                  </button>
+                </div>
+                <button type="button" id="reScanBtn" class="btn btn-secondary">
+                  <span data-icon="refresh-cw" data-size="15"></span>
+                  <span>New Analysis</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- SUB-VIEW C: SYNERGY & INTERACTION NETWORK -->
+          <div id="sectionSynergyNetwork" style="display: none;">
+            <div class="surface-card" style="margin-bottom: 16px;">
+              <div class="surface-card-header">
+                <h3 class="surface-card-title"><span data-icon="layers" data-size="17"></span><span>4-Tier Scientific Interaction Classification Standard</span></h3>
+              </div>
+              <div class="grid-4">
+                <div style="background: var(--bg-ivory); border: 1px solid var(--border-card); border-top: 3px solid #1F3D36; border-radius: var(--radius-sm); padding: 12px;">
+                  <span class="clinical-tag">1. Compatible</span>
+                  <p style="font-size: 0.78rem; margin-top: 8px;">Physicochemically stable with experimental clinical synergy (e.g., Ceramides + Squalane, Retinol + Niacinamide).</p>
+                </div>
+                <div style="background: var(--bg-ivory); border: 1px solid var(--border-card); border-top: 3px solid #9A6700; border-radius: var(--radius-sm); padding: 12px;">
+                  <span class="clinical-tag warn">2. Formulation Considerations</span>
+                  <p style="font-size: 0.78rem; margin-top: 8px;">Compatible with pH window separation or encapsulation (e.g., L-Ascorbic Acid + Niacinamide).</p>
+                </div>
+                <div style="background: var(--bg-ivory); border: 1px solid var(--border-card); border-top: 3px solid #B91C1C; border-radius: var(--radius-sm); padding: 12px;">
+                  <span class="clinical-tag error">3. Requires Evaluation</span>
+                  <p style="font-size: 0.78rem; margin-top: 8px;">Additive keratolytic irritation or oxidative degradation (e.g., BPO + Unencapsulated Retinol).</p>
+                </div>
+                <div style="background: var(--bg-ivory); border: 1px solid var(--border-card); border-top: 3px solid #475569; border-radius: var(--radius-sm); padding: 12px;">
+                  <span class="clinical-tag teal">4. Insufficient Evidence</span>
+                  <p style="font-size: 0.78rem; margin-top: 8px;">Lack of controlled topical pharmacokinetic interaction studies.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Interactive SVG Interaction Network -->
+            <div class="surface-card" style="margin-bottom: 16px;">
+              <div class="surface-card-header">
+                <h3 class="surface-card-title"><span data-icon="git-compare" data-size="17"></span><span>Interactive Ingredient Interaction Network</span></h3>
+                <div style="display: flex; gap: 12px; font-size: 0.74rem; font-weight: 600;">
+                  <span style="color: #1F6E4A;">━━ Compatible</span>
+                  <span style="color: #9A6700;">┅┅ Formulation Consideration</span>
+                  <span style="color: #B42318;">┈┈ Requires Evaluation</span>
+                </div>
+              </div>
+              <div class="grid-sidebar-split">
+                <div style="background: var(--bg-ivory); border: 1px solid var(--border-card); border-radius: var(--radius-sm); padding: 10px; display: flex; align-items: center; justify-content: center;">
+                  <svg id="interactionNetworkSvg" viewBox="0 0 680 360" style="width: 100%; height: auto; max-height: 360px; user-select: none;"></svg>
+                </div>
+                <div id="networkNodeInspector" style="background: var(--bg-ivory); border: 1px solid var(--border-card); border-radius: var(--radius-sm); padding: 14px; display: flex; flex-direction: column; justify-content: space-between;"></div>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="surface-card" style="border-top: 3px solid var(--forest-deep);">
+                <h4 style="font-size: 0.96rem; margin-bottom: 12px;">Experimentally Verified Compatible Pairs</h4>
+                <div id="synergyGrid" style="display: flex; flex-direction: column; gap: 10px;"></div>
+              </div>
+              <div class="surface-card" style="border-top: 3px solid var(--status-warn);">
+                <h4 style="font-size: 0.96rem; margin-bottom: 12px;">Formulation Considerations &amp; Precautions</h4>
+                <div id="conflictsGrid" style="display: flex; flex-direction: column; gap: 10px;"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================================
+             VIEW 5: PRODUCT COMPARISON (PART 5D + SECTION E)
+             =================================================================== -->
+        <section id="view-product-comparison" class="view-section">
+          <div class="view-header-bar">
+            <div>
+              <span class="clinical-tag">Multi-Product Comparison · INCI Overlap · Objective Evidence Matrix</span>
+              <h2 class="view-header-title" style="margin-top: 6px;">Objective Product Comparison</h2>
+              <p class="view-header-desc">Search and add 2 to 3 formulations (from catalog or My Collection) to compare active composition, ingredient overlap (Jaccard &amp; Vehicle %), irritants, evidence quality, and missing data.</p>
+            </div>
+          </div>
+
+          <div class="surface-card" style="margin-bottom: 18px;">
+            <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 14px;">
+              <div style="flex: 1; min-width: 220px;">
+                <label class="meta-label" for="compSearchInput">Search Catalog &amp; Saved Products</label>
+                <div class="search-input-wrap">
+                  <span class="search-icon-pos" data-icon="search" data-size="16"></span>
+                  <input type="text" id="compSearchInput" placeholder="Filter by brand, product name, or category...">
+                </div>
+              </div>
+              <div style="flex: 1.2; min-width: 240px;">
+                <label class="meta-label" for="compareAddSelect">Select Product to Add (Max 3)</label>
+                <select id="compareAddSelect" class="form-select"></select>
+              </div>
+              <button type="button" id="btnCompAddProduct" class="btn btn-primary">
+                <span data-icon="plus" data-size="16"></span>
+                <span>Add Product</span>
+              </button>
+              <button type="button" id="btnCompReset" class="btn btn-secondary">
+                <span data-icon="rotate-cw" data-size="15"></span>
+                <span>Reset</span>
+              </button>
+            </div>
+
+            <!-- Selected Products Chips (with Remove button) -->
+            <div style="margin-bottom: 14px;">
+              <span class="meta-label">Active Comparison Queue (2–3 Products)</span>
+              <div id="compSelectedChips" style="display: flex; flex-wrap: wrap; gap: 8px;"></div>
+            </div>
+
+            <div class="comparison-action-bar">
+              <span style="font-size: 0.78rem; color: var(--charcoal-muted);">Select 2 to 3 formulations above to compute Jaccard similarity, vehicle overlap, and allergen flags.</span>
+              <button type="button" id="compareRunBtn" class="btn btn-primary" style="padding: 9px 20px;">
+                <span data-icon="git-compare" data-size="16"></span>
+                <span>Run Objective Side-by-Side Comparison</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="comparisonResults"></div>
+        </section>
+
+        <!-- ===================================================================
+             VIEW 6: SCIENTIFIC AI ASSISTANT (PART 5E + SECTION G)
+             =================================================================== -->
+        <section id="view-ai-assistant" class="view-section">
+          <div class="view-header-bar">
+            <div>
+              <span class="clinical-tag teal">Honest LLM API Architecture + Evidence Classification</span>
+              <h2 class="view-header-title" style="margin-top: 6px;">Scientific AI Assistant</h2>
+              <p class="view-header-desc">Connects to live LLM APIs (Gemini / OpenAI) via <code>/api/assistant/chat</code> when configured. If no API key is set, transparently displays configuration instructions and offers an explicitly labeled local reference mode.</p>
+            </div>
+            <button type="button" id="btnClearChat" class="btn btn-secondary">
+              <span data-icon="trash-2" data-size="15"></span>
+              <span>Clear Conversation</span>
             </button>
           </div>
-        </div>
 
-        <!-- Main Analyze Action Button (Locked until confirmed) -->
-        <button id="runAnalysisCtaBtn" class="cta-analyze-btn" style="margin-top: 20px;" disabled>
-          <span>✨</span> Mulai Analisis Formulasi AI (Terkunci: Konfirmasi Bahan Terlebih Dahulu)
-        </button>
-      </div>
+          <!-- API Status Banner -->
+          <div id="assistantStatusBanner" class="surface-card" style="margin-bottom: 14px;"></div>
 
-      <!-- Clinical Loading Animation State -->
-      <div id="loadingAnalysisCard" class="clean-card loading-analysis-wrap">
-        <div class="clinical-spinner"></div>
-        <h3 style="font-size: 1.3rem; font-weight: 800; color: #1E2528; margin-bottom: 6px;">
-          Menganalisis Formulasi & Biokompatibilitas...
-        </h3>
-        <p style="font-size: 0.88rem; color: #5A6A72;">Menjalankan evaluasi dermatologi komputasional berbasis data klinis CosIng.</p>
+          <div class="chatbot-container">
+            <div class="chatbot-header">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <div style="width: 34px; height: 34px; border-radius: var(--radius-xs); background: var(--forest-deep); color: #FFFFFF; display: flex; align-items: center; justify-content: center;">
+                  <span data-icon="bot" data-size="18"></span>
+                </div>
+                <div>
+                  <strong style="font-size: 0.92rem; color: var(--charcoal-dark); display: block;">SkinWise Literature Assistant</strong>
+                  <span id="assistantModeLabel" style="font-size: 0.74rem; color: var(--charcoal-muted);">Checking backend LLM configuration...</span>
+                </div>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.76rem; font-weight: 600; color: var(--charcoal-body); cursor: pointer;">
+                  <input type="checkbox" id="assistantDemoFallbackCb" checked>
+                  <span>Enable Local Reference Demo Fallback (if API key missing)</span>
+                </label>
+              </div>
+            </div>
 
-        <div class="loading-steps-list">
-          <div class="loading-step-item active" id="step1">
-            <span class="step-dot"></span> Membedah matriks formulasi & arsitektur INCI
-          </div>
-          <div class="loading-step-item" id="step2">
-            <span class="step-dot"></span> Menghitung rasio HEO (Humektan, Emolien, Oklusif)
-          </div>
-          <div class="loading-step-item" id="step3">
-            <span class="step-dot"></span> Mengevaluasi keselarasan dengan Profil Kulit Anda
-          </div>
-          <div class="loading-step-item" id="step4">
-            <span class="step-dot"></span> Menyusun sintesis dermatologi & aturan penggunaan
-          </div>
-        </div>
-      </div>
+            <div id="assistantContextStrip" class="assistant-context-strip">
+              <span>Loading active clinical context...</span>
+            </div>
 
-      <!-- ==========================================
-           FORMULATION REPORT DASHBOARD (RESULTS)
-           ========================================== -->
-      <div id="formulationReportView" class="report-container">
-        
-        <!-- Header Banner with Score Gauge -->
-        <div class="report-header-banner">
-          <div class="report-header-top">
+            <div class="chatbot-messages-body" id="chatMessages"></div>
+
+            <div class="chat-quick-chips">
+              <button type="button" class="quick-chip-btn">Mekanisme kerja &amp; monograf Niacinamide</button>
+              <button type="button" class="quick-chip-btn">Bolehkah Niacinamide digabung Vitamin C?</button>
+              <button type="button" class="quick-chip-btn">Aturan konsentrasi urutan bahan (The 1% Rule)?</button>
+              <button type="button" class="quick-chip-btn">Bagaimana mekanisme pemulihan skin barrier rusak?</button>
+              <button type="button" class="quick-chip-btn">Keterbatasan foto 2D pada AI Skin Assessment?</button>
+            </div>
+
+            <form id="chatForm" class="chat-input-area">
+              <input type="text" id="chatInput" class="custom-input" placeholder="Ask about INCI mechanisms, pH interactions, evidence levels, or assessment limits...">
+              <button type="submit" id="chatSendBtn" class="btn btn-primary">
+                <span data-icon="send" data-size="16"></span>
+                <span>Send</span>
+              </button>
+            </form>
+          </div>
+        </section>
+
+        <!-- ===================================================================
+             VIEW 7: MY COLLECTION (PART 5F + PERSISTENT VAULT)
+             =================================================================== -->
+        <section id="view-my-collection" class="view-section">
+          <div class="view-header-bar">
             <div>
-              <span class="report-badge-pill" id="reportProductCategory">Pelembap & Penguat Barrier</span>
-              <h3 class="report-product-title" id="reportProductName">Nama Produk Skincare</h3>
-              <p class="report-product-subtitle">
-                Fungsi Formulasi Utama: <strong id="reportOverallFunction">Hidrasi Seimbang & Rekonstruksi Barrier</strong> (<span id="reportVehicleType">O/W Gel Cream</span>)
-              </p>
+              <span class="clinical-tag">Persistent LocalStorage Vault</span>
+              <h2 class="view-header-title" style="margin-top: 6px;">My Collection</h2>
+              <p class="view-header-desc">Access saved product formulations and bookmarked INCI ingredient monographs across browser refreshes.</p>
             </div>
-
-            <!-- Score Gauge -->
-            <div class="compatibility-gauge-box">
-              <div class="gauge-score-num" id="reportScoreNum">88%</div>
-              <div class="gauge-score-lbl">Skor Kecocokan Kulit</div>
-              <div class="gauge-verdict-tag verdict-high" id="reportVerdictTag">Sangat Selaras</div>
+            <div class="segmented-bar">
+              <button type="button" id="colTabProducts" class="segmented-btn active">Saved Products</button>
+              <button type="button" id="colTabIngredients" class="segmented-btn">Saved Ingredients</button>
             </div>
           </div>
 
-          <!-- Plain-Language AI Summary Box -->
-          <div class="ai-summary-box">
-            <div class="ai-summary-title">
-              <span>💡</span> Kesimpulan Formulasi (Bahasa Sederhana Awam):
-            </div>
-            <p class="ai-summary-text" id="reportAiSummaryText">
-              Formulasi ini dirancang secara ilmiah untuk memberikan kelembapan intensif tanpa membuat kulit terasa berminyak.
-            </p>
-          </div>
-        </div>
-
-        <!-- Metrics Row: HEO Matrix + Barrier Load + EWG -->
-        <div class="metrics-row">
-          
-          <!-- HEO Framework Card -->
-          <div class="metric-card">
-            <div class="metric-card-title">
-              <span>💧 Rasio Matriks HEO</span>
-              <span style="font-size: 0.72rem; color: #52796F; font-weight: 700;">Hydration Balance</span>
-            </div>
-            <div class="heo-bar-wrap">
-              <div class="heo-seg-humectant" id="heoBarHumectant" style="width: 50%;" title="Humektan"></div>
-              <div class="heo-seg-emollient" id="heoBarEmollient" style="width: 35%;" title="Emolien"></div>
-              <div class="heo-seg-occlusive" id="heoBarOcclusive" style="width: 15%;" title="Oklusif"></div>
-            </div>
-            <div class="heo-legend-grid">
-              <div class="heo-legend-item"><span style="background: #3B82F6;"></span>Humektan: <strong id="heoValHum">50%</strong></div>
-              <div class="heo-legend-item"><span style="background: #10B981;"></span>Emolien: <strong id="heoValEmo">35%</strong></div>
-              <div class="heo-legend-item"><span style="background: #F59E0B;"></span>Oklusif: <strong id="heoValOcc">15%</strong></div>
+          <div class="surface-card" style="margin-bottom: 16px;">
+            <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
+              <div class="search-input-wrap">
+                <span class="search-icon-pos" data-icon="search" data-size="16"></span>
+                <input type="text" id="collectionSearchInput" placeholder="Search saved products or ingredients...">
+              </div>
+              <div style="min-width: 190px;">
+                <select id="collectionSortSelect" class="form-select">
+                  <option value="recent">Sort: Most Recent</option>
+                  <option value="score_desc">Sort: Alignment Score</option>
+                  <option value="name_asc">Sort: Name (A–Z)</option>
+                </select>
+              </div>
             </div>
           </div>
 
-          <!-- Profile Alignment Card -->
-          <div class="metric-card">
-            <div class="metric-card-title">
-              <span>👤 Kesesuaian Profil Kulit</span>
-              <span id="metricProfileLabel" style="font-size: 0.72rem; color: #52796F; font-weight: 700;">KOMBINASI</span>
-            </div>
-            <div id="reportProfilePoints" style="font-size: 0.84rem; color: #2D3748; line-height: 1.5;">
-              <!-- Point point kecocokan -->
+          <div id="colPaneProducts">
+            <div id="collectionItemsGrid" class="encyclopedia-grid"></div>
+          </div>
+          <div id="colPaneIngredients" style="display: none;">
+            <div id="collectionSavedIngsGrid" class="encyclopedia-grid"></div>
+          </div>
+        </section>
+
+        <!-- ===================================================================
+             VIEW 8: SETTINGS (PROFILE, LLM API CONFIGURATION & PRIVACY)
+             =================================================================== -->
+        <section id="view-settings" class="view-section">
+          <div class="view-header-bar">
+            <div>
+              <span class="clinical-tag">Biophysical Profile · LLM API Setup · Data Privacy</span>
+              <h2 class="view-header-title" style="margin-top: 6px;">Settings &amp; System Configuration</h2>
+              <p class="view-header-desc">Configure personal skin profile parameters, connect live Gemini/OpenAI API keys for Scientific AI Assistant, inspect backend service status, or manage persistent data.</p>
             </div>
           </div>
 
-          <!-- Safety & Irritation Index Card -->
-          <div class="metric-card">
-            <div class="metric-card-title">
-              <span>🛡️ Indeks Keamanan & Pori</span>
-              <span style="font-size: 0.72rem; color: #10B981; font-weight: 700;">EWG Clean</span>
-            </div>
-            <div style="display: flex; justify-content: space-around; text-align: center; margin-top: 6px;">
+          <div class="grid-2" style="margin-bottom: 18px;">
+            <!-- Biophysical Profile Editor Form -->
+            <form id="settingsProfileForm" class="surface-card" style="display: flex; flex-direction: column; gap: 14px;">
+              <div class="surface-card-header" style="margin-bottom: 2px;">
+                <h3 class="surface-card-title"><span data-icon="sliders-horizontal" data-size="17"></span><span>Biophysical Skin Profile</span></h3>
+              </div>
+
               <div>
-                <span style="font-size: 0.72rem; color: #5A6A72; text-transform: uppercase; font-weight: 700; display: block;">Rata-rata EWG</span>
-                <strong style="font-size: 1.3rem; color: #10B981;" id="reportAvgEwg">1.2</strong>
+                <span class="meta-label">Quick Clinical Presets</span>
+                <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+                  <button type="button" class="filter-pill persona-btn" data-preset="acne_oily">Oily &amp; Acne-Prone</button>
+                  <button type="button" class="filter-pill persona-btn" data-preset="sensitive_barrier">Sensitive &amp; Impaired Barrier</button>
+                  <button type="button" class="filter-pill persona-btn" data-preset="bumil_antiaging">Pregnancy-Safe &amp; Aging</button>
+                  <button type="button" class="filter-pill persona-btn" data-preset="fungal_acne_bruntusan">Malassezia-Sensitive</button>
+                </div>
               </div>
-              <div style="border-left: 1px solid #EAE6D7; padding-left: 14px;">
-                <span style="font-size: 0.72rem; color: #5A6A72; text-transform: uppercase; font-weight: 700; display: block;">Komedogenik Tertinggi</span>
-                <strong style="font-size: 1.3rem; color: #1E2528;" id="reportMaxComedo">1 / 5</strong>
+
+              <div>
+                <span class="meta-label">Primary Skin Type (User-Reported)</span>
+                <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                  <label class="settings-choice-chip"><input type="radio" name="skinType" value="oily"> <span>Oily</span></label>
+                  <label class="settings-choice-chip"><input type="radio" name="skinType" value="dry"> <span>Dry</span></label>
+                  <label class="settings-choice-chip"><input type="radio" name="skinType" value="combination"> <span>Combination</span></label>
+                  <label class="settings-choice-chip"><input type="radio" name="skinType" value="sensitive"> <span>Sensitive</span></label>
+                  <label class="settings-choice-chip"><input type="radio" name="skinType" value="normal"> <span>Normal</span></label>
+                </div>
+              </div>
+
+              <div>
+                <span class="meta-label">Target Skin Concerns</span>
+                <div class="grid-2" style="gap: 8px;">
+                  <label class="settings-choice-chip"><input type="checkbox" name="concern" value="acne"> <span>Acne Lesions</span></label>
+                  <label class="settings-choice-chip"><input type="checkbox" name="concern" value="damaged_barrier"> <span>Impaired Barrier / Stinging</span></label>
+                  <label class="settings-choice-chip"><input type="checkbox" name="concern" value="pigmentation"> <span>Hyperpigmentation (PIH/PIE)</span></label>
+                  <label class="settings-choice-chip"><input type="checkbox" name="concern" value="blackheads"> <span>Visible Pores / Comedones</span></label>
+                  <label class="settings-choice-chip"><input type="checkbox" name="concern" value="aging"> <span>Fine Lines &amp; Elasticity</span></label>
+                  <label class="settings-choice-chip"><input type="checkbox" name="concern" value="dehydrated"> <span>Surface Dryness / Scaling</span></label>
+                </div>
+              </div>
+
+              <div>
+                <span class="meta-label">Sensitivity &amp; Allergen Exclusions</span>
+                <div class="grid-2" style="gap: 8px;">
+                  <label class="settings-choice-chip"><input type="checkbox" name="sensitivity" value="fragrance"> <span>Fragrance / Parfum</span></label>
+                  <label class="settings-choice-chip"><input type="checkbox" name="sensitivity" value="alcohol"> <span>Alcohol Denat.</span></label>
+                  <label class="settings-choice-chip"><input type="checkbox" name="sensitivity" value="essential_oils"> <span>Volatile Essential Oils</span></label>
+                  <label class="settings-choice-chip"><input type="checkbox" name="sensitivity" value="sulfates"> <span>Harsh Sulfates (SLS)</span></label>
+                </div>
+              </div>
+
+              <div>
+                <span class="meta-label">Special Precautions</span>
+                <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                  <label class="settings-choice-chip"><input type="checkbox" id="pregSafeOnly"> <span>Pregnancy/Lactation Precaution</span></label>
+                  <label class="settings-choice-chip"><input type="checkbox" id="fungalAcneSafeOnly"> <span>Malassezia-Safe Lipid Filter</span></label>
+                </div>
+              </div>
+
+              <div style="display: flex; gap: 8px; margin-top: auto;">
+                <button type="button" id="btnResetProfileSettings" class="btn btn-secondary">Reset Defaults</button>
+                <button type="submit" id="saveProfileBtn" class="btn btn-primary" style="flex: 1;">
+                  <span data-icon="check" data-size="16"></span>
+                  <span>Save Biophysical Profile</span>
+                </button>
+              </div>
+            </form>
+
+            <!-- AI & Backend API Configuration + Data Privacy -->
+            <div style="display: flex; flex-direction: column; gap: 16px;">
+              <div class="surface-card">
+                <div class="surface-card-header">
+                  <h3 class="surface-card-title"><span data-icon="key" data-size="17"></span><span>AI Assistant LLM &amp; Backend Integration Status</span></h3>
+                </div>
+                <div id="backendStatusGrid" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 14px; font-size: 0.78rem;"></div>
+
+                <div style="background: var(--bg-ivory); border: 1px solid var(--border-card); border-radius: var(--radius-sm); padding: 12px; margin-bottom: 12px;">
+                  <span class="meta-label">Live LLM Session Key Override (Optional — Stored Only in Browser)</span>
+                  <div class="grid-2" style="gap: 8px; margin-bottom: 8px;">
+                    <select id="settingsLlmProvider" class="form-select">
+                      <option value="gemini">Google Gemini (2.0 Flash)</option>
+                      <option value="openai">OpenAI (GPT-4o mini)</option>
+                    </select>
+                    <input type="password" id="settingsLlmKey" class="custom-input" placeholder="Paste GEMINI_API_KEY or sk-... key">
+                  </div>
+                  <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <button type="button" id="btnSaveLlmKey" class="btn btn-primary" style="padding: 7px 12px; font-size: 0.8rem;">Save Key</button>
+                    <button type="button" id="btnTestLlmConnection" class="btn btn-secondary" style="padding: 7px 12px; font-size: 0.8rem;">
+                      <span data-icon="activity" data-size="14"></span>
+                      <span>Test Connection</span>
+                    </button>
+                    <button type="button" id="btnClearLlmKey" class="btn btn-secondary" style="padding: 7px 12px; font-size: 0.8rem;">Clear Key</button>
+                  </div>
+                  <div id="llmConnectionTestResult" style="display: none; margin-top: 8px; font-size: 0.76rem; padding: 8px 10px; border-radius: var(--radius-xs); border: 1px solid var(--border-card); background: var(--bg-surface);"></div>
+                  <p style="font-size: 0.74rem; color: var(--charcoal-muted); margin-top: 8px;">
+                    Server setup: add <code>GEMINI_API_KEY=...</code> or <code>OPENAI_API_KEY=...</code> in <code>/Users/jhessen/AI/.env</code> and restart <code>backend.server</code>.
+                  </p>
+                </div>
+              </div>
+
+              <div class="surface-card">
+                <div class="surface-card-header">
+                  <h3 class="surface-card-title"><span data-icon="database" data-size="17"></span><span>Data &amp; Privacy Management</span></h3>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 8px;">
+                  <button type="button" id="btnSettingsDeleteAssessments" class="btn btn-secondary" style="justify-content: flex-start;">
+                    <span data-icon="trash-2" data-size="15"></span>
+                    <span>Clear Saved Skin Assessment History</span>
+                  </button>
+                  <button type="button" id="btnSettingsClearLogs" class="btn btn-secondary" style="justify-content: flex-start;">
+                    <span data-icon="trash-2" data-size="15"></span>
+                    <span>Clear Search History &amp; Assistant Chat Logs</span>
+                  </button>
+                  <button type="button" id="btnSettingsResetAll" class="btn btn-danger-outline" style="justify-content: flex-start;">
+                    <span data-icon="alert-triangle" data-size="15"></span>
+                    <span>Factory Reset All Local Storage Data</span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
-        </div>
+        </section>
 
-        <!-- Synergies & Conflict Warnings Row -->
-        <div class="alerts-grid">
-          <div class="synergy-card">
-            <h5><span>⭐</span> Sinergi Formulasi yang Terdeteksi:</h5>
-            <div id="reportSynergiesContainer" style="font-size: 0.88rem; color: #2D3748; line-height: 1.5;">
-              <!-- Diisi oleh app.js -->
-            </div>
-          </div>
+      </main>
 
-          <div class="conflict-card">
-            <h5><span>⚠️</span> Hal yang Perlu Diperhatikan (Precautions):</h5>
-            <div id="reportConflictsContainer" style="font-size: 0.88rem; color: #2D3748; line-height: 1.5;">
-              <!-- Diisi oleh app.js -->
-            </div>
-          </div>
-        </div>
+      <!-- Compact Clinical Footer -->
+      <footer class="workspace-footer">
+        <div><strong>SkinWise AI</strong> — An Evidence-Based Skincare Intelligence Platform</div>
+        <div>Non-diagnostic cosmetic &amp; formulation analysis. Always perform a patch test before full application.</div>
+      </footer>
+    </div>
+  </div>
 
-        <!-- Detailed INCI Breakdown Table (10 Fields) -->
-        <div class="inci-table-card">
-          <div class="inci-table-header">
-            <div>
-              <h4>Daftar Rinci Kandungan (INCI Scientific Breakdown)</h4>
-              <p style="font-size: 0.84rem; color: #5A6A72;">Setiap kandungan diverifikasi terhadap fungsi resmi CosIng dan tingkat bukti ilmiah.</p>
-            </div>
-            <span class="tag-counter-pill" id="tableIngCount">0 Bahan</span>
-          </div>
+  <!-- =========================================================================
+       MODALS: INGREDIENT DOSSIER, OCR BENCHMARK, CAMERA PROTOCOL, PROVENANCE
+       ========================================================================= -->
+  <div id="ingredientDetailModal" class="modal-overlay">
+    <div class="modal-dialog" style="max-width: 740px;">
+      <button type="button" id="closeDetailModalBtn" class="modal-close-btn" aria-label="Close Modal">
+        <span data-icon="x" data-size="16"></span>
+      </button>
+      <div class="modal-content-area"></div>
+    </div>
+  </div>
 
-          <div class="table-responsive">
-            <table class="inci-data-table">
-              <thead>
-                <tr>
-                  <th style="width: 25%;">Nama INCI & Nama Umum</th>
-                  <th style="width: 22%;">Kategori & Fungsi Kosmetik</th>
-                  <th style="width: 33%;">Mekanisme & Manfaat Formulasi</th>
-                  <th style="width: 10%;">Bukti Ilmiah</th>
-                  <th style="width: 10%; text-align: center;">Dossier</th>
-                </tr>
-              </thead>
-              <tbody id="inciTableBody">
-                <!-- Diisi otomatis oleh app.js -->
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- Clinical Precautions Card -->
-        <div class="clean-card" style="background: #FDFCF9; border-left: 4px solid #52796F; margin-bottom: 28px;">
-          <h4 style="font-size: 1.05rem; font-weight: 800; color: #1E2528; margin-bottom: 8px;">
-            Aturan Penggunaan & Disclaimer Klinis
-          </h4>
-          <ul style="padding-left: 20px; font-size: 0.86rem; color: #4B5563; line-height: 1.6;">
-            <li><strong>Uji Tempel (Patch Test):</strong> Oleskan sedikit produk pada area rahang bawah atau belakang telinga selama 24 jam sebelum pemakaian penuh.</li>
-            <li><strong>Potensi Bahan vs Efikasi Produk Jadi:</strong> Efikasi nyata dipengaruhi oleh pH formulasi, konsentrasi, kemasan anti-oksidasi, dan interaksi dengan tahapan skincare Anda lainnya.</li>
-            <li><strong>Batas Klinis:</strong> Analisis SkinWise AI ditujukan untuk edukasi formulasi kosmetik dan tidak menggantikan diagnosis penyakit kulit oleh dokter spesialis dermatologi.</li>
-          </ul>
-        </div>
-
-        <!-- Action Buttons Bar -->
-        <div class="report-actions-bar">
-          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-            <button id="saveToCollectionBtn" class="secondary-btn" style="background: #52796F; color: #FFFFFF; border-color: #52796F;">
-              <span>💾</span> Simpan ke Koleksi Saya
-            </button>
-            <button id="compareThisProductBtn" class="secondary-btn">
-              <span>⚖️</span> Bandingkan Produk Ini
-            </button>
-            <button id="askAiAboutThisBtn" class="secondary-btn">
-              <span>💬</span> Tanya AI tentang Produk Ini
-            </button>
-          </div>
-          <button id="reScanBtn" class="secondary-btn">
-            <span>🔄</span> Analisis Produk Baru
-          </button>
-        </div>
-
+  <div id="benchmarkModal" class="modal-overlay">
+    <div class="modal-dialog" style="max-width: 880px;">
+      <button type="button" id="closeBenchmarkModalBtn" class="modal-close-btn" aria-label="Close Modal">
+        <span data-icon="x" data-size="16"></span>
+      </button>
+      <div style="margin-bottom: 14px;">
+        <span class="clinical-tag">OCR Validation Suite</span>
+        <h3 style="font-size: 1.25rem; margin-top: 6px;">OCR Extraction Benchmark (CER, Precision &amp; Recall)</h3>
       </div>
-
-    </section>
-
-    <!-- ==========================================
-         TAB 2: SYNERGY & FORMULATION SCIENCE
-         ========================================== -->
-    <section id="tab-synergy" class="tab-content">
-      <div class="hero-banner">
-        <div class="hero-pill">🧪 Formulation Science</div>
-        <h2 class="hero-title">Sains Formulasi & Matriks Interaksi</h2>
-        <p class="hero-subtitle">
-          Skincare bekerja berdasarkan keharmonisan molekuler. Pelajari kombinasi bahan yang saling memperkuat hasil, serta bahan yang saling bertentangan yang wajib dihindari.
-        </p>
+      <div class="benchmark-tab-bar">
+        <button type="button" id="tabBtnMedihealTest" class="benchmark-tab-btn active">Mediheal 45 INCI Ground-Truth</button>
+        <button type="button" id="tabBtnSyntheticBench" class="benchmark-tab-btn">Packaging Condition Scenarios</button>
       </div>
-
-      <!-- HEO Framework Explanation Banner -->
-      <div class="clean-card" style="margin-bottom: 32px; background: linear-gradient(135deg, #FAF8F2 0%, #FFFFFF 100%);">
-        <h3 style="font-size: 1.3rem; font-weight: 800; color: #1E2528; margin-bottom: 8px;">
-          💧 Kerangka Kerja HEO: Kunci Hidrasi Sempurna
-        </h3>
-        <p style="font-size: 0.92rem; color: #5A6A72; margin-bottom: 20px;">
-          Dermatologi membagi pelembap menjadi tiga pilar fisiologis yang wajib bekerja beriringan:
-        </p>
-
-        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px;" class="metrics-row">
-          <div style="background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 14px; padding: 18px;">
-            <span style="font-weight: 800; color: #1D4ED8; font-size: 0.9rem; display: block; margin-bottom: 4px;">1. Humektan (Humectants)</span>
-            <p style="font-size: 0.82rem; color: #1E40AF; line-height: 1.5;">Menarik molekul air ke epidermis. Contoh: <em>Glycerin, Hyaluronic Acid, Panthenol, Betaine</em>.</p>
-          </div>
-          <div style="background: #ECFDF5; border: 1px solid #A7F3D0; border-radius: 14px; padding: 18px;">
-            <span style="font-weight: 800; color: #047857; font-size: 0.9rem; display: block; margin-bottom: 4px;">2. Emolien (Emollients)</span>
-            <p style="font-size: 0.82rem; color: #065F46; line-height: 1.5;">Mengisi celah mikroskopis sel kulit tanduk. Contoh: <em>Ceramide NP, Squalane, Hydrogenated Lecithin</em>.</p>
-          </div>
-          <div style="background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 14px; padding: 18px;">
-            <span style="font-weight: 800; color: #B45309; font-size: 0.9rem; display: block; margin-bottom: 4px;">3. Oklusif (Occlusives)</span>
-            <p style="font-size: 0.82rem; color: #92400E; line-height: 1.5;">Membentuk lapisan segel pelindung anti-penguapan (TEWL). Contoh: <em>Dimethicone, Shea Butter, Petrolatum</em>.</p>
-          </div>
+      <div id="paneMedihealTest">
+        <div class="benchmark-metrics-grid">
+          <div class="benchmark-metric-card"><div class="benchmark-metric-num" id="medTestedRecall">45 / 45</div><div class="benchmark-metric-label">Strict OCR Recall</div></div>
+          <div class="benchmark-metric-card"><div class="benchmark-metric-num" id="medOldRecall" style="color: var(--status-error);">9 / 45</div><div class="benchmark-metric-label">Legacy Baseline</div></div>
+          <div class="benchmark-metric-card"><div class="benchmark-metric-num" id="medNewPrecision">100.0%</div><div class="benchmark-metric-label">Token Precision</div></div>
+          <div class="benchmark-metric-card"><div class="benchmark-metric-num" id="medNewCer">0.0%</div><div class="benchmark-metric-label">Character Error Rate</div></div>
+        </div>
+        <div style="margin-bottom: 8px; display: flex; justify-content: flex-end;">
+          <button type="button" id="btnReloadMedihealBench" class="btn btn-secondary" style="padding: 5px 10px; font-size: 0.76rem;">Reload Benchmark</button>
+        </div>
+        <div class="table-responsive" style="max-height: 320px; border: 1px solid var(--border-card); border-radius: var(--radius-sm);">
+          <table class="benchmark-table">
+            <thead><tr><th>#</th><th>Ground Truth INCI</th><th>Legacy Baseline</th><th>Strict Komposisi OCR</th><th>Status</th></tr></thead>
+            <tbody id="medihealTableBody"></tbody>
+          </table>
         </div>
       </div>
-
-      <!-- Golden Pairs & Conflicts -->
-      <div class="alerts-grid">
-        <div class="synergy-card">
-          <h5><span>⭐</span> Pasangan Sinergis Emas (Golden Pairs)</h5>
-          <div id="synergyGrid" style="display: flex; flex-direction: column; gap: 14px;">
-            <!-- Diisi oleh app.js -->
-          </div>
-        </div>
-
-        <div class="conflict-card">
-          <h5><span>⚠️</span> Konflik Bahan & Peringatan Risiko</h5>
-          <div id="conflictsGrid" style="display: flex; flex-direction: column; gap: 14px;">
-            <!-- Diisi oleh app.js -->
-          </div>
+      <div id="paneSyntheticBench" style="display: none;">
+        <div class="table-responsive" style="border: 1px solid var(--border-card); border-radius: var(--radius-sm);">
+          <table class="benchmark-table">
+            <thead><tr><th>Packaging Scenario</th><th>Difficulty</th><th>Raw Recall</th><th>OpenCV + Strict OCR</th><th>Delta</th></tr></thead>
+            <tbody id="benchmarkTableBody"></tbody>
+          </table>
         </div>
       </div>
+    </div>
+  </div>
 
-      <!-- Layering Guide: Pagi vs Malam -->
-      <div class="clean-card" style="margin-top: 28px;">
-        <h4 style="font-size: 1.2rem; font-weight: 800; color: #1E2528; margin-bottom: 6px;">
-          🕒 Panduan Layering Optimal: Pagi vs Malam
-        </h4>
-        <p style="font-size: 0.88rem; color: #5A6A72; margin-bottom: 20px;">
-          Maksimalkan penyerapan dan hindari fotosensitisasi dengan membagi peran bahan aktif secara terstruktur.
-        </p>
-
-        <div class="alerts-grid">
-          <div style="background: #FFFDF7; border: 1px solid #F6E05E; border-radius: 16px; padding: 22px;">
-            <h5 style="color: #B7791F; font-size: 1rem; font-weight: 800; margin-bottom: 12px;">☀️ Rutinitas Pagi (Proteksi & Antioksidan)</h5>
-            <ol style="padding-left: 20px; font-size: 0.86rem; color: #4A5568; line-height: 1.7;">
-              <li><strong>Gentle Cleanser:</strong> Bilas air hangat atau sabun lembut pH 5.5.</li>
-              <li><strong>Hydrating Toner / Essence:</strong> Humektan Hyaluronic Acid & Glycerin.</li>
-              <li><strong>Protective Actives:</strong> Vitamin C atau Niacinamide untuk menangkal radikal bebas.</li>
-              <li><strong>Light Moisturizer:</strong> Pelembap tekstur gel untuk mengunci air.</li>
-              <li><strong>Broad-Spectrum Sunscreen (Wajib):</strong> Perlindungan SPF 30+ PA++++.</li>
-            </ol>
-          </div>
-
-          <div style="background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 16px; padding: 22px;">
-            <h5 style="color: #334155; font-size: 1rem; font-weight: 800; margin-bottom: 12px;">🌙 Rutinitas Malam (Pemulihan & Regenerasi)</h5>
-            <ol style="padding-left: 20px; font-size: 0.86rem; color: #4A5568; line-height: 1.7;">
-              <li><strong>Double Cleansing:</strong> Cleansing oil / micellar water diikuti facial wash.</li>
-              <li><strong>Treatment Actives:</strong> Retinol / Eksfoliasi AHA BHA (Gunakan metode Skin Cycling berselang hari).</li>
-              <li><strong>Soothing Serum:</strong> Centella Asiatica atau Panthenol pereda kemerahan.</li>
-              <li><strong>Barrier Repair Cream:</strong> Pelembap kaya Ceramide NP dan Squalane untuk regenerasi stratum corneum saat tidur.</li>
-            </ol>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==========================================
-         TAB 3: PRODUCT COMPARATOR
-         ========================================== -->
-    <section id="tab-comparator" class="tab-content">
-      <div class="hero-banner">
-        <div class="hero-pill">⚖️ Head-to-Head Comparison</div>
-        <h2 class="hero-title">Komparasi Dua Produk Skincare</h2>
-        <p class="hero-subtitle">
-          Bandingkan formulasi dua produk secara berdampingan untuk menentukan mana yang paling tepat untuk kondisi dan target kulit Anda saat ini.
-        </p>
-      </div>
-
-      <div class="clean-card" style="margin-bottom: 28px;">
-        <div style="display: grid; grid-template-columns: 1fr auto 1fr; gap: 20px; align-items: center;" class="metrics-row">
-          <div>
-            <label style="font-size: 0.82rem; font-weight: 700; color: #5A6A72; text-transform: uppercase; display: block; margin-bottom: 6px;">
-              Pilih Produk Pertama (A):
-            </label>
-            <select id="compareProductA" class="custom-input" style="width: 100%;"></select>
-          </div>
-
-          <div style="background: var(--sage-soft); color: var(--sage-dark); font-weight: 800; border-radius: 50%; width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; margin: 0 auto;">
-            VS
-          </div>
-
-          <div>
-            <label style="font-size: 0.82rem; font-weight: 700; color: #5A6A72; text-transform: uppercase; display: block; margin-bottom: 6px;">
-              Pilih Produk Kedua (B):
-            </label>
-            <select id="compareProductB" class="custom-input" style="width: 100%;"></select>
-          </div>
-        </div>
-
-        <div style="margin-top: 20px; text-align: center;">
-          <button id="compareRunBtn" class="cta-analyze-btn" style="max-width: 380px; margin: 0 auto;">
-            <span>⚖️</span> Bandingkan dengan Profil Kulit Saya
-          </button>
-        </div>
-      </div>
-
-      <div id="comparisonResults">
-        <div style="text-align: center; padding: 48px; background: #FFFFFF; border-radius: 20px; border: 1px solid #E8E4DA;">
-          <div style="font-size: 36px; margin-bottom: 10px;">📊</div>
-          <h4 style="font-size: 1.15rem; font-weight: 800; color: #1E2528;">Pilih Dua Produk untuk Mulai Evaluasi</h4>
-          <p style="color: #5A6A72; font-size: 0.88rem;">Sistem akan membandingkan skor kecocokan, bahan aktif dominan, dan risiko iritasi secara objektif.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==========================================
-         TAB 4: INGREDIENT ENCYCLOPEDIA
-         ========================================== -->
-    <section id="tab-encyclopedia" class="tab-content">
-      <div class="hero-banner">
-        <div class="hero-pill">📖 Cosmetic Lexicon</div>
-        <h2 class="hero-title">Kamus Kandungan & Referensi Medis</h2>
-        <p class="hero-subtitle">
-          Direktori bahan kosmetik terstandarisasi dengan data biologis, fungsi CosIng resmi, batas konsentrasi, potensi iritasi, serta tingkat bukti klinis.
-        </p>
-      </div>
-
-      <!-- Controls & Search -->
-      <div class="clean-card" style="margin-bottom: 28px; padding: 20px;">
-        <div class="encyclopedia-controls">
-          <div class="search-input-wrap">
-            <span class="search-icon-pos">🔍</span>
-            <input type="text" id="encSearchInput" placeholder="Cari nama INCI, nama umum, atau fungsi (misal: Niacinamide, Retinol, Ceramide)...">
-          </div>
-
-          <!-- Evidence Level Filter Pills -->
-          <div class="filter-pills-bar">
-            <button class="filter-pill active" data-evidence="all">Semua Bukti</button>
-            <button class="filter-pill" data-evidence="Level 1">Level 1 (RCT Meta-Analisis)</button>
-            <button class="filter-pill" data-evidence="Level 2">Level 2 (Uji Klinis)</button>
-            <button class="filter-pill" data-evidence="Level 3">Level 3 (In-Vitro)</button>
-          </div>
-        </div>
-
-        <!-- Category Pills -->
-        <div class="filter-pills-bar" style="border-top: 1px solid #F0ECE1; padding-top: 14px; margin-top: 14px;">
-          <button class="filter-pill active" data-category="all">Semua Kategori</button>
-          <button class="filter-pill" data-category="brightening">Pencerah & Noda</button>
-          <button class="filter-pill" data-category="barrier">Skin Barrier</button>
-          <button class="filter-pill" data-category="hydration">Humektan & Hidrasi</button>
-          <button class="filter-pill" data-category="acne">Jerawat & Pori</button>
-          <button class="filter-pill" data-category="exfoliation">Eksfoliasi</button>
-          <button class="filter-pill" data-category="anti_aging">Anti-Aging & Peptida</button>
-          <button class="filter-pill" data-category="soothing">Penenang & Cica</button>
-          <button class="filter-pill" data-category="sunscreen">Tabir Surya</button>
-          <button class="filter-pill" data-category="concerns">Alergen & Pewangi</button>
-        </div>
-      </div>
-
-      <!-- Grid -->
-      <div id="encyclopediaGrid" class="encyclopedia-grid">
-        <!-- Diisi oleh encyclopedia.js -->
-      </div>
-    </section>
-
-    <!-- ==========================================
-         TAB 5: AI CHATBOT CONSULTANT
-         ========================================== -->
-    <section id="tab-assistant" class="tab-content">
-      <div class="hero-banner">
-        <div class="hero-pill">💬 24/7 AI Cosmetic Assistant</div>
-        <h2 class="hero-title">Tanya SkinWise AI</h2>
-        <p class="hero-subtitle">
-          Konsultasi formulasi cerdas yang mengenali profil kulit Anda. Menjawab aturan layering, penanganan barrier, mitos konsentrasi, hingga perbedaan PIE vs PIH.
-        </p>
-      </div>
-
-      <div class="chatbot-container">
-        <div class="chatbot-header">
-          <div style="display: flex; align-items: center; gap: 10px;">
-            <div style="width: 36px; height: 36px; border-radius: 50%; background: #52796F; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 18px;">🌿</div>
-            <div>
-              <h4 style="font-size: 0.98rem; font-weight: 800; color: #1E2528;">SkinWise Cosmetic Assistant</h4>
-              <span style="font-size: 0.74rem; color: #10B981; font-weight: 600;">● Berpedoman pada Sains Dermatologi & Regulasi CosIng</span>
-            </div>
-          </div>
-          <span style="font-size: 0.78rem; color: #5A6A72;">Bahasa Indonesia</span>
-        </div>
-
-        <div class="chatbot-messages-body" id="chatMessages">
-          <div class="chat-bubble chat-bubble-bot">
-            <strong>Halo!</strong> Saya adalah asisten formulasi kosmetik cerdas SkinWise AI. Saya dapat membantu menjelaskan fungsi bahan INCI, aturan pemakaian retinol, hingga mitos seputar persentase bahan.<br><br>
-            Ada yang ingin Anda konsultasikan seputar produk skincare Anda?
-          </div>
-        </div>
-
-        <!-- Quick Prompts Chips -->
-        <div class="chat-quick-chips">
-          <button class="quick-chip-btn">Bagaimana cara mengatasi skin barrier rusak?</button>
-          <button class="quick-chip-btn">Apa beda bekas jerawat PIE vs PIH?</button>
-          <button class="quick-chip-btn">Bolehkah Niacinamide dicampur Vitamin C?</button>
-          <button class="quick-chip-btn">Aturan konsentrasi urutan bahan (The 1% Rule)?</button>
-          <button class="quick-chip-btn">Mengapa hasil pembacaan OCR bisa berbeda?</button>
-        </div>
-
-        <div class="chat-input-area">
-          <input type="text" id="chatInput" class="chat-input-field" placeholder="Tanyakan seputar bahan kosmetik atau aturan pakai...">
-          <button id="chatSendBtn" class="chat-send-btn">➔</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==========================================
-         TAB 6: KOLEKSI SKINCARE SAYA (SAVED PRODUCTS)
-         ========================================== -->
-    <section id="tab-collection" class="tab-content">
-      <div class="hero-banner">
-        <div class="hero-pill">💼 Saved Formulations</div>
-        <h2 class="hero-title">Koleksi Skincare Saya</h2>
-        <p class="hero-subtitle">
-          Arsip produk-produk yang pernah Anda pindai dan simpan. Tinjau kembali laporan formulasi kapan saja atau bandingkan performanya.
-        </p>
-      </div>
-
-      <div id="collectionItemsGrid" class="encyclopedia-grid">
-        <!-- Diisi otomatis oleh app.js -->
-      </div>
-    </section>
-
-  </main>
-
-  <!-- ==========================================
-       MODAL 1: USER SKIN PROFILE EDITOR
-       ========================================== -->
-  <div id="profileModal" class="modal-overlay">
-    <div class="modal-dialog">
-      <button id="closeProfileModalBtn" class="modal-close-btn" aria-label="Tutup Modal">&times;</button>
-
-      <div style="margin-bottom: 20px;">
-        <span class="report-badge-pill">👤 Personalisasi Kulit</span>
-        <h3 style="font-size: 1.5rem; font-weight: 800; color: #1E2528; margin-top: 4px;">
-          Profil Kulit & Preferensi Personal
-        </h3>
-        <p style="font-size: 0.88rem; color: #5A6A72;">AI menggunakan parameter ini untuk menghitung persentase kecocokan formulasi secara tepat.</p>
-      </div>
-
-      <!-- Quick Personas -->
-      <div style="background: #FAF8F2; padding: 14px; border-radius: 14px; margin-bottom: 20px; border: 1px solid #EAE6D7;">
-        <span style="font-size: 0.78rem; font-weight: 700; color: #52796F; text-transform: uppercase; display: block; margin-bottom: 8px;">
-          Pilih Persona Siap Pakai (1-Klik):
-        </span>
-        <div style="display: flex; flex-wrap: wrap; gap: 8px;">
-          <button class="filter-pill persona-btn" data-preset="acne_oily">Berminyak & Berjerawat</button>
-          <button class="filter-pill persona-btn" data-preset="sensitive_barrier">Sensitif & Barrier Rusak</button>
-          <button class="filter-pill persona-btn" data-preset="bumil_antiaging">Bumil / Busui & Anti-Aging</button>
-          <button class="filter-pill persona-btn" data-preset="fungal_acne_bruntusan">Kombinasi & Fungal Acne</button>
-        </div>
-      </div>
-
-      <!-- Skin Type -->
-      <div style="margin-bottom: 20px;">
-        <label style="font-size: 0.84rem; font-weight: 700; color: #1E2528; display: block; margin-bottom: 8px;">Tipe Kulit Utama:</label>
-        <div style="display: flex; flex-wrap: wrap; gap: 10px;">
-          <label style="cursor: pointer; font-size: 0.88rem; display: flex; align-items: center; gap: 6px;">
-            <input type="radio" name="skinType" value="oily"> Berminyak (Oily)
-          </label>
-          <label style="cursor: pointer; font-size: 0.88rem; display: flex; align-items: center; gap: 6px;">
-            <input type="radio" name="skinType" value="dry"> Kering (Dry)
-          </label>
-          <label style="cursor: pointer; font-size: 0.88rem; display: flex; align-items: center; gap: 6px;">
-            <input type="radio" name="skinType" value="combination"> Kombinasi
-          </label>
-          <label style="cursor: pointer; font-size: 0.88rem; display: flex; align-items: center; gap: 6px;">
-            <input type="radio" name="skinType" value="sensitive"> Sensitif
-          </label>
-          <label style="cursor: pointer; font-size: 0.88rem; display: flex; align-items: center; gap: 6px;">
-            <input type="radio" name="skinType" value="normal"> Normal
-          </label>
-        </div>
-      </div>
-
-      <!-- Skin Concerns -->
-      <div style="margin-bottom: 20px;">
-        <label style="font-size: 0.84rem; font-weight: 700; color: #1E2528; display: block; margin-bottom: 8px;">Fokus Masalah Kulit (Target):</label>
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 0.86rem;">
-          <label style="cursor: pointer; display: flex; align-items: center; gap: 6px;"><input type="checkbox" name="concern" value="acne"> Jerawat Aktif</label>
-          <label style="cursor: pointer; display: flex; align-items: center; gap: 6px;"><input type="checkbox" name="concern" value="damaged_barrier"> Barrier Rusak / Perih</label>
-          <label style="cursor: pointer; display: flex; align-items: center; gap: 6px;"><input type="checkbox" name="concern" value="pigmentation"> Noda Hitam (PIE / PIH)</label>
-          <label style="cursor: pointer; display: flex; align-items: center; gap: 6px;"><input type="checkbox" name="concern" value="blackheads"> Pori & Komedo</label>
-          <label style="cursor: pointer; display: flex; align-items: center; gap: 6px;"><input type="checkbox" name="concern" value="aging"> Garis Halus & Penuaan</label>
-          <label style="cursor: pointer; display: flex; align-items: center; gap: 6px;"><input type="checkbox" name="concern" value="dehydrated"> Kulit Kering / Kusam</label>
-        </div>
-      </div>
-
-      <!-- Sensitivities -->
-      <div style="margin-bottom: 20px;">
-        <label style="font-size: 0.84rem; font-weight: 700; color: #1E2528; display: block; margin-bottom: 8px;">Sensitivitas & Alergen yang Ingin Dihindari:</label>
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 0.86rem;">
-          <label style="cursor: pointer; display: flex; align-items: center; gap: 6px;"><input type="checkbox" name="sensitivity" value="fragrance"> Pewangi / Fragrance</label>
-          <label style="cursor: pointer; display: flex; align-items: center; gap: 6px;"><input type="checkbox" name="sensitivity" value="alcohol"> Alkohol Kering (Alcohol Denat)</label>
-          <label style="cursor: pointer; display: flex; align-items: center; gap: 6px;"><input type="checkbox" name="sensitivity" value="essential_oils"> Minyak Esensial</label>
-          <label style="cursor: pointer; display: flex; align-items: center; gap: 6px;"><input type="checkbox" name="sensitivity" value="sulfates"> Surfaktan Keras (SLS)</label>
-        </div>
-      </div>
-
-      <!-- Special Filters -->
-      <div style="margin-bottom: 24px;">
-        <label style="font-size: 0.84rem; font-weight: 700; color: #1E2528; display: block; margin-bottom: 8px;">Kondisi Khusus:</label>
-        <div style="display: flex; gap: 16px; font-size: 0.86rem;">
-          <label style="cursor: pointer; display: flex; align-items: center; gap: 6px;"><input type="checkbox" id="pregSafeOnly"> Wajib Aman Bumil / Busui</label>
-          <label style="cursor: pointer; display: flex; align-items: center; gap: 6px;"><input type="checkbox" id="fungalAcneSafeOnly"> Bebas Pemicu Fungal Acne</label>
-        </div>
-      </div>
-
-      <button id="saveProfileBtn" class="cta-analyze-btn" style="padding: 12px 20px; font-size: 1rem;">
-        Simpan Profil Kulit Saya
+  <div id="cameraGuidanceModal" class="modal-overlay">
+    <div class="modal-dialog" style="max-width: 540px;">
+      <button type="button" id="closeCameraModalBtn" class="modal-close-btn" aria-label="Close Modal">
+        <span data-icon="x" data-size="16"></span>
+      </button>
+      <span class="clinical-tag">Optical Capture Protocol</span>
+      <h3 style="font-size: 1.2rem; margin: 8px 0;">Packaging Photography Guidelines</h3>
+      <ul style="padding-left: 18px; font-size: 0.85rem; line-height: 1.7; margin-bottom: 16px;">
+        <li>Position the camera 12–18 cm from the <strong>INGREDIENTS / KOMPOSISI</strong> block.</li>
+        <li>Avoid direct specular glare on glossy tubes by tilting 15° relative to the light source.</li>
+        <li>For curved cylindrical bottles, capture 2–3 overlapping horizontal segments using Multi-Photo Stitching.</li>
+      </ul>
+      <button type="button" id="btnSimulateCameraShutter" class="btn btn-primary" style="width: 100%;">
+        Load Reference Packaging Preset into OCR Verification
       </button>
     </div>
   </div>
 
-  <!-- ==========================================
-       MODAL 2: INGREDIENT SCIENTIFIC DOSSIER
-       ========================================== -->
-  <div id="ingredientDetailModal" class="modal-overlay">
-    <div class="modal-dialog">
-      <button id="closeDetailModalBtn" class="modal-close-btn" aria-label="Tutup Modal">&times;</button>
-      <div class="modal-content-area">
-        <!-- Diisi oleh encyclopedia.js -->
-      </div>
-    </div>
-  </div>
-
-  <!-- ==========================================
-       MODAL 3: ACCURACY BENCHMARK & EVALUATION SUITE
-       ========================================== -->
-  <div id="benchmarkModal" class="modal-overlay">
-    <div class="modal-dialog" style="max-width: 900px;">
-      <button id="closeBenchmarkModalBtn" class="modal-close-btn" aria-label="Tutup Modal">&times;</button>
-      
-      <div style="margin-bottom: 16px;">
-        <span class="report-badge-pill">📊 Evaluasi Akurasi & Benchmark Riil</span>
-        <h3 style="font-size: 1.5rem; font-weight: 800; color: #1E2528; margin-top: 4px;">
-          Laporan Pengujian Akurasi Pemindaian OCR & OpenCV
-        </h3>
-        <p style="font-size: 0.88rem; color: #5A6A72;">
-          Evaluasi komparatif antara OCR versi lama (dengan batas 25 bahan & fallback) vs Sistem Baru (Multi-Engine PaddleOCR PP-OCRv6 + EasyOCR + OpenCV Condition-Aware).
-        </p>
-      </div>
-
-      <!-- Benchmark Tabs Navigation -->
-      <div class="benchmark-tab-bar">
-        <button id="tabBtnMedihealTest" class="benchmark-tab-btn active">
-          🎯 Uji Nyata: Mediheal 45 Bahan (Live Foto Kemasan)
-        </button>
-        <button id="tabBtnSyntheticBench" class="benchmark-tab-btn">
-          📈 Skenario Kemasan Kosmetik (CER & WER)
-        </button>
-      </div>
-
-      <!-- Tab Pane 1: Mediheal 45 Real-World Test -->
-      <div id="paneMedihealTest">
-        <!-- Summary Comparison Cards -->
-        <div class="benchmark-metrics-grid" style="grid-template-columns: repeat(4, 1fr); margin-bottom: 16px;">
-          <div class="benchmark-metric-card" style="border-color: rgba(5, 150, 105, 0.3); background: rgba(5, 150, 105, 0.04);">
-            <div class="benchmark-metric-num" style="color: #059669;" id="medTestedRecall">45 / 45</div>
-            <div class="benchmark-metric-label">Bahan Terbaca (Sistem Baru)</div>
-          </div>
-          <div class="benchmark-metric-card" style="border-color: rgba(239, 68, 68, 0.3); background: rgba(239, 68, 68, 0.04);">
-            <div class="benchmark-metric-num" style="color: #ef4444;" id="medOldRecall">9 / 45</div>
-            <div class="benchmark-metric-label">Bahan Benar (Sistem Lama)</div>
-          </div>
-          <div class="benchmark-metric-card">
-            <div class="benchmark-metric-num" style="color: #059669;" id="medNewPrecision">100.0%</div>
-            <div class="benchmark-metric-label">Presisi Sistem Baru (Lama: 37.5%)</div>
-          </div>
-          <div class="benchmark-metric-card">
-            <div class="benchmark-metric-num" style="color: #059669;" id="medNewCer">0.0%</div>
-            <div class="benchmark-metric-label">CER Sistem Baru (Lama: 92.3%)</div>
-          </div>
-        </div>
-
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-          <span style="font-size: 0.82rem; font-weight: 700; color: var(--charcoal-dark);">
-            Perbandingan Berurutan: 45 Bahan Mediheal Derma Ampoule Mask
-          </span>
-          <button id="btnReloadMedihealBench" class="toolbar-btn" style="padding: 3px 10px; font-size: 0.75rem; background: var(--sage-soft); color: var(--sage-dark); font-weight: 700;">
-            🔄 Jalankan Ulang Uji Benchmark
-          </button>
-        </div>
-
-        <!-- Scrollable Table -->
-        <div style="background: var(--bg-card); border: 1px solid var(--border-card); border-radius: var(--radius-md); overflow: hidden; max-height: 380px; overflow-y: auto;">
-          <table class="benchmark-table">
-            <thead>
-              <tr>
-                <th style="width: 45px;">No.</th>
-                <th>Nama Asli Kemasan (Ground Truth)</th>
-                <th>OCR Lama (Skintific Fallback / Batas 25)</th>
-                <th>OCR Baru (PaddleOCR + EasyOCR)</th>
-                <th style="width: 140px;">Status Akurasi</th>
-              </tr>
-            </thead>
-            <tbody id="medihealTableBody">
-              <!-- Diisi otomatis oleh JavaScript -->
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Tab Pane 2: Synthetic Scenarios -->
-      <div id="paneSyntheticBench" style="display: none;">
-        <!-- Benchmark Summary Metric Cards -->
-        <div class="benchmark-metrics-grid" id="benchmarkMetricsGrid">
-          <div class="benchmark-metric-card">
-            <div class="benchmark-metric-num" id="bmRecallAfter">98.4%</div>
-            <div class="benchmark-metric-label">Recall Bahan (Sesudah OpenCV)</div>
-          </div>
-          <div class="benchmark-metric-card">
-            <div class="benchmark-metric-num" id="bmRecallBefore" style="color: #64748b;">76.8%</div>
-            <div class="benchmark-metric-label">Recall Awal (Tanpa Preprocessing)</div>
-          </div>
-          <div class="benchmark-metric-card">
-            <div class="benchmark-metric-num" id="bmPrecisionAfter">96.8%</div>
-            <div class="benchmark-metric-label">Presisi Bahan Terverifikasi</div>
-          </div>
-          <div class="benchmark-metric-card">
-            <div class="benchmark-metric-num" id="bmCerAfter" style="color: #059669;">1.8%</div>
-            <div class="benchmark-metric-label">Character Error Rate (CER)</div>
-          </div>
-        </div>
-
-        <!-- Comparison Details Table -->
-        <div style="background: var(--bg-card); border: 1px solid var(--border-card); border-radius: var(--radius-md); overflow: hidden; margin-top: 16px;">
-          <table class="benchmark-table">
-            <thead>
-              <tr>
-                <th>Skenario Kemasan Kosmetik</th>
-                <th>Tingkat Kesulitan</th>
-                <th>Recall Tanpa Preprocessing</th>
-                <th>Recall + OpenCV CLAHE/Deskew</th>
-                <th>Peningkatan Akurasi</th>
-              </tr>
-            </thead>
-            <tbody id="benchmarkTableBody">
-              <!-- Diisi otomatis oleh JavaScript -->
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div style="margin-top: 14px; padding: 10px 14px; background: var(--bg-card-tint); border-radius: var(--radius-md); font-size: 0.78rem; color: var(--charcoal-muted); line-height: 1.5;">
-        ⚖️ <strong>Hasil Pembuktian:</strong> Sistem baru membaca ke-45 bahan secara verbatim dari kemasan nyata tanpa membatasi pada 25 bahan dan tanpa menyuntikkan bahan fiktif dari arsip lain.
-      </div>
-    </div>
-  </div>
-
-  <!-- ==========================================
-       MODAL 4: SMART CAMERA SCANNER GUIDANCE
-       ========================================== -->
-  <div id="cameraGuidanceModal" class="modal-overlay">
-    <div class="modal-dialog" style="max-width: 580px;">
-      <button id="closeCameraModalBtn" class="modal-close-btn" aria-label="Tutup Modal">&times;</button>
-      
-      <div style="margin-bottom: 16px;">
-        <span class="report-badge-pill">🎯 Smart Camera Assistant</span>
-        <h3 style="font-size: 1.35rem; font-weight: 800; color: #1E2528; margin-top: 4px;">
-          Pemandu Kamera Pemindaian Kemasan
-        </h3>
-        <p style="font-size: 0.84rem; color: #5A6A72;">
-          Optimasi kamera ponsel untuk menangkap komposisi teks kecil dengan tajam dan bebas pantulan.
-        </p>
-      </div>
-
-      <!-- Camera Viewfinder Stage with Live Overlays -->
-      <div class="camera-viewfinder-overlay">
-        <div class="camera-guide-frame">
-          <div class="camera-guidance-pill" id="cameraLivePill">
-            📏 Jarak Optimal: Posisikan Teks Komposisi di Dalam Bingkai
-          </div>
-          <div style="display: flex; justify-content: space-between; font-size: 0.72rem; color: rgba(255,255,255,0.7);">
-            <span>💡 Pencahayaan: Merata</span>
-            <span>🎯 Fokus: Aktif</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Interactive Guidance Instructions -->
-      <div style="margin-top: 16px; display: flex; flex-direction: column; gap: 8px; font-size: 0.82rem; color: var(--charcoal-dark);">
-        <div style="display: flex; items-center: gap: 8px;">
-          <span>✓</span> <strong>Jarak Ideal:</strong> 15–20 cm dari kemasan botol/tube.
-        </div>
-        <div style="display: flex; items-center: gap: 8px;">
-          <span>✓</span> <strong>Hindari Silau:</strong> Jika botol mengilap, miringkan 10° agar pantulan cahaya tidak menutupi tulisan.
-        </div>
-        <div style="display: flex; items-center: gap: 8px;">
-          <span>✓</span> <strong>Botol Melengkung:</strong> Gunakan tombol "Multi-Foto" untuk mengambil sisi kiri dan kanan secara terpisah.
-        </div>
-      </div>
-
-      <!-- Shutter Simulation Button -->
-      <div class="camera-shutter-bar">
-        <button id="btnSimulateCameraShutter" class="btn-camera-capture" title="Ambil Foto Sekarang">
-          📸
-        </button>
-      </div>
-      <div style="text-align: center; margin-top: 8px; font-size: 0.75rem; color: var(--charcoal-muted);">
-        Klik tombol rana untuk mengambil sampel kemasan beresolusi tinggi
-      </div>
-    </div>
-  </div>
-
-  <!-- ==========================================
-       MODAL 5: DATA INTEGRITY & PROVENANCE TRACE (FEATURE 8)
-       ========================================== -->
   <div id="integrityModal" class="modal-overlay">
-    <div class="modal-dialog" style="max-width: 680px; max-height: 88vh; overflow-y: auto;">
-      <button id="closeIntegrityModalBtn" class="modal-close-btn" aria-label="Tutup Modal">&times;</button>
-      
-      <div style="margin-bottom: 16px;">
-        <span class="report-badge-pill" style="background: #EEF2FF; color: #4338CA;">🛡️ Feature 8: Data Integrity & Traceability</span>
-        <h3 style="font-size: 1.35rem; font-weight: 800; color: #1E2528; margin-top: 4px;">
-          Penelusuran Integritas 7 Tahap Pemindaian
-        </h3>
-        <p style="font-size: 0.84rem; color: #5A6A72;">
-          Prinsip Ketat: Teks OCR asli kemasan tidak pernah ditimpa otomatis oleh AI. Anda dapat memverifikasi setiap tahap secara transparan.
-        </p>
-      </div>
-
-      <div id="integrityTraceStagesWrap">
-        <!-- Diisi otomatis oleh JavaScript -->
-      </div>
-
-      <div style="margin-top: 14px; padding: 12px 14px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: var(--radius-md);">
-        <strong style="font-size: 0.78rem; color: #334155;">📜 Log Audit Provenance:</strong>
-        <ul id="integrityLogsList" style="margin-top: 6px; padding-left: 18px; font-size: 0.75rem; color: #64748B; line-height: 1.6;">
-        </ul>
+    <div class="modal-dialog" style="max-width: 660px;">
+      <button type="button" id="closeIntegrityModalBtn" class="modal-close-btn" aria-label="Close Modal">
+        <span data-icon="x" data-size="16"></span>
+      </button>
+      <span class="clinical-tag">Provenance &amp; Audit Trail</span>
+      <h3 style="font-size: 1.2rem; margin: 8px 0;">7-Stage Extraction Integrity Log</h3>
+      <div id="integrityTraceStagesWrap"></div>
+      <div style="margin-top: 12px; background: var(--bg-ivory); border: 1px solid var(--border-card); border-radius: var(--radius-sm); padding: 10px 12px;">
+        <span class="meta-label">Backend Audit Logs</span>
+        <ul id="integrityLogsList" style="padding-left: 18px; font-size: 0.76rem; color: var(--charcoal-muted); line-height: 1.6;"></ul>
       </div>
     </div>
   </div>
 
-  <!-- Site Footer -->
-  <footer class="site-footer">
-    <div class="app-container footer-content">
-      <div class="brand-area">
-        <div class="brand-logo-icon">🌿</div>
-        <div class="brand-title-wrap">
-          <h3 style="font-size: 1.2rem; font-weight: 800; color: #1E2528;">SkinWise AI</h3>
-          <span class="brand-tagline">Understand Your Skincare Before You Apply</span>
-        </div>
-      </div>
-      <div>
-        <p style="font-size: 0.86rem; color: #5A6A72;">
-          Memberdayakan pengguna memahami skincare berbasis bukti ilmiah, data INCI transparan, dan regulasi dermatologi global.
-        </p>
-      </div>
+  <div id="methodologyModal" class="modal-overlay">
+    <div class="modal-dialog" style="max-width: 720px;">
+      <button type="button" id="closeMethodologyModalBtn" class="modal-close-btn" aria-label="Close Modal">
+        <span data-icon="x" data-size="16"></span>
+      </button>
+      <span class="clinical-tag">Transparent Quantitative Modeling</span>
+      <h3 style="font-size: 1.2rem; margin: 8px 0;">Scoring Formulas &amp; Calculation Methodology</h3>
+      <div id="methodologyModalBody"></div>
     </div>
-    <div class="app-container footer-disclaimer">
-      <p>
-        ⚠️ <strong>Disclaimer Klinis:</strong> SkinWise AI adalah platform edukasi dan inteligensi formulasi kosmetik. Analisis yang disajikan tidak menggantikan diagnosis, resep, atau perawatan medis dari dokter spesialis dermatologi. Selalu lakukan patch test sebelum menggunakan produk baru.
-      </p>
-    </div>
-  </footer>
+  </div>
 
-  <!-- App Modular Script -->
-  <script type="module" src="js/app.js"></script>
+  <!-- Main Modular Controller + Automatic file:// & Stale-Module Resilience Fallback -->
+  <script>
+    (function () {
+      var bundleLoaded = false;
+      function loadFallbackBundle() {
+        if (bundleLoaded || window.__SKINWISE_BOOTED__) return;
+        bundleLoaded = true;
+        var b = document.createElement("script");
+        b.src = "js/app.bundle.js?v=20261126a";
+        document.body.appendChild(b);
+      }
+      if (window.location && window.location.protocol === "file:") {
+        loadFallbackBundle();
+        return;
+      }
+      var m = document.createElement("script");
+      m.type = "module";
+      m.id = "skinwiseModuleScript";
+      m.src = "js/app.js?v=20261126a";
+      m.addEventListener("error", loadFallbackBundle);
+      document.body.appendChild(m);
+      window.setTimeout(function () {
+        if (!window.__SKINWISE_BOOTED__) loadFallbackBundle();
+      }, 900);
+    })();
+  </script>
 </body>
 </html>

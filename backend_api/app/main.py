@@ -1,6 +1,10 @@
+import os
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from typing import Optional
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.api.v1.router import api_router
 from app.core.config import get_settings
@@ -30,12 +34,10 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(
     title=settings.APP_NAME,
     version="2.0.0",
-    openapi_url=f"{settings.API_V1_PREFIX}/openapi.json",
-    docs_url=f"{settings.API_V1_PREFIX}/docs",
+    openapi_url=None if settings.is_production else f"{settings.API_V1_PREFIX}/openapi.json",
+    docs_url=None if settings.is_production else f"{settings.API_V1_PREFIX}/docs",
     lifespan=lifespan,
 )
-
-rate_limiter = RateLimiterMiddleware(app)
 
 app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(RequestSizeLimitMiddleware)
@@ -49,3 +51,36 @@ app.add_middleware(
 )
 
 app.include_router(api_router, prefix=settings.API_V1_PREFIX)
+
+
+def _resolve_frontend_dist_dir() -> Optional[str]:
+    candidates = [
+        os.environ.get("FRONTEND_DIST_DIR", "").strip(),
+        "/app/frontend_dist",
+        os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "frontend-web", "dist")),
+    ]
+    for candidate in candidates:
+        if candidate and os.path.isfile(os.path.join(candidate, "index.html")):
+            return os.path.realpath(candidate)
+    return None
+
+
+_FRONTEND_DIST_DIR = _resolve_frontend_dist_dir()
+if _FRONTEND_DIST_DIR:
+    _assets_dir = os.path.join(_FRONTEND_DIST_DIR, "assets")
+    if os.path.isdir(_assets_dir):
+        app.mount("/assets", StaticFiles(directory=_assets_dir), name="frontend-assets")
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    def serve_spa(full_path: str):
+        if full_path == "api" or full_path.startswith("api/"):
+            raise HTTPException(status_code=404, detail="Not found")
+        if full_path:
+            candidate = os.path.realpath(os.path.join(_FRONTEND_DIST_DIR, full_path))
+            try:
+                common = os.path.commonpath([_FRONTEND_DIST_DIR, candidate])
+            except ValueError:
+                common = ""
+            if common == _FRONTEND_DIST_DIR and os.path.isfile(candidate):
+                return FileResponse(candidate)
+        return FileResponse(os.path.join(_FRONTEND_DIST_DIR, "index.html"))

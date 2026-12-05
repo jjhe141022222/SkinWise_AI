@@ -199,7 +199,7 @@ export const SkinAssessmentPage: React.FC = () => {
             <button
               type="button"
               onClick={() => goStep(draft.current_step + 1)}
-              className="rounded-clinical bg-forest px-5 py-2 text-xs font-semibold text-white hover:bg-forest-deep"
+              className="rounded-clinical bg-[#A85F7C] px-5 py-2 text-xs font-semibold text-white hover:bg-[#D58AA6]"
             >
               Simpan &amp; Lanjutkan →
             </button>
@@ -208,7 +208,7 @@ export const SkinAssessmentPage: React.FC = () => {
               type="button"
               disabled={submitting}
               onClick={handleComplete}
-              className="rounded-clinical bg-forest px-5 py-2 text-xs font-semibold text-white hover:bg-forest-deep disabled:opacity-50"
+              className="rounded-clinical bg-[#A85F7C] px-5 py-2 text-xs font-semibold text-white hover:bg-[#D58AA6] disabled:opacity-50"
             >
               {submitting ? 'Memproses Profil...' : 'Selesaikan & Buat Profil Kulit'}
             </button>
@@ -224,7 +224,7 @@ export const SkinAssessmentPage: React.FC = () => {
             <SkinPriorityCard profile={generatedProfile} />
           </div>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => navigate('/scanner')} className="rounded-clinical bg-forest px-4 py-2 text-xs font-semibold text-white">
+            <button type="button" onClick={() => navigate('/scanner')} className="rounded-clinical bg-[#A85F7C] px-4 py-2 text-xs font-semibold text-white">
               Lanjut ke Product Scanner
             </button>
             <button type="button" onClick={() => navigate('/ingredients')} className="rounded-clinical border border-border bg-surface px-4 py-2 text-xs font-semibold text-ink">

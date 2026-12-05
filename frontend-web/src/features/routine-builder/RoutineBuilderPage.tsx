@@ -269,7 +269,7 @@ export const RoutineBuilderPage: React.FC = () => {
             type="button"
             onClick={handleGenerateRoutine}
             disabled={loading}
-            className="inline-flex items-center gap-2 rounded-clinical bg-forest px-4 py-2 text-xs font-semibold text-white hover:bg-forest-deep disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-clinical bg-[#A85F7C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#D58AA6] disabled:opacity-50"
           >
             <Sparkles className="h-4 w-4" />
             <span>{loading ? 'Memproses...' : 'Generate Personalized Routine'}</span>
@@ -278,7 +278,7 @@ export const RoutineBuilderPage: React.FC = () => {
       />
 
       {errorMsg && (
-        <div className="rounded-clinical border border-amber-200 bg-amber-50/70 p-4 text-xs text-amber-900">
+        <div className="rounded-clinical border border-[var(--sw-border)] bg-[var(--sw-surface-elevated)] p-4 text-xs text-[var(--sw-text-primary)]">
           <strong>Backend Notice:</strong> {errorMsg}
         </div>
       )}
@@ -360,7 +360,7 @@ export const RoutineBuilderPage: React.FC = () => {
               <button
                 type="submit"
                 disabled={!newRoutineName.trim()}
-                className="inline-flex items-center justify-center gap-1.5 rounded-clinical bg-forest px-4 py-2 text-xs font-semibold text-white hover:bg-forest-deep disabled:opacity-50"
+                className="inline-flex items-center justify-center gap-1.5 rounded-clinical bg-[#A85F7C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#D58AA6] disabled:opacity-50"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Buat Manual</span>
@@ -426,7 +426,7 @@ export const RoutineBuilderPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleSaveSteps}
-                    className="inline-flex items-center gap-1.5 rounded-clinical bg-forest px-4 py-2 text-xs font-semibold text-white hover:bg-forest-deep"
+                    className="inline-flex items-center gap-1.5 rounded-clinical bg-[#A85F7C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#D58AA6]"
                   >
                     <Save className="h-3.5 w-3.5" />
                     <span>Simpan &amp; Validasi Keamanan</span>
@@ -518,7 +518,7 @@ export const RoutineBuilderPage: React.FC = () => {
                               type="button"
                               onClick={() => handleRemoveStep(idx)}
                               aria-label="Remove step"
-                              className="rounded border border-border bg-surface p-1 text-ink-muted hover:text-rose-700"
+                              className="rounded border border-border bg-surface p-1 text-ink-muted hover:text-[var(--sw-text-accent)]"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>

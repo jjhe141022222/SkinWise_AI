@@ -15,42 +15,42 @@ const BADGE_META: Record<
 > = {
   VERIFIED: {
     label: 'Terverifikasi',
-    classes: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+    classes: 'bg-[var(--sw-surface-active)] text-[var(--sw-text-accent)] border-[var(--sw-border-accent)]',
     Icon: CheckCircle2,
   },
   VERIFIED_BUT_EXPIRED: {
     label: 'Terdaftar tetapi kedaluwarsa',
-    classes: 'bg-amber-50 text-amber-800 border-amber-200',
+    classes: 'bg-[var(--sw-surface-elevated)] text-[var(--sw-text-primary)] border-[#A85F7C]',
     Icon: Clock,
   },
   NOT_FOUND: {
     label: 'Tidak ditemukan pada sumber yang diperiksa',
-    classes: 'bg-stone-100 text-stone-700 border-stone-200',
+    classes: 'bg-[var(--sw-surface)] text-[var(--sw-text-muted)] border-[var(--sw-border)]',
     Icon: HelpCircle,
   },
   POSSIBLE_MATCH: {
     label: 'Kemungkinan cocok — perlu konfirmasi',
-    classes: 'bg-sky-50 text-sky-800 border-sky-200',
+    classes: 'bg-[var(--sw-surface-elevated)] text-[var(--sw-text-lavender)] border-[var(--sw-border-accent)]',
     Icon: Search,
   },
   UNVERIFIED: {
     label: 'Belum terverifikasi',
-    classes: 'bg-beige text-ink border-border',
+    classes: 'bg-[var(--sw-surface-elevated)] text-[var(--sw-text-secondary)] border-[var(--sw-border)]',
     Icon: ShieldAlert,
   },
   SOURCE_UNAVAILABLE: {
     label: 'Sumber BPOM tidak tersedia',
-    classes: 'bg-amber-50 text-amber-900 border-amber-200',
+    classes: 'bg-[var(--sw-surface-elevated)] text-[var(--sw-text-accent)] border-[var(--sw-border-accent)]',
     Icon: AlertTriangle,
   },
   SOURCE_DATA_STALE: {
     label: 'Data sumber sudah lama',
-    classes: 'bg-amber-50 text-amber-900 border-amber-200',
+    classes: 'bg-[var(--sw-surface-elevated)] text-[var(--sw-text-accent)] border-[var(--sw-border-accent)]',
     Icon: Clock,
   },
   MANUAL_REVIEW_REQUIRED: {
     label: 'Perlu pemeriksaan manual',
-    classes: 'bg-rose-50 text-rose-800 border-rose-200',
+    classes: 'bg-[var(--sw-surface-active)] text-[var(--sw-text-primary)] border-[#A85F7C]',
     Icon: ShieldAlert,
   },
 };

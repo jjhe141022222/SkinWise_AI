@@ -1,7 +1,13 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Bot, Send } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
-import { assistantService, type AssistantChatResponseDto } from '@/services/assistant-service';
+import { LumiMascot } from '@/components/brand/LumiMascot';
+import { hasInMemoryAccessToken } from '@/services/api-client';
+import {
+  assistantService,
+  type AIStatusDto,
+  type AssistantChatResponseDto,
+} from '@/services/assistant-service';
 
 interface ChatMessage {
   id: string;
@@ -22,6 +28,20 @@ export const AssistantPage: React.FC = () => {
   const [lastContext, setLastContext] = useState<AssistantChatResponseDto['context_attached'] | null>(
     null
   );
+  const [aiStatus, setAiStatus] = useState<AIStatusDto | null>(null);
+  const isAuthenticated = hasInMemoryAccessToken();
+
+  useEffect(() => {
+    if (!hasInMemoryAccessToken()) {
+      setAiStatus(null);
+      return;
+    }
+    assistantService
+      .getStatus()
+      .then(setAiStatus)
+      .catch(() => {});
+  }, [isAuthenticated]);
+
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: 'welcome',
@@ -81,10 +101,29 @@ export const AssistantPage: React.FC = () => {
       />
 
       <div className="clinical-card p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-clinical border border-[var(--sw-border)] bg-[var(--sw-surface-elevated)] p-3">
+          <div className="flex items-center gap-3">
+            <LumiMascot size="inline" mood="happy" className="shrink-0" />
+            <div>
+              <div className="text-xs font-bold text-[var(--sw-text-primary)]">Lumi · Personal Skincare Companion</div>
+              <p className="text-[11px] text-[var(--sw-text-secondary)]">
+                Ask about ingredients, routine layering, or your latest skin assessment.
+              </p>
+            </div>
+          </div>
+          <span className="rounded-full border border-[var(--sw-border-accent)] bg-[var(--sw-surface)] px-3 py-1 text-[11px] font-semibold text-[var(--sw-text-accent)]">
+            {!isAuthenticated
+              ? 'Sign in for personalized context'
+              : aiStatus?.overall_status === 'ready'
+              ? 'LLM Provider Ready'
+              : 'Fallback Mode (External LLM Unconfigured)'}
+          </span>
+        </div>
+
         {lastContext && (
           <div className="flex flex-wrap items-center gap-2 border-b border-border pb-3 text-xs">
             <span className="font-semibold text-ink">Live Connected Context:</span>
-            <span className="rounded bg-mint-subtle px-2 py-0.5 font-medium text-forest">
+            <span className="rounded bg-[var(--sw-surface-elevated)] px-2 py-0.5 font-medium text-[var(--sw-text-accent)]">
               Profile: {lastContext.skin_profile || 'Not completed'}
             </span>
             <span className="rounded bg-beige px-2 py-0.5 font-medium text-ink">
@@ -102,7 +141,7 @@ export const AssistantPage: React.FC = () => {
               key={m.id}
               className={`rounded-clinical border p-3.5 text-xs ${
                 m.role === 'user'
-                  ? 'ml-auto max-w-xl border-forest bg-forest text-white'
+                  ? 'ml-auto max-w-xl border-[#A85F7C] bg-[#A85F7C] text-white'
                   : 'max-w-2xl border-border bg-beige/40 text-ink'
               }`}
             >
@@ -147,7 +186,7 @@ export const AssistantPage: React.FC = () => {
           <button
             type="submit"
             disabled={sending || !input.trim()}
-            className="inline-flex items-center gap-1.5 rounded-clinical bg-forest px-4 py-2 text-xs font-semibold text-white hover:bg-forest-deep disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-clinical bg-[#A85F7C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#D58AA6] disabled:opacity-50"
           >
             <Send className="h-3.5 w-3.5" />
             <span>{sending ? 'Sending...' : 'Send'}</span>

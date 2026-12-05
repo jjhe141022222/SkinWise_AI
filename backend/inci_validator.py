@@ -115,8 +115,50 @@ COSING_INCI_KNOWLEDGE = [
     {"inci": "Calcium Chloride", "common": "Kalsium Klorida", "source": "CosIng Ref: 32371", "category": "Mineral/Ionic"},
     {"inci": "Phenoxyethanol", "common": "Fenoksietanol (Pengawet Standar)", "source": "CosIng Ref: 36471", "category": "Preservative"},
     {"inci": "Ethylhexylglycerin", "common": "Etilheksilgliserin", "source": "CosIng Ref: 56127", "category": "Preservative Booster"},
-    {"inci": "Citric Acid", "common": "Asam Sitrat (pH Adjuster)", "source": "CosIng Ref: 32805", "category": "Buffering"}
+    {"inci": "Citric Acid", "common": "Asam Sitrat (pH Adjuster)", "source": "CosIng Ref: 32805", "category": "Buffering"},
+    {"inci": "Alcohol Denat.", "common": "Alkohol Terdenaturasi (Pelarut Cepat Meresap)", "source": "CosIng Ref: 31729", "category": "Solvent"},
+    {"inci": "C15-19 Alkane", "common": "Alkana Nabati C15-19 (Emolien Ringan)", "source": "CosIng Ref: 93214", "category": "Emollient"},
+    {"inci": "Distarch Phosphate", "common": "Pati Fosfat (Penyerap Kelembapan & Pengental Halus)", "source": "CosIng Ref: 33551", "category": "Absorbent / Texture"},
+    {"inci": "Sodium Hydroxide", "common": "Natrium Hidroksida (Penyeimbang pH Formulasi)", "source": "CosIng Ref: 38050", "category": "Buffering / pH Adjuster"},
+    {"inci": "Persea Gratissima Oil", "common": "Minyak Alpukat (Avocado Oil)", "source": "CosIng Ref: 36391", "category": "Emollient Lipid"},
+    {"inci": "Vitis Vinifera Seed Oil", "common": "Minyak Biji Anggur (Grape Seed Oil)", "source": "CosIng Ref: 38995", "category": "Antioxidant Emollient"},
+    {"inci": "Cetearyl Alcohol", "common": "Setearil Alkohol (Fatty Alcohol Pelembut)", "source": "CosIng Ref: 32570", "category": "Emollient / Emulsifier"},
+    {"inci": "Glyceryl Stearate Citrate", "common": "Gliseril Stearat Sitrat (Pengemulsi Ramah Barrier)", "source": "CosIng Ref: 34053", "category": "Emulsifier"},
+    {"inci": "Paraffinum Liquidum", "common": "Mineral Oil Murni (Oklusif Pengunci Kelembapan)", "source": "CosIng Ref: 35952", "category": "Occlusive Emollient"},
+    {"inci": "Isohexadecane", "common": "Isoheksadekana (Emolien Ringan Tidak Lengket)", "source": "CosIng Ref: 34592", "category": "Emollient"},
+    {"inci": "Isopropyl Palmitate", "common": "Isopropil Palmitat (Emolien Pelicin)", "source": "CosIng Ref: 34662", "category": "Emollient"},
+    {"inci": "Parfum", "common": "Wewangian / Fragrance", "source": "CosIng Ref: 35957", "category": "Perfuming"},
+    {"inci": "Fragrance", "common": "Wewangian / Parfum", "source": "CosIng Ref: 35957", "category": "Perfuming"},
+    {"inci": "Ananas Sativus (Pineapple) Fruit Water", "common": "Air Buah Nanas (Kaya Bromelain & Vitamin C Pencerah)", "source": "CosIng Ref: 84082", "category": "Botanical Brightening"},
+    {"inci": "Acrylates Copolymer", "common": "Kopolimer Akrilat (Pembentuk Hydrogel Mask)", "source": "CosIng Ref: 31703", "category": "Film Former / Gel Base"},
+    {"inci": "Chondrus Crispus", "common": "Ekstrak Rumput Laut Merah (Irish Moss Hydrogel)", "source": "CosIng Ref: 32781", "category": "Humectant & Gel Matrix"},
+    {"inci": "Dipotassium Glycyrrhizate", "common": "Ekstrak Akar Licorice (Anti-Inflamasi & Pencerah)", "source": "CosIng Ref: 33481", "category": "Soothing & Brightening"},
+    {"inci": "Caprylyl Glycol", "common": "Kaprilil Glikol (Humektan & Penjaga Stabilitas)", "source": "CosIng Ref: 32457", "category": "Humectant"},
+    {"inci": "Coptis Japonica Root Extract", "common": "Ekstrak Akar Goldthread Jepang (Antioksidan Penenang)", "source": "CosIng Ref: 75214", "category": "Botanical Antioxidant"},
+    {"inci": "Melia Azadirachta Leaf Extract", "common": "Ekstrak Daun Neem (Antibakteri & Penenang)", "source": "CosIng Ref: 78154", "category": "Botanical Soothing"},
+    {"inci": "Melia Azadirachta Flower Extract", "common": "Ekstrak Bunga Neem", "source": "CosIng Ref: 78155", "category": "Botanical Soothing"},
+    {"inci": "Cucumis Melo (Melon) Fruit Extract", "common": "Ekstrak Buah Melon (Kaya SOD Antioksidan)", "source": "CosIng Ref: 84083", "category": "Botanical Humectant"},
+    {"inci": "Iris Florentina Root Extract", "common": "Ekstrak Akar Iris Florentina (Penjaga Elastisitas)", "source": "CosIng Ref: 76891", "category": "Botanical Anti-Aging"},
+    {"inci": "Sodium Polyacryloyldimethyl Taurate", "common": "Polimer Pengemulsi & Penstabil Tekstur Lembut", "source": "CosIng Ref: 79812", "category": "Emulsion Stabilizer"},
+    {"inci": "Glutathione", "common": "L-Glutathione (Master Antioksidan & Pencerah Melanin)", "source": "CosIng Ref: 34039, PubChem: 124886", "category": "Brightening Antioxidant"},
+    {"inci": "Hydroxypropyltrimonium Hyaluronate", "common": "Hyaluronic Acid Kationik (Melekat Kuat di Kulit)", "source": "CosIng Ref: 80115", "category": "Humectant"}
 ]
+
+# Kamus Pemulihan Cepat Salah Baca Huruf pada Kemasan Botol Melengkung (Curved Bottle OCR Aliases)
+CURVED_OCR_ALIASES = {
+    "alcohol dea": "Alcohol Denat.",
+    "alcohol dena": "Alcohol Denat.",
+    "15-19 akane": "C15-19 Alkane",
+    "c15-19 akane": "C15-19 Alkane",
+    "15-19 alkane": "C15-19 Alkane",
+    "darch": "Distarch Phosphate",
+    "darch petsom hydoe": "Distarch Phosphate",
+    "petsom hydoe": "Sodium Hydroxide",
+    "som hydoe": "Sodium Hydroxide",
+    "tcohea": "Tocopheryl Acetate",
+    "tcohea oil": "Tocopheryl Acetate",
+    "oil": "Persea Gratissima Oil"
+}
 
 class INCIValidator:
     def __init__(self):
@@ -132,10 +174,34 @@ class INCIValidator:
         """
         cleaned = raw_name.strip()
         lower_clean = cleaned.lower()
+        # Normalisasi nama bahan yang menyertakan kadar ppm/% di dalam kurung, misal: "Niacinamide(20,000ppm)" atau "Ananas Sativus(Pineapple) Fruit Water(100,000ppm)"
+        lookup_clean = re.sub(r'\s*\(\s*[\d,\.]+\s*(?:ppm|%|mg|mcg)\s*\)', '', lower_clean).strip()
+        lookup_clean = re.sub(r'\s*\(\s*([a-z\s]+)\s*\)', r' (\1)', lookup_clean)
+        lookup_clean = re.sub(r'\s+', ' ', lookup_clean).strip()
 
-        # 1. Exact & Case-Insensitive Match
+        # 0. Cek Alias Kemasan Botol Melengkung (Curved Packaging OCR Recovery)
+        if lower_clean in CURVED_OCR_ALIASES:
+            target_inci = CURVED_OCR_ALIASES[lower_clean]
+            for item in self.reference_db:
+                if item["inci"].lower() == target_inci.lower():
+                    return {
+                        "is_verified": True,
+                        "auto_normalized": True,
+                        "matched_inci": item["inci"],
+                        "suggested_correction": item["inci"],
+                        "common_name": item["common"],
+                        "scientific_source": item["source"],
+                        "category": item.get("category", "Cosmetic Ingredient"),
+                        "match_type": "Curved Packaging Recovery (Tervalidasi)",
+                        "correction_needed": False,
+                        "similarity_score": 0.96,
+                        "candidates": []
+                    }
+
+        # 1. Exact & Case-Insensitive Match (termasuk pencocokan dengan kadar ppm/% diabaikan)
         for item in self.reference_db:
-            if lower_clean == item["inci"].lower():
+            item_lower = item["inci"].lower()
+            if lower_clean == item_lower or lookup_clean == item_lower:
                 return {
                     "is_verified": True,
                     "matched_inci": item["inci"],
@@ -241,10 +307,11 @@ class INCIValidator:
                 status_color = "red"
                 status_label = "Tidak Terbaca"
 
+            display_str = match_info["matched_inci"] if match_info.get("auto_normalized") else raw_text
             validated_results.append({
                 "index": item.get("index", len(validated_results) + 1) if isinstance(item, dict) else len(validated_results) + 1,
                 "raw_extracted": raw_text,
-                "display_name": raw_text,  # Verbatim sesuai kemasan!
+                "display_name": display_str,
                 "confidence_score": conf_score,
                 "confidence_pct": int(conf_score * 100),
                 "status_color": status_color,

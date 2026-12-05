@@ -14,7 +14,7 @@ from app.core.dependencies import get_current_user
 from app.core.exceptions import AppException, forbidden_error, not_found_error
 from app.db.session import get_db
 from app.models.tables import SkinAnalysis, SkinAnalysisFinding, SkinProfile, User
-from app.services.ocr.preprocessing import sanitize_filename
+from app.services.ocr.preprocessing import resolve_private_storage_path, sanitize_filename
 from app.services.recommendations.recommendation_service import RecommendationService
 from app.services.skin_analysis import (
     assess_facial_image,
@@ -196,9 +196,10 @@ async def upload_skin_analysis_image(
         f.write(raw_bytes)
 
     # Remove previous image file if replaced
-    if rec.private_storage_key and os.path.exists(rec.private_storage_key):
+    old_path = resolve_private_storage_path(rec.private_storage_key)
+    if old_path and os.path.exists(old_path):
         try:
-            os.remove(rec.private_storage_key)
+            os.remove(old_path)
         except OSError:
             pass
 
@@ -220,12 +221,13 @@ def run_skin_analysis(
     db: Session = Depends(get_db),
 ):
     rec = _get_owned_analysis(analysis_id, current_user, db)
-    if not rec.private_storage_key or not os.path.exists(rec.private_storage_key):
+    safe_path = resolve_private_storage_path(rec.private_storage_key)
+    if not safe_path or not os.path.exists(safe_path):
         raise AppException(400, "IMAGE_REQUIRED", "Upload a validated facial image before running analysis.")
     if rec.status == "rejected_quality":
         raise AppException(422, "UNSUITABLE_IMAGE", "Cannot analyze an image that failed quality/face checks.")
 
-    img_bgr = cv2.imread(rec.private_storage_key, cv2.IMREAD_COLOR)
+    img_bgr = cv2.imread(safe_path, cv2.IMREAD_COLOR)
     if img_bgr is None:
         raise AppException(400, "INVALID_IMAGE", "Stored image could not be decoded.")
 
@@ -285,9 +287,10 @@ def get_skin_analysis_image(
     db: Session = Depends(get_db),
 ):
     rec = _get_owned_analysis(analysis_id, current_user, db)
-    if not rec.private_storage_key or not os.path.exists(rec.private_storage_key):
+    safe_path = resolve_private_storage_path(rec.private_storage_key)
+    if not safe_path or not os.path.exists(safe_path):
         raise not_found_error("Facial image")
-    with open(rec.private_storage_key, "rb") as f:
+    with open(safe_path, "rb") as f:
         return Response(content=f.read(), media_type=rec.mime_type or "image/jpeg")
 
 
@@ -332,9 +335,10 @@ def delete_skin_analysis(
     db: Session = Depends(get_db),
 ):
     rec = _get_owned_analysis(analysis_id, current_user, db)
-    if rec.private_storage_key and os.path.exists(rec.private_storage_key):
+    safe_path = resolve_private_storage_path(rec.private_storage_key)
+    if safe_path and os.path.exists(safe_path):
         try:
-            os.remove(rec.private_storage_key)
+            os.remove(safe_path)
         except OSError:
             pass
     rec.private_storage_key = None

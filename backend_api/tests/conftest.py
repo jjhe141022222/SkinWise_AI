@@ -7,6 +7,7 @@ from sqlalchemy.orm import sessionmaker
 os.environ["DATABASE_URL"] = "sqlite:///./test_suite.db"
 os.environ["APP_ENV"] = "development"
 os.environ["RATE_LIMIT_PER_MINUTE"] = "500"
+os.environ.setdefault("AUTH_RATE_LIMIT_PER_MINUTE", "500")
 os.environ.setdefault("PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK", "True")
 
 from app.core.config import get_settings  # noqa: E402

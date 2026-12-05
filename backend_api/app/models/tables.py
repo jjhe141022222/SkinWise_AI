@@ -843,3 +843,90 @@ class SkinAnalysisFinding(TimestampMixin, Base):
     limitations: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     analysis: Mapped["SkinAnalysis"] = relationship(back_populates="findings")
+
+
+# 34-39. My Beauty World (Stage 1): Avatar, Beauty Room, XP/Rewards, Achievements & Collection
+class UserAvatar(TimestampMixin, Base):
+    __tablename__ = "user_avatars"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), unique=True, index=True, nullable=False
+    )
+    appearance_json: Mapped[Dict[str, Any]] = mapped_column(JSONType, default=dict, nullable=False)
+    fashion_json: Mapped[Dict[str, Any]] = mapped_column(JSONType, default=dict, nullable=False)
+    expression: Mapped[str] = mapped_column(String(40), default="happy", nullable=False)
+    pose: Mapped[str] = mapped_column(String(40), default="standing", nullable=False)
+
+
+class BeautyRoom(TimestampMixin, Base):
+    __tablename__ = "beauty_rooms"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), unique=True, index=True, nullable=False
+    )
+    theme_id: Mapped[str] = mapped_column(String(60), default="dark_cherry_boudoir", nullable=False)
+    color_variant: Mapped[str] = mapped_column(String(40), default="rose_velvet", nullable=False)
+    layout_json: Mapped[Dict[str, Any]] = mapped_column(JSONType, default=dict, nullable=False)
+
+
+class UserExperience(TimestampMixin, Base):
+    __tablename__ = "user_experiences"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), unique=True, index=True, nullable=False
+    )
+    total_xp: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    level: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    title: Mapped[str] = mapped_column(String(80), default="Beauty Beginner", nullable=False)
+
+
+class RewardTransaction(Base):
+    __tablename__ = "reward_transactions"
+    __table_args__ = (
+        UniqueConstraint("user_id", "idempotency_key", name="uq_reward_tx_user_idempotency"),
+        Index("ix_reward_tx_user_action_created", "user_id", "action_type", "created_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    action_type: Mapped[str] = mapped_column(String(60), index=True, nullable=False)
+    idempotency_key: Mapped[str] = mapped_column(String(128), nullable=False)
+    xp_awarded: Mapped[int] = mapped_column(Integer, nullable=False)
+    metadata_json: Mapped[Dict[str, Any]] = mapped_column(JSONType, default=dict, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class UserAchievement(Base):
+    __tablename__ = "user_achievements"
+    __table_args__ = (
+        UniqueConstraint("user_id", "achievement_key", name="uq_user_achievement_key"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    achievement_key: Mapped[str] = mapped_column(String(80), nullable=False)
+    unlocked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class UserCollectionItem(Base):
+    __tablename__ = "user_collection_items"
+    __table_args__ = (
+        UniqueConstraint("user_id", "item_key", name="uq_user_collection_item_key"),
+        Index("ix_user_collection_user_cat", "user_id", "category"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    item_key: Mapped[str] = mapped_column(String(80), nullable=False)
+    category: Mapped[str] = mapped_column(String(40), nullable=False)
+    equipped: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    unlocked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)

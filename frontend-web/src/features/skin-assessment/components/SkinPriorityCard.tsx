@@ -21,8 +21,8 @@ export const SkinPriorityCard: React.FC<{ profile: GeneratedSkinProfileDto }> = 
       </ul>
     </div>
     {profile.ingredient_cautions.length > 0 && (
-      <div className="rounded-clinical border border-amber-200 bg-amber-50/40 p-3">
-        <div className="font-semibold text-amber-900">Peringatan Sensitivitas Bahan:</div>
+      <div className="rounded-clinical border border-[var(--sw-border)] bg-[var(--sw-surface-elevated)] p-3">
+        <div className="font-semibold text-[var(--sw-text-primary)]">Peringatan Sensitivitas Bahan:</div>
         <ul className="mt-1 space-y-1 text-ink-muted">
           {profile.ingredient_cautions.map((c) => (
             <li key={c}>• {c}</li>

@@ -1,4 +1,5 @@
 import React from 'react';
+import { Check } from 'lucide-react';
 import { cn } from '@/lib/cn';
 
 export interface FilterOption {
@@ -19,15 +20,15 @@ export const FilterBar: React.FC<{
         <button
           key={opt.value}
           type="button"
+          aria-pressed={active}
           onClick={() => onSelect(opt.value)}
           className={cn(
-            'rounded-md border px-3 py-1.5 text-xs font-medium transition-colors',
-            active
-              ? 'border-forest bg-forest text-white'
-              : 'border-border bg-surface text-ink-muted hover:border-sage/50 hover:text-ink'
+            'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium',
+            active ? 'sw-option-pill-active' : 'sw-option-pill'
           )}
         >
-          {opt.label}
+          {active && <Check className="h-3 w-3 text-[var(--sw-text-accent)]" aria-hidden="true" />}
+          <span>{opt.label}</span>
         </button>
       );
     })}

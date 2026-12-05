@@ -381,7 +381,7 @@ export const UniversalScannerPage: React.FC = () => {
                         cameraRef.current.stop(videoRef.current);
                         setCameraActive(false);
                       }}
-                      className="rounded-clinical border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-700"
+                      className="rounded-clinical border border-[var(--sw-border)] px-3 py-2 text-xs font-semibold text-[var(--sw-text-accent)]"
                     >
                       Stop
                     </button>
@@ -423,7 +423,7 @@ export const UniversalScannerPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleBarcodeLookup()}
-                  className="rounded-clinical bg-forest px-4 py-2 text-xs font-semibold text-white"
+                  className="rounded-clinical bg-[#A85F7C] px-4 py-2 text-xs font-semibold text-white"
                 >
                   Lookup Barcode
                 </button>
@@ -447,7 +447,7 @@ export const UniversalScannerPage: React.FC = () => {
               <button
                 type="button"
                 onClick={handleParseManualInci}
-                className="rounded-clinical bg-forest px-4 py-2 text-xs font-semibold text-white"
+                className="rounded-clinical bg-[#A85F7C] px-4 py-2 text-xs font-semibold text-white"
               >
                 Parse Manual INCI List
               </button>
@@ -502,7 +502,7 @@ export const UniversalScannerPage: React.FC = () => {
                   <div
                     key={img.id}
                     className={`flex items-center gap-1.5 rounded border px-2 py-1 text-[11px] ${
-                      i === activeImageIdx ? 'border-forest bg-mint-subtle font-semibold' : 'border-border'
+                      i === activeImageIdx ? 'border-[#E9B7C7] bg-[#79445F] text-white font-semibold' : 'border-[var(--sw-border)] bg-[var(--sw-surface)] text-[var(--sw-text-secondary)] hover:border-[#A85F7C] hover:text-white'
                     }`}
                   >
                     <button type="button" onClick={() => setActiveImageIdx(i)}>
@@ -514,7 +514,7 @@ export const UniversalScannerPage: React.FC = () => {
                         setQueuedImages((prev) => prev.filter((q) => q.id !== img.id))
                       }
                       aria-label="Remove queued image"
-                      className="text-rose-700"
+                      className="text-[var(--sw-text-accent)]"
                     >
                       <Trash2 className="h-3 w-3" />
                     </button>
@@ -525,7 +525,7 @@ export const UniversalScannerPage: React.FC = () => {
               <button
                 type="button"
                 onClick={handleRunBackendOcr}
-                className="w-full rounded-clinical bg-forest px-4 py-2.5 text-xs font-semibold text-white hover:bg-forest-deep"
+                className="w-full rounded-clinical bg-[#A85F7C] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#D58AA6]"
               >
                 Submit {queuedImages.length} Image(s) for PaddleOCR Extraction
               </button>
@@ -614,7 +614,7 @@ export const UniversalScannerPage: React.FC = () => {
                             )
                           }
                           aria-label="Delete token"
-                          className="text-rose-700"
+                          className="text-[var(--sw-text-accent)]"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -705,7 +705,7 @@ export const UniversalScannerPage: React.FC = () => {
               <button
                 type="button"
                 onClick={handleConfirmAll}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-clinical bg-forest px-4 py-2.5 text-xs font-semibold text-white hover:bg-forest-deep"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-clinical bg-[#A85F7C] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#D58AA6]"
               >
                 <Check className="h-4 w-4" />
                 <span>Confirm Ingredient List &amp; Analyze Formula</span>

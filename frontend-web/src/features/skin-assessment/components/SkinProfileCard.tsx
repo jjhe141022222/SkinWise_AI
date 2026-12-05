@@ -19,7 +19,7 @@ export const SkinProfileCard: React.FC<{ profile: GeneratedSkinProfileDto }> = (
     {profile.secondary_characteristics.length > 0 && (
       <div className="flex flex-wrap gap-1.5">
         {profile.secondary_characteristics.map((c) => (
-          <span key={c} className="rounded bg-mint-subtle px-2.5 py-1 text-xs font-medium text-forest">
+          <span key={c} className="rounded bg-[var(--sw-surface-elevated)] px-2.5 py-1 text-xs font-medium text-[var(--sw-text-accent)]">
             {c}
           </span>
         ))}
@@ -37,7 +37,7 @@ export const SkinProfileCard: React.FC<{ profile: GeneratedSkinProfileDto }> = (
       ))}
     </div>
 
-    <div className="rounded-clinical border border-amber-200 bg-amber-50/60 p-3 text-xs text-amber-900">
+    <div className="rounded-clinical border border-[var(--sw-border)] bg-[var(--sw-surface-elevated)] p-3 text-xs text-[var(--sw-text-primary)]">
       <div className="flex items-center gap-1.5 font-semibold">
         <ShieldAlert className="h-4 w-4 shrink-0" />
         <span>Disclaimer Non-Diagnostik</span>

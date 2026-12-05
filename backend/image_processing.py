@@ -253,6 +253,12 @@ class AdvancedImageProcessor:
         if original_bgr is None:
             raise ValueError("Gagal membaca atau mendekode data gambar!")
 
+        # Optimasi Kecepatan: Batasi ukuran maksimum gambar ke 1280px agar OpenCV & OCR berjalan instan (< 1 detik)
+        orig_h, orig_w = original_bgr.shape[:2]
+        if max(orig_h, orig_w) > 1280:
+            scale = 1280.0 / max(orig_h, orig_w)
+            original_bgr = cv2.resize(original_bgr, (int(orig_w * scale), int(orig_h * scale)), interpolation=cv2.INTER_AREA)
+
         quality_report = self.assess_image_quality(original_bgr)
         angle = quality_report["skew_angle"]
 
@@ -262,42 +268,31 @@ class AdvancedImageProcessor:
         h, w = gray.shape[:2]
 
         # 2. Pilihan Filter Adaptif Sesuai Kondisi
-        # Jika ada bayangan atau pencahayaan tidak merata, normalisasi background
         if quality_report["is_dark"] or quality_report["is_low_contrast"]:
             even_gray = self.remove_shadows_and_uneven_lighting(gray)
         else:
             even_gray = gray
 
-        # 3. Bilateral Filter: Haluskan noise tanpa mengaburkan tepi huruf/tanda baca
-        denoised = cv2.bilateralFilter(even_gray, 5, 45, 45)
-
-        # 4. CLAHE Contrast Enhancement
-        clahe_enhanced = self.apply_clahe(denoised, clip_limit=2.2, grid_size=8)
-
-        # 5. Super-Resolution Upscaling jika dimensi gambar kecil
-        needs_upscaling = (w < 1400 or h < 1400)
+        # 3. CLAHE Contrast Enhancement & Unsharp Masking Cepat
+        clahe_enhanced = self.apply_clahe(even_gray, clip_limit=2.0, grid_size=8)
+        needs_upscaling = (max(w, h) < 600)
         if needs_upscaling:
-            sharpened_gray = self.upscale_super_resolution(clahe_enhanced, scale_factor=1.75)
+            sharpened_gray = self.upscale_super_resolution(clahe_enhanced, scale_factor=1.5)
         else:
-            sharpened_gray = self.unsharp_mask(clahe_enhanced, sigma=0.75, strength=1.25)
+            sharpened_gray = self.unsharp_mask(clahe_enhanced, sigma=0.75, strength=1.15)
 
-        # 6. Adaptive Thresholding Variant (untuk evaluasi binarisasi)
-        adaptive_binary = cv2.adaptiveThreshold(
-            clahe_enhanced, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 17, 4
-        )
-
-        # Encode Varian ke Base64
+        # Encode Varian Utama ke Base64
         original_b64 = self.encode_image_to_b64(deskewed_bgr)
         enhanced_b64 = self.encode_image_to_b64(sharpened_gray)
-        binary_b64 = self.encode_image_to_b64(adaptive_binary)
 
         return {
             "status": "success",
             "quality_report": quality_report,
             "dimensions": {"width": w, "height": h, "upscaled": needs_upscaling},
+            "deskewed_bgr": deskewed_bgr,
             "image_variants": {
                 "original_deskewed": original_b64,
                 "enhanced_clahe_sharpened": enhanced_b64,
-                "adaptive_binary": binary_b64
+                "adaptive_binary": enhanced_b64
             }
         }

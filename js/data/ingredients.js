@@ -1059,6 +1059,210 @@ export const INGREDIENT_DATABASE = [
     fungalAcneSafe: true,
     pregnancySafe: true,
     description: "Pengawet standar kosmetik global yang esensial untuk mencegah perkembangbiakan kuman di botol."
+  },
+
+  // ---------------------------------------------------------------------------
+  // 31. AZELAIC ACID
+  // ---------------------------------------------------------------------------
+  {
+    ingredient_id: "azelaic_acid",
+    inci_name: "AZELAIC ACID",
+    common_name: "Azelaic Acid (Nonanedioic Acid)",
+    ingredient_category: "Anti-Inflammatory & Brightening Dicarboxylic Acid",
+    categoryKey: "acne",
+    cosmetic_function: "Antimicrobial, Keratinization regulator, Skin conditioning",
+    benefits: "Menurunkan hiperaktivitas tirosinase selektif, meredakan kemerahan rosacea/eritema, dan menormalkan keratinisasi folikel komedo.",
+    mechanism_of_action: "Menghambat enzim oksidoreduktase mitokondria melanosit abnormal, menurunkan katelisidin LL-37 pro-inflamasi, serta menghambat sintesis protein Cutibacterium acnes.",
+    potential_concerns: "Sensasi kesemutan ringan saat aplikasi awal pada konsentrasi tinggi (10–20%); umumnya dapat ditoleransi lebih baik dibandingkan AHA dosis tinggi dan aman selama kehamilan.",
+    evidence_level: "Level 1: Sangat Kuat (Klinis Terkontrol & Meta-Analisis)",
+    references: [
+      { title: "European Commission CosIng", ref: "CosIng Ref 31995 (Buffering / Fragrance / Skin conditioning)" },
+      { title: "PubChem Compound", ref: "CID 2266 (C9H16O4, MW 188.22 g/mol)" },
+      { title: "PubMed Clinical Review", ref: "Thiboutot D. Versatility of azelaic acid 15% gel in inflammatory papulopustular rosacea and PIH." }
+    ],
+    id: "azelaic_acid",
+    name: "Azelaic Acid",
+    category: "Anti-Inflammatory & Brightening Dicarboxylic Acid",
+    inciAliases: ["azelaic acid", "nonanedioic acid", "potassium azeloyl diglycinate"],
+    ewgScore: 1,
+    comedogenic: 0,
+    irritation: 1,
+    optimalPercentage: "5% - 15%",
+    suitableFor: ["acne", "sensitive", "rosacea_prone", "pigmentation"],
+    cautionFor: [],
+    fungalAcneSafe: true,
+    pregnancySafe: true,
+    description: "Asam dikarboksilat multifungsi untuk jerawat inflamasi, kemerahan (erythema), dan hiperpigmentasi pasca-inflamasi."
+  },
+
+  // ---------------------------------------------------------------------------
+  // 32. ECTOIN
+  // ---------------------------------------------------------------------------
+  {
+    ingredient_id: "ectoin",
+    inci_name: "ECTOIN",
+    common_name: "Ectoin (1,4,5,6-Tetrahydro-2-methyl-4-pyrimidinecarboxylic acid)",
+    ingredient_category: "Extremolyte Osmoprotectant & Barrier Stabilizer",
+    categoryKey: "barrier",
+    cosmetic_function: "Humectant, Skin protecting, Stress-defense osmolyte",
+    benefits: "Menstabilkan membran lipid seluler dan mengurangi hilangnya air transepidermal (TEWL) serta kerusakan sel Langerhans akibat stres UV atau polusi.",
+    mechanism_of_action: "Membentuk kompleks cangkang hidrasi (kosmotropic preferential exclusion) di sekitar protein dan fosfolipid membran untuk menjaga konformasi fungsionalnya.",
+    potential_concerns: "Profil tolerabilitas sangat tinggi bahkan pada dermatitis atopik dan kulit reaktif.",
+    evidence_level: "Level 1: Sangat Kuat (Klinis Terkontrol & Meta-Analisis)",
+    references: [
+      { title: "European Commission CosIng", ref: "CosIng Ref 75721 (Skin conditioning / Humectant)" },
+      { title: "PubChem Compound", ref: "CID 126041 (C6H10N2O2, MW 142.16 g/mol)" },
+      { title: "PubMed Clinical Study", ref: "Marini A et al. Ectoin-containing cream in the treatment of mild to moderate atopic dermatitis." }
+    ],
+    id: "ectoin",
+    name: "Ectoin (Osmoprotectant)",
+    category: "Extremolyte Osmoprotectant & Barrier Stabilizer",
+    inciAliases: ["ectoin", "ectoine"],
+    ewgScore: 1,
+    comedogenic: 0,
+    irritation: 0,
+    optimalPercentage: "0.5% - 2.0%",
+    suitableFor: ["all_skin_types", "sensitive", "damaged_barrier", "dehydrated"],
+    cautionFor: [],
+    fungalAcneSafe: true,
+    pregnancySafe: true,
+    description: "Ekstremolit kosmotropik pengikat air yang melindungi membran sel keratinosit dan mempercepat stabilisasi barier."
+  },
+
+  // ---------------------------------------------------------------------------
+  // 33. MADECASSOSIDE
+  // ---------------------------------------------------------------------------
+  {
+    ingredient_id: "madecassoside",
+    inci_name: "MADECASSOSIDE",
+    common_name: "Madecassoside (Triterpene Saponin from Centella Asiatica)",
+    ingredient_category: "Isolated Botanical Triterpenoid Soothing Agent",
+    categoryKey: "soothing",
+    cosmetic_function: "Anti-inflammatory, Skin conditioning, Soothing",
+    benefits: "Meredakan eritema neurogenik, menstimulasi sintesis kolagen tipe I dan III secara selektif, serta mendukung re-epitelialisasi luka superfisial.",
+    mechanism_of_action: "Menurunkan ekspresi sitokin inflamasi (IL-1beta, TNF-alpha) dan mengaktivasi jalur TGF-beta / Smad pada fibroblas dermal.",
+    potential_concerns: "Komponen murni berisiko sensitisasi sangat rendah dibanding ekstrak kasar.",
+    evidence_level: "Level 2: Kuat (Uji Klinis Terpublikasi)",
+    references: [
+      { title: "European Commission CosIng", ref: "CosIng Ref 77074 (Skin conditioning)" },
+      { title: "PubChem Compound", ref: "CID 45356937 (C48H78O20, MW 975.12 g/mol)" },
+      { title: "PubMed Literature", ref: "Bylka W et al. Centella asiatica in cosmetology — triterpene saponins pharmacology." }
+    ],
+    id: "madecassoside",
+    name: "Madecassoside (Centella Triterpene)",
+    category: "Isolated Botanical Triterpenoid Soothing Agent",
+    inciAliases: ["madecassoside", "asiaticoside", "madecassic acid"],
+    ewgScore: 1,
+    comedogenic: 0,
+    irritation: 0,
+    optimalPercentage: "0.05% - 0.5%",
+    suitableFor: ["sensitive", "acne", "damaged_barrier", "redness"],
+    cautionFor: [],
+    fungalAcneSafe: true,
+    pregnancySafe: true,
+    description: "Fraksi triterpenoid murni dari Centella asiatica dengan potensi anti-eritema dan pemulihan barier terstandarisasi."
+  },
+
+  // ---------------------------------------------------------------------------
+  // 34. TOCOPHEROL (VITAMIN E)
+  // ---------------------------------------------------------------------------
+  {
+    ingredient_id: "tocopherol",
+    inci_name: "TOCOPHEROL",
+    common_name: "Tocopherol (Alpha-Tocopherol / Vitamin E)",
+    ingredient_category: "Lipophilic Chain-Breaking Antioxidant",
+    categoryKey: "antioxidant",
+    cosmetic_function: "Antioxidant, Skin conditioning",
+    benefits: "Mencegah peroksidasi lipid sebum (termasuk oksidasi squalene yang memicu komedo) dan menstabilkan Vitamin C (Ascorbic Acid).",
+    mechanism_of_action: "Menyumbangkan atom hidrogen fenolik kepada radikal peroksil lipid pada membran sel lipofilik, membentuk radikal tokoferoksil stabil yang dapat diregenerasi oleh askorbat.",
+    potential_concerns: "Umumnya sangat aman pada konsentrasi ≤1–2%. Konsentrasi sangat tinggi atau ester tidak murni jarang dilaporkan menyebabkan dermatitis kontak pada kulit sensitif ekstrem.",
+    evidence_level: "Level 1: Sangat Kuat (Klinis Terkontrol & Meta-Analisis)",
+    references: [
+      { title: "European Commission CosIng", ref: "CosIng Ref 38620 (Antioxidant / Skin conditioning)" },
+      { title: "PubChem Compound", ref: "CID 14985 (C29H50O2, MW 430.71 g/mol)" },
+      { title: "CIR Safety Assessment", ref: "Safety Assessment of Tocopherols and Tocotrienols as Used in Cosmetics (2018)" }
+    ],
+    id: "tocopherol",
+    name: "Tocopherol (Vitamin E)",
+    category: "Lipophilic Chain-Breaking Antioxidant",
+    inciAliases: ["tocopherol", "alpha-tocopherol", "tocopheryl acetate", "vitamin e"],
+    ewgScore: 1,
+    comedogenic: 2,
+    irritation: 0,
+    optimalPercentage: "0.1% - 1.0%",
+    suitableFor: ["all_skin_types", "dry", "aging", "normal"],
+    cautionFor: [],
+    fungalAcneSafe: true,
+    pregnancySafe: true,
+    description: "Antioksidan larut lemak utama di stratum corneum yang bekerja sinergis bersama L-Ascorbic Acid dan Ferulic Acid."
+  },
+
+  // ---------------------------------------------------------------------------
+  // 35. ZINC OXIDE
+  // ---------------------------------------------------------------------------
+  {
+    ingredient_id: "zinc_oxide",
+    inci_name: "ZINC OXIDE",
+    common_name: "Zinc Oxide (CI 77947 Mineral UV Filter)",
+    ingredient_category: "Broad-Spectrum Inorganic UV Filter & Skin Protectant",
+    categoryKey: "uv_filter",
+    cosmetic_function: "UV absorber/filter, Skin protecting, Bulking agent",
+    benefits: "Memberikan proteksi spektrum luas UVA I/UVA II dan UVB dengan stabilitas fotokimia tinggi serta efek menenangkan kulit iritasi (skin protectant).",
+    mechanism_of_action: "Menyerap foton UV melalui transisi semikonduktor band-gap sekaligus menghamburkan dan memantulkan radiasi UV-visibel pada permukaan kulit.",
+    potential_concerns: "Batas maksimum regulasi sebagai UV filter di Uni Eropa (Annex VI) dan BPOM RI adalah 25%; pada partikel non-nano dapat meninggalkan white cast atau terasa sedikit astringen pada kulit sangat kering.",
+    evidence_level: "Level 1: Sangat Kuat (Klinis Terkontrol & Meta-Analisis)",
+    references: [
+      { title: "European Commission CosIng", ref: "CosIng Annex VI Entry 30 (Max 25% UV Filter)" },
+      { title: "PubChem Compound", ref: "CID 14806 (ZnO, MW 81.38 g/mol)" },
+      { title: "FDA Sunscreen Monograph", ref: "GRASE Status Category I Mineral Sunscreen Active" }
+    ],
+    id: "zinc_oxide",
+    name: "Zinc Oxide (Mineral UV Filter)",
+    category: "Broad-Spectrum Inorganic UV Filter & Skin Protectant",
+    inciAliases: ["zinc oxide", "ci 77947"],
+    ewgScore: 2,
+    comedogenic: 0,
+    irritation: 0,
+    optimalPercentage: "5% - 25%",
+    suitableFor: ["sensitive", "acne", "rosacea_prone", "pregnancy"],
+    cautionFor: [],
+    fungalAcneSafe: true,
+    pregnancySafe: true,
+    description: "Filter UV mineral fotostabil spektrum penuh UVA/UVB yang direkomendasikan pada kulit reaktif pasca-prosedur dan kehamilan."
+  },
+
+  // ---------------------------------------------------------------------------
+  // 36. PETROLATUM
+  // ---------------------------------------------------------------------------
+  {
+    ingredient_id: "petrolatum",
+    inci_name: "PETROLATUM",
+    common_name: "White Petrolatum (USP / Ph.Eur Mineral Jelly)",
+    ingredient_category: "Gold-Standard Occlusive Skin Protectant",
+    categoryKey: "occlusive",
+    cosmetic_function: "Emollient, Skin protecting, Antistatic",
+    benefits: "Menurunkan penguapan air transepidermal (TEWL) hingga >98% pada kulit kering atau pasca-gangguan sawar kulit dan mempercepat pemulihan sintesis lipid interseluler.",
+    mechanism_of_action: "Berpenetrasi sebagian hingga celah stratum corneum teratas membentuk film hidrofobik inert non-komedogenik yang menahan air tetap berada di dalam lapisan tanduk.",
+    potential_concerns: "Harus menggunakan grade farmasi terpurifikasi (USP/Ph.Eur, bebas PAH sesuai Regulasi EC No 1223/2009); terasa oklusif berat bagi kulit berminyak di iklim panas.",
+    evidence_level: "Level 1: Sangat Kuat (Klinis Terkontrol & Meta-Analisis)",
+    references: [
+      { title: "European Commission CosIng", ref: "CosIng Ref 36163 (Restricted to purified grade devoid of carcinogenic PAHs)" },
+      { title: "FDA OTC Monograph", ref: "Skin Protectant Final Monograph (30–100%)" },
+      { title: "PubMed Landmark Study", ref: "Ghadially R et al. Effects of petrolatum on stratum corneum structure and function. J Am Acad Dermatol (1992)." }
+    ],
+    id: "petrolatum",
+    name: "Petrolatum (Gold-Standard Occlusive)",
+    category: "Gold-Standard Occlusive Skin Protectant",
+    inciAliases: ["petrolatum", "white petrolatum", "vaseline"],
+    ewgScore: 1,
+    comedogenic: 0,
+    irritation: 0,
+    optimalPercentage: "2% - 30%",
+    suitableFor: ["dry", "very_dry", "damaged_barrier", "sensitive"],
+    cautionFor: ["heavy_oily"],
+    fungalAcneSafe: true,
+    pregnancySafe: true,
+    description: "Standar emas oklusif penurun TEWL dalam dermatologi klinis yang inert dan sangat rendah risiko alerginya."
   }
 ];
 

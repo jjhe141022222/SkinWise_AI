@@ -21,6 +21,10 @@ export function setInMemoryAccessToken(token: string | null): void {
   inMemoryAccessToken = token;
 }
 
+export function hasInMemoryAccessToken(): boolean {
+  return Boolean(inMemoryAccessToken && inMemoryAccessToken.trim());
+}
+
 export function getApiBaseUrl(): string {
   const configured = import.meta.env.VITE_API_BASE_URL as string | undefined;
   if (configured && configured.trim()) {

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlertTriangle, Camera, RefreshCw, Sparkles, Trash2, Upload } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { LumiMascot } from '@/components/brand/LumiMascot';
 import { useAppState } from '@/store/useAppState';
 import { skinAnalysisService, type SkinAnalysisDto } from '@/services/skin-analysis-service';
 
@@ -195,7 +196,7 @@ export const SkinAnalysisPage: React.FC = () => {
           </div>
 
           {cameraError && (
-            <div className="rounded-clinical border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-900">
+            <div className="rounded-clinical border border-[var(--sw-border)] bg-[var(--sw-surface-elevated)] p-3 text-xs text-[var(--sw-text-primary)]">
               {cameraError}
             </div>
           )}
@@ -206,7 +207,7 @@ export const SkinAnalysisPage: React.FC = () => {
               <button
                 type="button"
                 onClick={capturePhoto}
-                className="rounded-clinical bg-forest px-4 py-2 text-xs font-semibold text-white hover:bg-forest-deep"
+                className="rounded-clinical bg-[#A85F7C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#D58AA6]"
               >
                 Capture Photo
               </button>
@@ -222,7 +223,7 @@ export const SkinAnalysisPage: React.FC = () => {
           )}
 
           {errorMsg && (
-            <div className="rounded-clinical border border-rose-200 bg-rose-50/70 p-3 text-xs text-rose-900 flex items-start gap-2">
+            <div className="rounded-clinical border border-[#A85F7C] bg-[var(--sw-surface-elevated)] p-3 text-xs text-[var(--sw-text-primary)] flex items-start gap-2">
               <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
               <span>{errorMsg}</span>
             </div>
@@ -232,7 +233,7 @@ export const SkinAnalysisPage: React.FC = () => {
             type="button"
             onClick={handleRunAnalysis}
             disabled={submitting || !selectedFile}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-clinical bg-forest px-4 py-2.5 text-xs font-semibold text-white hover:bg-forest-deep disabled:opacity-50"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-clinical bg-[#A85F7C] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#D58AA6] disabled:opacity-50"
           >
             <Sparkles className="h-4 w-4" />
             <span>{submitting ? 'Validating & Analyzing...' : 'Submit for Facial Analysis'}</span>
@@ -243,10 +244,13 @@ export const SkinAnalysisPage: React.FC = () => {
           <h2 className="text-sm font-bold text-ink">2. Analysis Results &amp; Personalized Insights</h2>
 
           {!currentAnalysis ? (
-            <p className="text-xs text-ink-muted">
-              Submit a front-facing photo in even lighting. OpenCV verifies resolution, blur,
-              brightness, and single-face framing before running inference.
-            </p>
+            <div className="flex flex-col items-center justify-center rounded-clinical border border-dashed border-powder/70 bg-mint-subtle/30 p-6 text-center">
+              <LumiMascot size="md" mood="curious" />
+              <p className="mt-3 max-w-sm text-xs leading-relaxed text-ink-muted">
+                Submit a front-facing photo in even lighting. OpenCV verifies resolution, blur,
+                brightness, and single-face framing before running inference.
+              </p>
+            </div>
           ) : (
             <div className="space-y-4 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -259,7 +263,7 @@ export const SkinAnalysisPage: React.FC = () => {
               </div>
 
               {currentAnalysis.status === 'inference_unavailable' && (
-                <div className="rounded-clinical border border-amber-200 bg-amber-50/70 p-3 text-amber-950">
+                <div className="rounded-clinical border border-[var(--sw-border)] bg-[var(--sw-surface-elevated)] p-3 text-[var(--sw-text-primary)]">
                   <strong>Model Inference Unavailable:</strong> Image quality &amp; face detection
                   succeeded, but no external AI vision key or trained concern model is configured.
                   No fake skin scores were generated; insights fall back to your Phase 5 SkinProfile.
@@ -353,7 +357,7 @@ export const SkinAnalysisPage: React.FC = () => {
                     type="button"
                     onClick={() => handleDelete(item.analysis_id)}
                     aria-label="Delete facial analysis"
-                    className="text-ink-muted hover:text-rose-700"
+                    className="text-ink-muted hover:text-[var(--sw-text-accent)]"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>

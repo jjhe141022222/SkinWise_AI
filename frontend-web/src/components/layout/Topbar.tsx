@@ -1,15 +1,18 @@
 import React, { useState } from 'react';
-import { LogOut, Menu, Moon, Sun, UserCheck } from 'lucide-react';
+import { LogOut, Menu, Monitor, Moon, Sparkles, Sun, UserCheck } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import { useAppState } from '@/store/useAppState';
+import { useLumiGuide } from '@/components/lumi/useLumiGuide';
 import { Modal } from '@/components/ui/Modal';
 import { authService, type AuthUserDto } from '@/services/auth-service';
 import { NAV_ITEMS } from './navigation';
 
 export const Topbar: React.FC<{ onOpenMobileMenu: () => void }> = ({ onOpenMobileMenu }) => {
   const { pathname } = useLocation();
-  const { profile, theme, toggleTheme, pushToast } = useAppState();
-  const activeNav = NAV_ITEMS.find((i) => pathname.startsWith(i.path)) || NAV_ITEMS[0];
+  const { profile, themePreference, toggleTheme, pushToast } = useAppState();
+  const { openTour } = useLumiGuide();
+  const activeNav =
+    NAV_ITEMS.find((i) => i.matchPaths.some((p) => pathname.startsWith(p))) || NAV_ITEMS[0];
 
   const [authUser, setAuthUser] = useState<AuthUserDto | null>(null);
   const [refreshToken, setRefreshToken] = useState<string>('');
@@ -54,35 +57,45 @@ export const Topbar: React.FC<{ onOpenMobileMenu: () => void }> = ({ onOpenMobil
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-border bg-surface/95 px-4 backdrop-blur-sm sm:px-6">
+      <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-[var(--sw-border)] bg-[var(--sw-surface)]/95 px-4 backdrop-blur-md sm:px-6">
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
             onClick={onOpenMobileMenu}
             aria-label="Open navigation menu"
-            className="rounded-md border border-border p-1.5 text-ink hover:bg-beige/60 lg:hidden"
+            className="rounded-md border border-[var(--sw-border)] bg-[var(--sw-surface-elevated)] p-1.5 text-[var(--sw-text-primary)] hover:bg-[var(--sw-surface-active)] lg:hidden"
           >
             <Menu className="h-4 w-4" />
           </button>
           <div className="min-w-0">
-            <div className="truncate text-sm font-semibold text-ink">{activeNav.label}</div>
-            <div className="hidden truncate text-[11px] text-ink-muted sm:block">
+            <div className="truncate text-sm font-semibold text-[var(--sw-text-primary)]">{activeNav.label}</div>
+            <div className="hidden truncate text-[11px] text-[var(--sw-text-muted)] sm:block">
               Understand Your Skincare Before You Apply.
             </div>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="hidden items-center gap-1.5 rounded-md border border-sage/30 bg-beige/70 px-2.5 py-1 text-[11px] font-semibold text-forest md:inline-flex">
-            <span className="h-1.5 w-1.5 rounded-full bg-forest" />
-            {authUser ? `SIGNED IN · ${authUser.email}` : `DEMO FALLBACK · ${profile.skinType}`}
+          <button
+            type="button"
+            onClick={() => openTour(0)}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--sw-border-accent)] bg-[var(--sw-surface-active)] px-3 py-1.5 text-[11px] font-semibold text-[var(--sw-text-accent)] shadow-xs transition-colors hover:border-[#D58AA6] hover:bg-[#79445F] hover:text-white"
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Explore with Lumi ✨</span>
+            <span className="sm:hidden">Lumi</span>
+          </button>
+
+          <span className="hidden items-center gap-1.5 rounded-full border border-[var(--sw-border-accent)] bg-[var(--sw-surface-elevated)] px-3 py-1 text-[11px] font-semibold text-[var(--sw-text-primary)] lg:inline-flex">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#E9B7C7]" />
+            {authUser ? `Signed in · ${authUser.email}` : `Guest Preview · ${profile.skinType}`}
           </span>
 
           {authUser ? (
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 rounded-clinical border border-border bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink hover:bg-beige/60"
+              className="inline-flex items-center gap-1.5 rounded-clinical border border-[var(--sw-border-accent)] bg-[var(--sw-surface-elevated)] px-2.5 py-1.5 text-xs font-semibold text-[var(--sw-text-primary)] hover:bg-[var(--sw-surface-active)]"
             >
               <LogOut className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Sign Out</span>
@@ -91,7 +104,7 @@ export const Topbar: React.FC<{ onOpenMobileMenu: () => void }> = ({ onOpenMobil
             <button
               type="button"
               onClick={() => setAuthOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-clinical bg-forest px-3 py-1.5 text-xs font-semibold text-white hover:bg-forest-deep"
+              className="inline-flex items-center gap-1.5 rounded-clinical bg-[#A85F7C] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#D58AA6]"
             >
               <UserCheck className="h-3.5 w-3.5" />
               <span>Sign In</span>
@@ -101,10 +114,18 @@ export const Topbar: React.FC<{ onOpenMobileMenu: () => void }> = ({ onOpenMobil
           <button
             type="button"
             onClick={toggleTheme}
-            aria-label="Toggle color theme"
-            className="rounded-clinical border border-border bg-surface p-2 text-ink-muted hover:bg-beige/60 hover:text-ink"
+            aria-label={`Theme: ${themePreference}. Click to switch`}
+            title={`Theme: ${themePreference === 'system' ? 'System Default' : themePreference === 'dark' ? 'Dark Mode' : 'Light Mode'}`}
+            className="inline-flex items-center gap-1.5 rounded-clinical border border-border bg-[var(--sw-surface-elevated)] px-2.5 py-1.5 text-xs font-medium text-ink-muted hover:text-ink"
           >
-            {theme === 'light' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+            {themePreference === 'light' ? (
+              <Sun className="h-3.5 w-3.5" />
+            ) : themePreference === 'dark' ? (
+              <Moon className="h-3.5 w-3.5" />
+            ) : (
+              <Monitor className="h-3.5 w-3.5" />
+            )}
+            <span className="hidden xl:inline capitalize">{themePreference}</span>
           </button>
         </div>
       </header>
@@ -121,7 +142,7 @@ export const Topbar: React.FC<{ onOpenMobileMenu: () => void }> = ({ onOpenMobil
               type="button"
               onClick={() => setAuthMode('login')}
               className={`flex-1 rounded-clinical py-1.5 font-semibold ${
-                authMode === 'login' ? 'bg-forest text-white' : 'border border-border bg-surface text-ink'
+                authMode === 'login' ? 'bg-[#A85F7C] text-white' : 'border border-[var(--sw-border)] bg-[var(--sw-surface-elevated)] text-[var(--sw-text-primary)]'
               }`}
             >
               Sign In
@@ -130,7 +151,7 @@ export const Topbar: React.FC<{ onOpenMobileMenu: () => void }> = ({ onOpenMobil
               type="button"
               onClick={() => setAuthMode('register')}
               className={`flex-1 rounded-clinical py-1.5 font-semibold ${
-                authMode === 'register' ? 'bg-forest text-white' : 'border border-border bg-surface text-ink'
+                authMode === 'register' ? 'bg-[#A85F7C] text-white' : 'border border-[var(--sw-border)] bg-[var(--sw-surface-elevated)] text-[var(--sw-text-primary)]'
               }`}
             >
               Register
@@ -175,7 +196,7 @@ export const Topbar: React.FC<{ onOpenMobileMenu: () => void }> = ({ onOpenMobil
           </label>
 
           {authError && (
-            <div className="rounded-clinical border border-rose-200 bg-rose-50 p-2.5 text-rose-900">
+            <div className="rounded-clinical border border-[#A85F7C] bg-[var(--sw-surface-elevated)] p-2.5 text-[var(--sw-text-primary)]">
               {authError}
             </div>
           )}
@@ -183,7 +204,7 @@ export const Topbar: React.FC<{ onOpenMobileMenu: () => void }> = ({ onOpenMobil
           <button
             type="submit"
             disabled={authBusy}
-            className="w-full rounded-clinical bg-forest py-2 font-semibold text-white hover:bg-forest-deep disabled:opacity-50"
+            className="w-full rounded-clinical border border-[#A85F7C] bg-[#79445F] py-2 font-semibold text-white hover:bg-[#A85F7C] disabled:bg-[var(--sw-surface)] disabled:text-[var(--sw-text-muted)]"
           >
             {authBusy ? 'Authenticating...' : authMode === 'login' ? 'Sign In' : 'Create Account & Sign In'}
           </button>

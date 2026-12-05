@@ -1,5 +1,6 @@
 import type React from 'react';
 import { createContext } from 'react';
+import type { ThemePreference, ResolvedTheme } from './themeUtils';
 import type {
   CollectionItem,
   ProductRecord,
@@ -16,7 +17,9 @@ export interface ToastMessage {
 }
 
 export interface AppStateContextValue {
-  theme: 'light' | 'dark';
+  theme: ResolvedTheme;
+  themePreference: ThemePreference;
+  setThemePreference: (pref: ThemePreference) => void;
   toggleTheme: () => void;
   demoMode: boolean;
   profile: SkinProfile;

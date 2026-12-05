@@ -45,13 +45,23 @@ class MultiEngineOCRSystem:
         self.gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
 
     def get_paddle_engine(self):
-        """Lazy load PaddleOCR PP-OCRv6."""
+        """Lazy load PaddleOCR PP-OCRv6 (dengan Auto-Orientation 0/90/180/270 derajat & tanpa UVDoc berat)."""
         if MultiEngineOCRSystem._paddle_engine is None:
             try:
                 from paddleocr import PaddleOCR
-                # Gunakan PP-OCRv6 dengan orientasi teks
-                MultiEngineOCRSystem._paddle_engine = PaddleOCR(use_textline_orientation=True, lang='en')
-                print("PaddleOCR PP-OCRv6 engine ready.")
+                try:
+                    MultiEngineOCRSystem._paddle_engine = PaddleOCR(
+                        use_doc_orientation_classify=True,
+                        use_doc_unwarping=False,
+                        use_textline_orientation=True,
+                        lang='en'
+                    )
+                except TypeError:
+                    MultiEngineOCRSystem._paddle_engine = PaddleOCR(
+                        use_textline_orientation=True,
+                        lang='en'
+                    )
+                print("PaddleOCR PP-OCRv6 Fast Orientation-Aware Engine ready.")
             except Exception as e:
                 print(f"Warning: PaddleOCR failed to initialize: {e}")
                 MultiEngineOCRSystem._paddle_engine = None
@@ -84,8 +94,8 @@ class MultiEngineOCRSystem:
 
         try:
             h, w = img_np.shape[:2]
-            # Skala optimal untuk inferensi stabil (max dimension ~1800-2200px)
-            max_dim = 2000
+            # Skala optimal untuk inferensi cepat & tajam (max dimension 1150px)
+            max_dim = 1150
             scale = 1.0
             if max(h, w) > max_dim:
                 scale = max_dim / max(h, w)
@@ -279,12 +289,11 @@ class MultiEngineOCRSystem:
         4. Memetakan koordinat kotak kembali ke koordinat global gambar
         5. Menghapus duplikasi berbasis IoU & posisi spatial
         """
-        # Step 1: Global OCR
+        # Step 1: Global OCR (Fast Path)
         paddle_global = self.run_paddle_ocr(img_np)
         
-        # Jika global OCR berhasil mendeteksi baris teks yang memadai (>= 8 baris),
-        # gunakan langsung untuk menjaga urutan sekuensial dan mencegah pemenggalan kata di batas tile
-        if paddle_global.get("available") and len(paddle_global.get("lines", [])) >= 8:
+        # Jika global OCR berhasil mendeteksi teks (>= 1 baris), langsung kembalikan tanpa tiling berulang
+        if paddle_global.get("available") and len(paddle_global.get("lines", [])) >= 1:
             return paddle_global
 
         # Step 2: Overlapping Tiles (hanya jika teks sangat kecil / global OCR mendeteksi sedikit baris)

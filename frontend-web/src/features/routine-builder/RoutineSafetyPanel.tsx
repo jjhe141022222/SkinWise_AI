@@ -4,9 +4,9 @@ import type { RoutineSafetyFindingDto } from '@/services/routine-service';
 
 const severityStyle: Record<string, string> = {
   INFO: 'border-border bg-beige/40 text-ink',
-  CAUTION: 'border-amber-200 bg-amber-50/70 text-amber-950',
-  WARNING: 'border-rose-200 bg-rose-50/70 text-rose-950',
-  REVIEW_REQUIRED: 'border-amber-300 bg-amber-50 text-amber-950',
+  CAUTION: 'border-[var(--sw-border)] bg-[var(--sw-surface-elevated)] text-[var(--sw-text-primary)]',
+  WARNING: 'border-[#A85F7C] bg-[var(--sw-surface-elevated)] text-[var(--sw-text-primary)]',
+  REVIEW_REQUIRED: 'border-[#A85F7C] bg-[var(--sw-surface-elevated)] text-[var(--sw-text-primary)]',
 };
 
 export const RoutineSafetyPanel: React.FC<{
@@ -24,7 +24,7 @@ export const RoutineSafetyPanel: React.FC<{
     </div>
 
     {layeringWarnings.length > 0 && (
-      <div className="rounded-clinical border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-950 space-y-1">
+      <div className="rounded-clinical border border-[var(--sw-border)] bg-[var(--sw-surface-elevated)] p-3 text-xs text-[var(--sw-text-primary)] space-y-1">
         <div className="font-bold">Catatan Urutan Pemakaian (Manual Order Review)</div>
         {layeringWarnings.map((w) => (
           <div key={w}>• {w}</div>

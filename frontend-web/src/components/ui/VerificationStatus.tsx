@@ -9,32 +9,32 @@ const CONFIG: Record<
 > = {
   verified: {
     label: 'BPOM Verified',
-    classes: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+    classes: 'bg-[var(--sw-surface-active)] text-[var(--sw-text-accent)] border-[var(--sw-border-accent)]',
     Icon: CheckCircle2,
   },
   not_found: {
     label: 'Not Found',
-    classes: 'bg-stone-100 text-stone-700 border-stone-200',
+    classes: 'bg-[var(--sw-surface)] text-[var(--sw-text-muted)] border-[var(--sw-border)]',
     Icon: HelpCircle,
   },
   mismatch: {
     label: 'Product Mismatch',
-    classes: 'bg-rose-50 text-rose-800 border-rose-200',
+    classes: 'bg-[var(--sw-surface-active)] text-[var(--sw-text-primary)] border-[#A85F7C]',
     Icon: XCircle,
   },
   unavailable: {
     label: 'Source Unavailable',
-    classes: 'bg-amber-50 text-amber-800 border-amber-200',
+    classes: 'bg-[var(--sw-surface-elevated)] text-[var(--sw-text-accent)] border-[var(--sw-border-accent)]',
     Icon: AlertTriangle,
   },
   pending: {
     label: 'Pending Verification',
-    classes: 'bg-sky-50 text-sky-800 border-sky-200',
+    classes: 'bg-[var(--sw-surface-elevated)] text-[var(--sw-text-lavender)] border-[var(--sw-border-accent)]',
     Icon: Clock,
   },
   demo: {
     label: 'DEMO Fixture (Unverified)',
-    classes: 'bg-beige text-forest border-border',
+    classes: 'bg-[var(--sw-surface-elevated)] text-[var(--sw-text-secondary)] border-[var(--sw-border)]',
     Icon: FlaskConical,
   },
 };

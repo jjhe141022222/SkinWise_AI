@@ -1,8 +1,9 @@
 import React from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import { NAV_ITEMS } from './navigation';
+import { SkinWiseLogo } from '@/components/brand/SkinWiseLogo';
+import { NAV_ITEMS, type NavItem } from './navigation';
 
 export const Sidebar: React.FC<{
   collapsed: boolean;
@@ -10,37 +11,51 @@ export const Sidebar: React.FC<{
   mobileOpen: boolean;
   onCloseMobile: () => void;
 }> = ({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile }) => {
-  const workspaceItems = NAV_ITEMS.filter((i) => i.section === 'WORKSPACE');
-  const vaultItems = NAV_ITEMS.filter((i) => i.section === 'INTELLIGENCE & VAULT');
+  const { pathname } = useLocation();
+  const overviewItem = NAV_ITEMS.filter((i) => i.id === 'overview');
+  const coreItems = NAV_ITEMS.filter((i) => i.section === 'CORE');
+  const settingsItem = NAV_ITEMS.filter((i) => i.id === 'settings');
 
-  const renderGroup = (title: string, items: typeof NAV_ITEMS) => (
-    <div className="mb-4">
-      {!collapsed && (
-        <div className="mb-1.5 px-3 text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+  const isItemActive = (item: NavItem) =>
+    item.matchPaths.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+
+  const renderGroup = (title: string | null, items: NavItem[]) => (
+    <div className="mb-5">
+      {!collapsed && title && (
+        <div className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--sw-text-accent)]">
           {title}
         </div>
       )}
-      <div className="space-y-0.5">
+      <div className="space-y-1">
         {items.map((item) => {
           const Icon = item.icon;
+          const active = isItemActive(item);
           return (
             <NavLink
               key={item.id}
               to={item.path}
               onClick={onCloseMobile}
               title={collapsed ? item.label : undefined}
-              className={({ isActive }) =>
-                cn(
-                  'flex items-center gap-2.5 rounded-clinical px-3 py-2 text-xs font-medium transition-colors',
-                  isActive
-                    ? 'bg-forest text-white shadow-sm'
-                    : 'text-ink-muted hover:bg-beige/70 hover:text-ink',
-                  collapsed && 'justify-center px-2'
-                )
-              }
+              className={cn(
+                'group flex items-center justify-between gap-2.5 rounded-clinical px-3 py-2.5 text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sw-focus-ring)]',
+                active
+                  ? 'bg-[var(--sw-surface-active)] font-semibold text-[var(--sw-text-primary)] shadow-sm ring-1 ring-[var(--sw-border-accent)]'
+                  : 'text-[var(--sw-text-secondary)] hover:bg-[var(--sw-surface)] hover:text-[var(--sw-text-primary)]',
+                collapsed && 'justify-center px-2'
+              )}
             >
-              <Icon className="h-4 w-4 shrink-0" />
-              {!collapsed && <span className="truncate">{item.label}</span>}
+              <div className="flex min-w-0 items-center gap-2.5">
+                <Icon
+                  className={cn(
+                    'h-4 w-4 shrink-0 transition-colors',
+                    active ? 'text-[var(--sw-text-accent)]' : 'text-[var(--sw-text-muted)] group-hover:text-[var(--sw-text-accent)]'
+                  )}
+                />
+                {!collapsed && <span className="truncate">{item.label}</span>}
+              </div>
+              {!collapsed && active && (
+                <span className="h-2 w-2 shrink-0 rounded-full bg-[#E9B7C7]" aria-hidden="true" />
+              )}
             </NavLink>
           );
         })}
@@ -52,38 +67,26 @@ export const Sidebar: React.FC<{
     <>
       {mobileOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/40 lg:hidden"
+          className="fixed inset-0 z-40 bg-[var(--sw-canvas)]/75 backdrop-blur-xs lg:hidden"
           onClick={onCloseMobile}
           aria-hidden="true"
         />
       )}
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-50 flex flex-col border-r border-border bg-surface transition-all duration-200 lg:static lg:translate-x-0',
-          collapsed ? 'w-[68px]' : 'w-64',
+          'fixed inset-y-0 left-0 z-50 flex flex-col border-r border-[var(--sw-border)] bg-[var(--sw-canvas)] text-[var(--sw-text-primary)] transition-all duration-200 lg:static lg:translate-x-0',
+          collapsed ? 'w-[72px]' : 'w-64',
           mobileOpen ? 'translate-x-0' : '-translate-x-full'
         )}
       >
-        <div className="flex h-14 items-center justify-between border-b border-border px-3">
-          <div className="flex items-center gap-2.5 overflow-hidden">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-forest text-xs font-bold text-white">
-              SW
-            </div>
-            {!collapsed && (
-              <div className="min-w-0">
-                <div className="truncate text-sm font-bold text-ink">SkinWise AI</div>
-                <div className="truncate text-[10px] font-medium uppercase tracking-wider text-sage">
-                  Clinical Intelligence
-                </div>
-              </div>
-            )}
-          </div>
+        <div className="flex h-16 items-center justify-between border-b border-[var(--sw-border)] px-3.5">
+          <SkinWiseLogo variant="dark" collapsed={collapsed} />
 
           <button
             type="button"
             onClick={onToggleCollapse}
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="hidden rounded-md p-1.5 text-ink-muted hover:bg-beige/70 hover:text-ink lg:inline-flex"
+            className="hidden rounded-lg p-1.5 text-[var(--sw-text-muted)] hover:bg-[var(--sw-surface)] hover:text-[var(--sw-text-primary)] lg:inline-flex"
           >
             {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
           </button>
@@ -92,22 +95,25 @@ export const Sidebar: React.FC<{
             type="button"
             onClick={onCloseMobile}
             aria-label="Close navigation menu"
-            className="rounded-md p-1.5 text-ink-muted hover:bg-beige/70 lg:hidden"
+            className="rounded-lg p-1.5 text-[var(--sw-text-muted)] hover:bg-[var(--sw-surface)] hover:text-[var(--sw-text-primary)] lg:hidden"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <nav aria-label="Primary navigation" className="flex-1 overflow-y-auto px-2.5 py-4">
-          {renderGroup('Workspace', workspaceItems)}
-          {renderGroup('Intelligence & Vault', vaultItems)}
+        <nav aria-label="Primary navigation" className="flex-1 overflow-y-auto px-3 py-5">
+          {renderGroup(null, overviewItem)}
+          {renderGroup('Core Features', coreItems)}
+          {renderGroup('Preferences', settingsItem)}
         </nav>
 
         {!collapsed && (
-          <div className="border-t border-border p-3 text-[11px] text-ink-muted">
-            <div className="font-semibold text-ink">Evidence Registry</div>
-            <div className="mt-0.5">EU CosIng · PubChem · CIR</div>
-            <div className="mt-1 font-mono text-[10px] text-sage">Phase 1 UI · Demo Mode</div>
+          <div className="m-3 rounded-clinical border border-[var(--sw-border)] bg-[var(--sw-surface)] p-3 text-[11px] text-[var(--sw-text-secondary)]">
+            <div className="flex items-center justify-between">
+              <span className="font-semibold text-[var(--sw-text-primary)]">Science Registry</span>
+              <span className="h-2 w-2 rounded-full bg-[#E9B7C7]" />
+            </div>
+            <div className="mt-0.5 text-[var(--sw-text-muted)]">EU CosIng · PubChem · CIR</div>
           </div>
         )}
       </aside>

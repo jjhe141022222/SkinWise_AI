@@ -3,12 +3,12 @@ import { cn } from '@/lib/cn';
 import type { EvidenceClassification } from '@/types';
 
 const STYLE_MAP: Record<EvidenceClassification, string> = {
-  'Strong Clinical Evidence': 'bg-forest/10 text-forest border-forest/25',
-  'Moderate Clinical Evidence': 'bg-sage/10 text-sage border-sage/25',
-  'Limited Clinical Evidence': 'bg-amber-50 text-amber-800 border-amber-200',
-  'Preclinical Evidence': 'bg-slate-100 text-slate-700 border-slate-200',
-  'Regulatory Consensus': 'bg-mint/20 text-forest border-mint/40',
-  'Insufficient Evidence': 'bg-stone-100 text-stone-600 border-stone-200',
+  'Strong Clinical Evidence': 'bg-[var(--sw-surface-active)] text-[var(--sw-text-primary)] border-[#A85F7C]',
+  'Moderate Clinical Evidence': 'bg-[var(--sw-surface-elevated)] text-[var(--sw-text-accent)] border-[var(--sw-border-accent)]',
+  'Limited Clinical Evidence': 'bg-[var(--sw-surface-elevated)] text-[var(--sw-text-lavender)] border-[var(--sw-border-accent)]',
+  'Preclinical Evidence': 'bg-[var(--sw-surface)] text-[var(--sw-text-secondary)] border-[var(--sw-border)]',
+  'Regulatory Consensus': 'bg-[var(--sw-surface-active)] text-[var(--sw-text-accent)] border-[var(--sw-border-accent)]',
+  'Insufficient Evidence': 'bg-[var(--sw-surface)] text-[var(--sw-text-muted)] border-[var(--sw-border)]',
 };
 
 export const EvidenceBadge: React.FC<{ level: EvidenceClassification; className?: string }> = ({

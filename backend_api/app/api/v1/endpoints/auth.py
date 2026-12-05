@@ -80,8 +80,16 @@ def refresh_access_token(payload: RefreshTokenRequest, db: Session = Depends(get
     hashed = hash_token(payload.refresh_token)
     rt = db.query(RefreshToken).filter(RefreshToken.token_hash == hashed).first()
     now = datetime.now(timezone.utc)
-    if not rt or rt.revoked_at is not None:
+    if not rt:
         raise unauthorized_error("Refresh token is invalid or revoked")
+    if rt.revoked_at is not None:
+        # Refresh-token reuse detection: revoke the entire active token family for this user.
+        db.query(RefreshToken).filter(
+            RefreshToken.user_id == rt.user_id,
+            RefreshToken.revoked_at.is_(None),
+        ).update({"revoked_at": now}, synchronize_session=False)
+        db.commit()
+        raise unauthorized_error("Refresh token reuse detected; session revoked")
     exp = rt.expires_at if rt.expires_at.tzinfo else rt.expires_at.replace(tzinfo=timezone.utc)
     if exp < now:
         raise unauthorized_error("Refresh token expired")
@@ -137,6 +145,10 @@ def confirm_password_reset(payload: PasswordResetConfirmRequest, db: Session = D
         raise unauthorized_error("User not found")
     user.password_hash = hash_password(payload.new_password)
     prt.used_at = now
+    db.query(RefreshToken).filter(
+        RefreshToken.user_id == user.id,
+        RefreshToken.revoked_at.is_(None),
+    ).update({"revoked_at": now}, synchronize_session=False)
     db.commit()
     return {"status": "password_updated"}
 
