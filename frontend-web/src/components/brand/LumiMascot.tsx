@@ -10,6 +10,7 @@ export type LumiPose =
   | 'success'
   | 'warning'
   | 'confused'
+  | 'sad'
   | 'encouraging'
   | 'happy'
   | 'curious'
@@ -84,45 +85,45 @@ export const LumiMascot: React.FC<LumiMascotProps> = ({
     >
       <defs>
         <radialGradient id={auraId} cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#63D6CE" stopOpacity="0.34" />
-          <stop offset="60%" stopColor="#A5A9F5" stopOpacity="0.18" />
-          <stop offset="100%" stopColor="#5369D9" stopOpacity="0" />
+          <stop offset="0%" stopColor="#FDE047" stopOpacity="0.42" />
+          <stop offset="60%" stopColor="#FEF08A" stopOpacity="0.22" />
+          <stop offset="100%" stopColor="#FACC15" stopOpacity="0" />
         </radialGradient>
 
-        {/* 3D Translucent Jelly Shell */}
+        {/* 3D Translucent Lemony Jelly Shell */}
         <linearGradient id={bodyGradId} x1="48" y1="50" x2="132" y2="152" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#EAF7FF" stopOpacity="0.96" />
-          <stop offset="32%" stopColor="#8DE5DF" stopOpacity="0.88" />
-          <stop offset="70%" stopColor="#63D6CE" stopOpacity="0.86" />
-          <stop offset="100%" stopColor="#7C8BF2" stopOpacity="0.92" />
+          <stop offset="0%" stopColor="#FFFDF0" stopOpacity="0.98" />
+          <stop offset="32%" stopColor="#FEF08A" stopOpacity="0.94" />
+          <stop offset="70%" stopColor="#FDE047" stopOpacity="0.92" />
+          <stop offset="100%" stopColor="#FACC15" stopOpacity="0.95" />
         </linearGradient>
 
-        {/* Internal Liquid Serum Wave */}
+        {/* Internal Liquid Lemony Serum Wave */}
         <linearGradient id={serumGradId} x1="52" y1="100" x2="128" y2="148" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#35BDB5" stopOpacity="0.65" />
-          <stop offset="60%" stopColor="#5369D9" stopOpacity="0.52" />
-          <stop offset="100%" stopColor="#A5A9F5" stopOpacity="0.72" />
+          <stop offset="0%" stopColor="#FDE047" stopOpacity="0.72" />
+          <stop offset="60%" stopColor="#FACC15" stopOpacity="0.64" />
+          <stop offset="100%" stopColor="#F59E0B" stopOpacity="0.74" />
         </linearGradient>
 
         {/* Soft Internal Core Luminescence */}
         <radialGradient id={coreGlowId} cx="50%" cy="45%" r="50%">
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.95" />
-          <stop offset="70%" stopColor="#EAF7FF" stopOpacity="0.88" />
-          <stop offset="100%" stopColor="#C8E8FF" stopOpacity="0.82" />
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.96" />
+          <stop offset="70%" stopColor="#FFFBEB" stopOpacity="0.90" />
+          <stop offset="100%" stopColor="#FEF3C7" stopOpacity="0.84" />
         </radialGradient>
 
         {/* Sleek Metallic-Glass Dropper Cap */}
         <linearGradient id={capGradId} x1="74" y1="11" x2="106" y2="52" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#8D96F5" />
+          <stop offset="0%" stopColor="#63D6CE" />
           <stop offset="50%" stopColor="#5369D9" />
           <stop offset="100%" stopColor="#303E91" />
         </linearGradient>
 
         {/* Iridescent Specular Rim */}
         <linearGradient id={rimGradId} x1="48" y1="52" x2="132" y2="150" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.95" />
-          <stop offset="50%" stopColor="#63D6CE" stopOpacity="0.85" />
-          <stop offset="100%" stopColor="#A5A9F5" stopOpacity="0.95" />
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.96" />
+          <stop offset="50%" stopColor="#FDE047" stopOpacity="0.88" />
+          <stop offset="100%" stopColor="#63D6CE" stopOpacity="0.92" />
         </linearGradient>
       </defs>
 
@@ -283,15 +284,24 @@ export const LumiMascot: React.FC<LumiMascotProps> = ({
           strokeWidth="1.2"
         />
 
-        {/* Subtle Cool Periwinkle-Rose Cheek Glow (Gender-Neutral) */}
-        <ellipse cx="72" cy="103" rx="5.5" ry="3.2" fill="#A5A9F5" opacity="0.48" />
-        <ellipse cx="108" cy="103" rx="5.5" ry="3.2" fill="#A5A9F5" opacity="0.48" />
+        {/* Soft Warm Cheek Glow */}
+        <ellipse cx="72" cy="103" rx="5.5" ry="3.2" fill="#FDA4AF" opacity="0.58" />
+        <ellipse cx="108" cy="103" rx="5.5" ry="3.2" fill="#FDA4AF" opacity="0.58" />
 
         {/* Minimal Expressive Eyes with Natural Blink & Glance */}
         {pose === 'excited' || pose === 'success' || clickedBounce ? (
           <>
             <path d="M72 95C74.5 91.5 78.5 91.5 81 95" stroke="#17234F" strokeWidth="2.8" strokeLinecap="round" />
             <path d="M99 95C101.5 91.5 105.5 91.5 108 95" stroke="#17234F" strokeWidth="2.8" strokeLinecap="round" />
+          </>
+        ) : pose === 'sad' ? (
+          <>
+            <circle cx="76.5" cy="94" r="4.1" fill="#17234F" />
+            <circle cx="75.2" cy="92.3" r="1.5" fill="#FFFFFF" />
+            <circle cx="79" cy="98.5" r="1.6" fill="#63D6CE" opacity="0.9" />
+            <circle cx="103.5" cy="94" r="4.1" fill="#17234F" />
+            <circle cx="102.2" cy="92.3" r="1.5" fill="#FFFFFF" />
+            <circle cx="106" cy="98.5" r="1.6" fill="#63D6CE" opacity="0.9" />
           </>
         ) : pose === 'encouraging' ? (
           <>
@@ -317,7 +327,7 @@ export const LumiMascot: React.FC<LumiMascotProps> = ({
         {/* Clean Expressive Mouth */}
         {pose === 'thinking' || pose === 'confused' ? (
           <circle cx="90" cy="104" r="2.6" stroke="#17234F" strokeWidth="2.3" />
-        ) : pose === 'warning' ? (
+        ) : pose === 'warning' || pose === 'sad' ? (
           <path d="M84 106C86.5 102.5 93.5 102.5 96 106" stroke="#17234F" strokeWidth="2.5" strokeLinecap="round" />
         ) : (
           <path

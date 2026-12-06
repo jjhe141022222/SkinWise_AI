@@ -19,12 +19,12 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const { pathname } = useLocation();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const hideShellFeatureBanner = [
-    '/skin-profile',
-    '/skin-assessment',
-    '/skin-analysis',
-    '/progress',
-  ].includes(pathname);
+  const isPublicPage = ['/', '/welcome', '/login', '/register', '/little-bubble-break'].includes(
+    pathname,
+  );
+  const hideShellFeatureBanner =
+    isPublicPage ||
+    ['/skin-profile', '/skin-assessment', '/skin-analysis', '/progress'].includes(pathname);
 
   return (
     <LumiGuideProvider>
@@ -55,9 +55,9 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             </div>
           </footer>
         </div>
-        <LumiContextualHelp />
-        <BrandIntroSplash />
-        <LumiWelcomeModal />
+        {!isPublicPage && <LumiContextualHelp />}
+        {!isPublicPage && <BrandIntroSplash />}
+        {!isPublicPage && <LumiWelcomeModal />}
         <LumiTourModal />
         <ToastContainer />
       </div>

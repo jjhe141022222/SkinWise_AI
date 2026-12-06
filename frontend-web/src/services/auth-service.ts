@@ -64,4 +64,11 @@ export const authService = {
       setInMemoryRefreshToken(null);
     }
   },
+
+  async requestPasswordReset(email: string): Promise<{ status: string; message: string }> {
+    return apiRequest<{ status: string; message: string }>('/auth/password-reset/request', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    });
+  },
 };

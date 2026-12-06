@@ -2,6 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Bot, Check, Copy, Plus, RefreshCw, Send } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { LumiMascot } from '@/components/brand/LumiMascot';
+import { LittleBubbleBreak } from '@/components/lumi/LittleBubbleBreak';
+import type { BubbleBreakCondition } from '@/components/lumi/littleBubbleBreakCopy';
+import { ApiClientError } from '@/services/api-client';
 import { useAppState } from '@/store/useAppState';
 import {
   assistantService,
@@ -54,6 +57,7 @@ export const AssistantPage: React.FC = () => {
   const [includeSkinProfile, setIncludeSkinProfile] = useState(true);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [lastSendStatus, setLastSendStatus] = useState<'idle' | 'success' | 'error'>('idle');
+  const [lastErrorCondition, setLastErrorCondition] = useState<BubbleBreakCondition | null>(null);
   const [lastContext, setLastContext] = useState<AssistantChatResponseDto['context_attached'] | null>(
     null
   );
@@ -113,6 +117,7 @@ export const AssistantPage: React.FC = () => {
     setMessages(nextMessages);
     if (appendUser) setInput('');
     setLastSendStatus('idle');
+    setLastErrorCondition(null);
     setSending(true);
     try {
       const history = buildHistoryPayload(baseMessages);
@@ -123,6 +128,18 @@ export const AssistantPage: React.FC = () => {
       });
       setLastContext(res.context_attached);
       setLastSendStatus(res.provider_status === 'connected' ? 'success' : 'error');
+      if (res.provider_status !== 'connected') {
+        const ec = (res.error_code || '').toLowerCase();
+        if (ec.includes('timeout')) {
+          setLastErrorCondition('TIMEOUT');
+        } else if (ec.includes('429') || ec.includes('rate')) {
+          setLastErrorCondition('RATE_LIMIT');
+        } else if (ec.includes('503') || ec.includes('maintenance')) {
+          setLastErrorCondition('MAINTENANCE');
+        } else {
+          setLastErrorCondition('AI_PROVIDER_UNAVAILABLE');
+        }
+      }
       setMessages((prev) => [
         ...prev,
         {
@@ -141,6 +158,21 @@ export const AssistantPage: React.FC = () => {
       ]);
     } catch (err) {
       setLastSendStatus('error');
+      if (err instanceof ApiClientError) {
+        if (err.code === 'NETWORK_ERROR') {
+          setLastErrorCondition('NETWORK_ERROR');
+        } else if (err.code === 'REQUEST_TIMEOUT') {
+          setLastErrorCondition('TIMEOUT');
+        } else if (err.status === 429) {
+          setLastErrorCondition('RATE_LIMIT');
+        } else if (err.status === 503 || err.code === 'BACKEND_UNAVAILABLE') {
+          setLastErrorCondition('MAINTENANCE');
+        } else {
+          setLastErrorCondition('TEMPORARILY_UNAVAILABLE');
+        }
+      } else {
+        setLastErrorCondition('AI_PROVIDER_UNAVAILABLE');
+      }
       setMessages((prev) => [
         ...prev,
         {
@@ -393,6 +425,14 @@ export const AssistantPage: React.FC = () => {
           </button>
         </form>
       </div>
+
+      {lastSendStatus === 'error' && lastErrorCondition && (
+        <LittleBubbleBreak
+          condition={lastErrorCondition}
+          compact
+          onRetry={handleRegenerate}
+        />
+      )}
     </div>
   );
 };

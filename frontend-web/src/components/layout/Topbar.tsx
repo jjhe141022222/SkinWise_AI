@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { LogOut, Menu, Monitor, Moon, Music, Sparkles, Sun, UserCheck, Volume2, VolumeX } from 'lucide-react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { authService } from '@/services/auth-service';
 import { useAppState } from '@/store/useAppState';
 import { NAV_LABELS, UI_COPY } from '@/i18n/translations';
 import { useLumiGuide } from '@/components/lumi/useLumiGuide';
@@ -9,6 +10,7 @@ import { NAV_ITEMS } from './navigation';
 
 export const Topbar: React.FC<{ onOpenMobileMenu: () => void }> = ({ onOpenMobileMenu }) => {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const {
     profile,
     theme,
@@ -38,18 +40,37 @@ export const Topbar: React.FC<{ onOpenMobileMenu: () => void }> = ({ onOpenMobil
     NAV_ITEMS.find((i) => i.matchPaths.some((p) => pathname.startsWith(p))) || NAV_ITEMS[0];
 
   const [authOpen, setAuthOpen] = useState(false);
-  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
+  const [authMode, setAuthMode] = useState<'login' | 'register' | 'forgot'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [resetNotice, setResetNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    const onOpenAuth = (event: Event) => {
+      const detail = (event as CustomEvent<{ mode?: 'login' | 'register' | 'forgot' }>).detail;
+      setAuthMode(detail?.mode || 'login');
+      setAuthError(null);
+      setResetNotice(null);
+      setAuthOpen(true);
+    };
+    window.addEventListener('skinwise:open-auth', onOpenAuth);
+    return () => window.removeEventListener('skinwise:open-auth', onOpenAuth);
+  }, []);
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthBusy(true);
     setAuthError(null);
+    setResetNotice(null);
     try {
+      if (authMode === 'forgot') {
+        const res = await authService.requestPasswordReset(email.trim());
+        setResetNotice(res.message);
+        return;
+      }
       const me =
         authMode === 'register'
           ? await registerAndLoginSession(email.trim(), password, fullName.trim())
@@ -57,6 +78,9 @@ export const Topbar: React.FC<{ onOpenMobileMenu: () => void }> = ({ onOpenMobil
       setAuthOpen(false);
       setPassword('');
       pushToast(`Signed in as ${me.email}`, 'success');
+      if (['/', '/welcome', '/login', '/register', '/little-bubble-break'].includes(pathname)) {
+        navigate('/overview');
+      }
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : 'Authentication failed.');
     } finally {
@@ -67,6 +91,7 @@ export const Topbar: React.FC<{ onOpenMobileMenu: () => void }> = ({ onOpenMobil
   const handleLogout = async () => {
     await logoutSession();
     pushToast('Signed out.', 'info');
+    navigate('/');
   };
 
   return (
@@ -245,14 +270,24 @@ export const Topbar: React.FC<{ onOpenMobileMenu: () => void }> = ({ onOpenMobil
       <Modal
         open={authOpen}
         onClose={() => setAuthOpen(false)}
-        title={authMode === 'login' ? 'Sign In to SkinWise AI' : 'Create SkinWise AI Account'}
+        title={
+          authMode === 'login'
+            ? 'Sign In to SkinWise AI'
+            : authMode === 'register'
+              ? 'Create SkinWise AI Account'
+              : 'Reset Password'
+        }
         subtitle="Authenticate to save your Skin Profile, facial analyses, routines, and progress."
       >
         <form onSubmit={handleAuthSubmit} className="space-y-3 text-xs">
           <div className="flex gap-2">
             <button
               type="button"
-              onClick={() => setAuthMode('login')}
+              onClick={() => {
+                setAuthMode('login');
+                setAuthError(null);
+                setResetNotice(null);
+              }}
               className={`flex-1 rounded-clinical py-1.5 font-semibold ${
                 authMode === 'login' ? 'bg-[#5369D9] text-white' : 'border border-[var(--sw-border)] bg-[var(--sw-surface-elevated)] text-[var(--sw-text-primary)]'
               }`}
@@ -261,7 +296,11 @@ export const Topbar: React.FC<{ onOpenMobileMenu: () => void }> = ({ onOpenMobil
             </button>
             <button
               type="button"
-              onClick={() => setAuthMode('register')}
+              onClick={() => {
+                setAuthMode('register');
+                setAuthError(null);
+                setResetNotice(null);
+              }}
               className={`flex-1 rounded-clinical py-1.5 font-semibold ${
                 authMode === 'register' ? 'bg-[#5369D9] text-white' : 'border border-[var(--sw-border)] bg-[var(--sw-surface-elevated)] text-[var(--sw-text-primary)]'
               }`}
@@ -295,17 +334,41 @@ export const Topbar: React.FC<{ onOpenMobileMenu: () => void }> = ({ onOpenMobil
             />
           </label>
 
-          <label className="block space-y-1">
-            <span className="font-semibold text-ink">Password</span>
-            <input
-              type="password"
-              required
-              minLength={8}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-clinical border border-border bg-surface px-3 py-2 text-ink"
-            />
-          </label>
+          {authMode !== 'forgot' && (
+            <label className="block space-y-1">
+              <span className="font-semibold text-ink">Password</span>
+              <input
+                type="password"
+                required
+                minLength={8}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full rounded-clinical border border-border bg-surface px-3 py-2 text-ink"
+              />
+            </label>
+          )}
+
+          {authMode === 'login' && (
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMode('forgot');
+                  setAuthError(null);
+                  setResetNotice(null);
+                }}
+                className="text-[11px] font-semibold text-[#5369D9] hover:underline dark:text-[#63D6CE]"
+              >
+                Forgot Password?
+              </button>
+            </div>
+          )}
+
+          {resetNotice && (
+            <div className="rounded-clinical border border-[#63D6CE] bg-[var(--sw-surface-elevated)] p-2.5 text-[var(--sw-text-primary)]">
+              {resetNotice}
+            </div>
+          )}
 
           {authError && (
             <div className="rounded-clinical border border-[#5369D9] bg-[var(--sw-surface-elevated)] p-2.5 text-[var(--sw-text-primary)]">
@@ -318,7 +381,13 @@ export const Topbar: React.FC<{ onOpenMobileMenu: () => void }> = ({ onOpenMobil
             disabled={authBusy}
             className="w-full rounded-clinical border border-[#5369D9] bg-[#5369D9] py-2 font-semibold text-white hover:bg-[#5369D9] disabled:bg-[var(--sw-surface)] disabled:text-[var(--sw-text-muted)]"
           >
-            {authBusy ? 'Authenticating...' : authMode === 'login' ? 'Sign In' : 'Create Account & Sign In'}
+            {authBusy
+              ? 'Authenticating...'
+              : authMode === 'login'
+                ? 'Sign In'
+                : authMode === 'register'
+                  ? 'Create Account & Sign In'
+                  : 'Send Password Reset Request'}
           </button>
         </form>
       </Modal>
