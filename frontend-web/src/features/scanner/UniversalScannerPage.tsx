@@ -9,6 +9,7 @@ import {
   QrCode,
   RefreshCw,
   RotateCw,
+  ShieldCheck,
   SwitchCamera,
   Trash2,
   Upload,
@@ -360,6 +361,16 @@ export const UniversalScannerPage: React.FC = () => {
   };
 
   const activeImg = queuedImages[activeImageIdx] || null;
+  const detectedBpomNieMatch = rawExtractedText.match(/\b(NA|NB|NC|ND|NE)\s*\d{9,13}\b/i);
+  const detectedBpomNie = detectedBpomNieMatch ? detectedBpomNieMatch[0].replace(/\s+/g, '').toUpperCase() : '';
+
+  const handleOpenBpomCheck = () => {
+    const params = new URLSearchParams({ tab: 'bpom' });
+    if (detectedBpomNie) params.set('nie', detectedBpomNie);
+    if (unknownProductName.trim()) params.set('name', unknownProductName.trim());
+    if (unknownBrand.trim()) params.set('brand', unknownBrand.trim());
+    navigate(`/product-scanner?${params.toString()}`);
+  };
 
   return (
     <div className="space-y-6">
@@ -693,16 +704,26 @@ export const UniversalScannerPage: React.FC = () => {
                 <h2 className="text-sm font-bold text-ink">
                   Extracted INCI Verification ({tokens.length} Tokens)
                 </h2>
-                {activeScanId && (
+                <div className="flex flex-wrap items-center gap-3">
                   <button
                     type="button"
-                    onClick={handleRunBackendOcr}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-forest hover:underline"
+                    onClick={handleOpenBpomCheck}
+                    className="inline-flex items-center gap-1 rounded-full border border-[#63D6CE] bg-[#DDF5FF]/80 px-2.5 py-1 text-[11px] font-semibold text-[#17234F] hover:brightness-95 dark:bg-[#17234F] dark:text-[#63D6CE]"
                   >
-                    <RefreshCw className="h-3.5 w-3.5" />
-                    <span>Retry OCR</span>
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                    <span>{detectedBpomNie ? `Cek BPOM (${detectedBpomNie})` : 'Cek BPOM (1-Klik)'}</span>
                   </button>
-                )}
+                  {activeScanId && (
+                    <button
+                      type="button"
+                      onClick={handleRunBackendOcr}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-forest hover:underline"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" />
+                      <span>Retry OCR</span>
+                    </button>
+                  )}
+                </div>
               </div>
 
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">

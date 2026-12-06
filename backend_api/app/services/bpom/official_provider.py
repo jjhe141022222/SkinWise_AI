@@ -7,6 +7,7 @@ import httpx
 
 from app.core.config import get_settings
 from app.services.bpom.base import BpomProvider, BpomProviderResponse
+from app.services.bpom.satudata_importer import map_komoditi_to_category, parse_bpom_date
 from app.services.bpom.schemas import BpomCategoryCode, NormalizedBpomRecord
 
 
@@ -88,23 +89,36 @@ class OfficialSatuDataProvider(BpomProvider):
             )
         rows = data.get("data") or []
         now = datetime.now(timezone.utc)
-        records = [
-            NormalizedBpomRecord(
-                registration_number=str(r.get("nie") or registration_number),
-                product_name=str(r.get("product_name") or ""),
-                brand=r.get("brand"),
-                category_code=category,
-                registration_status=str(r.get("status") or "Unknown"),
-                applicant_name=r.get("applicant"),
-                manufacturer_name=r.get("manufacturer"),
-                official_source="Satu Data BPOM (satudata.pom.go.id)",
-                source_record_id=str(r.get("id") or ""),
-                retrieved_at=now,
-                raw_payload=r,
+        records = []
+        for r in rows:
+            reg_no = str(r.get("nie") or registration_number)
+            prod_name = str(r.get("nama_produk") or r.get("product_name") or "").strip()
+            if not prod_name:
+                continue
+            status_val = str(r.get("status_produk") or r.get("status") or "").strip()
+            if not status_val:
+                continue
+            applicant = r.get("pendaftar") or r.get("applicant")
+            records.append(
+                NormalizedBpomRecord(
+                    registration_number=reg_no,
+                    product_name=prod_name,
+                    brand=r.get("merek") or r.get("brand"),
+                    category_code=map_komoditi_to_category(r.get("nama_komoditi"), reg_no),
+                    registration_status=status_val,
+                    issued_date=parse_bpom_date(r.get("tanggal_terbit") or r.get("issued_date")),
+                    expiration_date=parse_bpom_date(r.get("masa_berlaku") or r.get("expiration_date")),
+                    applicant_name=applicant,
+                    manufacturer_name=r.get("manufacturer") or applicant,
+                    dosage_form=r.get("bentuk_sediaan") or r.get("dosage_form"),
+                    packaging_info=r.get("kemasan") or r.get("packaging_info"),
+                    official_source="Satu Data BPOM (https://satudata.pom.go.id/)",
+                    official_record_url="https://cekbpom.pom.go.id/produk-kosmetika/",
+                    source_record_id=str(r.get("id") or reg_no),
+                    retrieved_at=now,
+                    raw_payload=r,
+                )
             )
-            for r in rows
-            if r.get("product_name")
-        ]
         return BpomProviderResponse(
             provider_name=self.provider_name,
             available=True,

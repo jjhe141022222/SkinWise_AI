@@ -11,12 +11,23 @@ export const BpomSearchForm: React.FC<{
     category_code: BpomCategory;
   }) => void;
   loading?: boolean;
-}> = ({ onSubmit, loading }) => {
+  initialValues?: {
+    registration_number?: string;
+    product_name?: string;
+    brand?: string;
+  };
+}> = ({ onSubmit, loading, initialValues }) => {
   const [category, setCategory] = useState<BpomCategory>('KO');
-  const [regNo, setRegNo] = useState('');
-  const [productName, setProductName] = useState('');
-  const [brand, setBrand] = useState('');
+  const [regNo, setRegNo] = useState(initialValues?.registration_number || '');
+  const [productName, setProductName] = useState(initialValues?.product_name || '');
+  const [brand, setBrand] = useState(initialValues?.brand || '');
   const [manufacturer, setManufacturer] = useState('');
+
+  React.useEffect(() => {
+    if (initialValues?.registration_number) setRegNo(initialValues.registration_number);
+    if (initialValues?.product_name) setProductName(initialValues.product_name);
+    if (initialValues?.brand) setBrand(initialValues.brand);
+  }, [initialValues?.registration_number, initialValues?.product_name, initialValues?.brand]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

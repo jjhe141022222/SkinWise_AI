@@ -91,5 +91,6 @@ class BpomSyncRecordIn(BaseModel):
 class BpomSyncRequest(BaseModel):
     sync_mode: str = Field(default="incremental", pattern="^(incremental|full)$")
     dataset_version: str = Field(default="satudata-snapshot", max_length=64)
+    official_source_url: Optional[str] = Field(default="https://satudata.pom.go.id/", max_length=255)
     source_updated_at: Optional[datetime] = None
     records: List[BpomSyncRecordIn] = Field(default_factory=list)

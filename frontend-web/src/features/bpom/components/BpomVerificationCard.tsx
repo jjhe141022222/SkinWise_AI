@@ -45,8 +45,21 @@ export const BpomVerificationCard: React.FC<{
     </div>
 
     {result.error_note && (
-      <div className="rounded-clinical border border-[var(--sw-border)] bg-[var(--sw-surface-elevated)] p-3 text-xs text-[var(--sw-text-primary)]">
-        {result.error_note}
+      <div className="rounded-clinical border border-[var(--sw-border)] bg-[var(--sw-surface-elevated)] p-3 text-xs text-[var(--sw-text-primary)] space-y-2">
+        <div>{result.error_note}</div>
+        {result.verification_status === 'SOURCE_UNAVAILABLE' && (
+          <div className="text-[11px] text-[var(--sw-text-secondary)]">
+            Verifikasi otomatis belum tersedia karena API resmi Satu Data BPOM atau snapshot dataset resmi belum aktif.{' '}
+            <a
+              href="https://cekbpom.pom.go.id/produk-kosmetika/"
+              target="_blank"
+              rel="noreferrer"
+              className="font-semibold text-[var(--sw-text-accent)] underline"
+            >
+              Periksa langsung di Cek BPOM Kosmetika →
+            </a>
+          </div>
+        )}
       </div>
     )}
 
@@ -59,12 +72,12 @@ export const BpomVerificationCard: React.FC<{
     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs">
       <span className="text-ink-muted">{result.disclaimer}</span>
       <a
-        href={result.official_portal_url || 'https://cekbpom.pom.go.id/'}
+        href="https://cekbpom.pom.go.id/produk-kosmetika/"
         target="_blank"
         rel="noreferrer"
         className="inline-flex items-center gap-1 font-semibold text-forest hover:underline"
       >
-        <span>Official Cek BPOM Portal</span>
+        <span>Official Cek BPOM Kosmetika</span>
         <ExternalLink className="h-3.5 w-3.5" />
       </a>
     </div>

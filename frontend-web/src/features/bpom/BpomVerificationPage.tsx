@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { useAppState } from '@/store/useAppState';
@@ -14,6 +15,10 @@ import { BpomVerificationHistory } from './components/BpomVerificationHistory';
 
 export const BpomVerificationPage: React.FC = () => {
   const { pushToast } = useAppState();
+  const [searchParams] = useSearchParams();
+  const initialNie = searchParams.get('nie') || undefined;
+  const initialName = searchParams.get('name') || undefined;
+  const initialBrand = searchParams.get('brand') || undefined;
   const [sourceStatus, setSourceStatus] = useState<BpomSourceStatusDto | null>(null);
   const [currentResult, setCurrentResult] = useState<BpomVerificationDto | null>(null);
   const [history, setHistory] = useState<BpomVerificationDto[]>([]);
@@ -74,7 +79,15 @@ export const BpomVerificationPage: React.FC = () => {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
-          <BpomSearchForm onSubmit={handleVerify} loading={loading} />
+          <BpomSearchForm
+            onSubmit={handleVerify}
+            loading={loading}
+            initialValues={{
+              registration_number: initialNie,
+              product_name: initialName,
+              brand: initialBrand,
+            }}
+          />
           {apiError && <ErrorState title="BPOM Verification Notice" message={apiError} />}
           {currentResult && (
             <BpomVerificationCard

@@ -30,11 +30,21 @@ class BpomStatusService:
         if top_record is None or candidate_count == 0:
             return BpomVerificationStatus.NOT_FOUND
 
-        reg_status_low = (top_record.registration_status or "").lower()
-        is_expired = (
-            "kedaluwarsa" in reg_status_low
+        reg_status_low = (top_record.registration_status or "").strip().lower()
+        is_explicit_inactive_or_revoked = (
+            "tidak berlaku" in reg_status_low
+            or "kedaluwarsa" in reg_status_low
             or "expired" in reg_status_low
             or "cabut" in reg_status_low
+            or "batal" in reg_status_low
+            or "beku" in reg_status_low
+        )
+        is_explicit_active = (
+            not is_explicit_inactive_or_revoked
+            and reg_status_low in {"berlaku", "terbit", "aktif", "active"}
+        )
+        is_expired = (
+            is_explicit_inactive_or_revoked
             or (top_record.expiration_date is not None and top_record.expiration_date < date.today())
         )
 
@@ -42,18 +52,18 @@ class BpomStatusService:
             return BpomVerificationStatus.MANUAL_REVIEW_REQUIRED
 
         if matching_method == "exact_registration_number" and nie_score == 1.0:
-            return (
-                BpomVerificationStatus.VERIFIED_BUT_EXPIRED
-                if is_expired
-                else BpomVerificationStatus.VERIFIED
-            )
+            if is_expired:
+                return BpomVerificationStatus.VERIFIED_BUT_EXPIRED
+            if is_explicit_active:
+                return BpomVerificationStatus.VERIFIED
+            return BpomVerificationStatus.MANUAL_REVIEW_REQUIRED
 
         if matching_method == "exact_normalized_name_and_brand" and identity_score >= 0.94 and candidate_count == 1:
-            return (
-                BpomVerificationStatus.VERIFIED_BUT_EXPIRED
-                if is_expired
-                else BpomVerificationStatus.VERIFIED
-            )
+            if is_expired:
+                return BpomVerificationStatus.VERIFIED_BUT_EXPIRED
+            if is_explicit_active:
+                return BpomVerificationStatus.VERIFIED
+            return BpomVerificationStatus.MANUAL_REVIEW_REQUIRED
 
         if candidate_count >= 1 and identity_score >= 0.45:
             return BpomVerificationStatus.POSSIBLE_MATCH

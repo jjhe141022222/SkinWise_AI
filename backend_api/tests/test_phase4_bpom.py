@@ -160,3 +160,139 @@ def test_admin_sync_and_all_bpom_statuses_with_idor(client, db_session_factory):
     assert OfficialSatuDataProvider._is_allowed_official_url("https://satudata.pom.go.id/api/v1") is True
     assert OfficialSatuDataProvider._is_allowed_official_url("http://satudata.pom.go.id/api/v1") is False
     assert OfficialSatuDataProvider._is_allowed_official_url("https://evil-bpom-proxy.example.com") is False
+
+
+def test_satudata_master_produk_csv_json_importer_and_verification(client, db_session_factory):
+    hdr_user = login_email(client, "bpom_satudata_user@example.com")
+    hdr_admin = {
+        "Authorization": f"Bearer {client.post('/api/v1/auth/login', json={'email': 'admin@skinwise.ai', 'password': 'SkinWiseAdmin!2026'}).json()['access_token']}"
+    }
+
+    csv_content = (
+        "nama_produk,nie,tanggal_terbit,masa_berlaku,nama_komoditi,bentuk_sediaan,kemasan,pendaftar,negara_pendaftar,khasiat_produk,status_produk,nama_aplikasi\n"
+        "Hydra Calm Serum,NA18240100123,2024-02-01,2027-02-01,Kosmetika,Cairan,Botol 30 ml,PT SkinWise Nusantara,Indonesia,Melembabkan kulit,Berlaku,Notifkos\n"
+        "Incomplete Product Without Status,NA18240100999,2024-02-01,2027-02-01,Kosmetika,Krim,Tube,PT Test,Indonesia,,\n"
+        "Sample Obat Non Kosmetik,DBL24000111222,2024-01-01,2027-01-01,Obat,Tablet,Strip,PT Pharma,Indonesia,Analgesik,Berlaku,e-Registration\n"
+    )
+
+    # Non-official source URL must be rejected
+    r_bad_src = client.post(
+        "/api/v1/admin/bpom/import-satudata",
+        headers=hdr_admin,
+        json={
+            "source_url": "https://unofficial-bpom.example.com/master.csv",
+            "file_format": "csv",
+            "content": csv_content,
+        },
+    )
+    assert r_bad_src.status_code == 400
+
+    # Official satudata.pom.go.id CSV import succeeds, skips incomplete & non-cosmetic rows
+    r_imp = client.post(
+        "/api/v1/admin/bpom/import-satudata",
+        headers=hdr_admin,
+        json={
+            "source_url": "https://satudata.pom.go.id/dataset/app-master-produk",
+            "file_format": "csv",
+            "content": csv_content,
+            "dataset_version": "satudata-2026-12",
+            "cosmetics_only": True,
+        },
+    )
+    assert r_imp.status_code == 200
+    body = r_imp.json()
+    assert body["status"] == "completed"
+    assert body["source_url"] == "https://satudata.pom.go.id/dataset/app-master-produk"
+    assert body["import_stats"]["total_rows"] == 3
+    assert body["import_stats"]["accepted_records"] == 1
+    assert body["import_stats"]["skipped_incomplete"] == 1
+    assert body["import_stats"]["skipped_non_cosmetic"] == 1
+
+    with db_session_factory() as db:
+        snap = db.query(BpomSourceSnapshot).filter(BpomSourceSnapshot.registration_number == "NA18240100123").first()
+        assert snap is not None
+        assert "https://satudata.pom.go.id/dataset/app-master-produk" in snap.official_source
+        assert snap.applicant_name == "PT SkinWise Nusantara"
+        assert snap.expiration_date == date(2027, 2, 1)
+
+    # Matching NIE + product name -> VERIFIED
+    r_ok = client.post(
+        "/api/v1/bpom/verify",
+        headers=hdr_user,
+        json={
+            "registration_number": "NA18240100123",
+            "product_name": "Hydra Calm Serum",
+            "category_code": "KO",
+        },
+    )
+    assert r_ok.status_code == 200
+    assert r_ok.json()["verification_status"] == "VERIFIED"
+
+    # Matching NIE + wrong product name -> MANUAL_REVIEW_REQUIRED (never falsely verified)
+    r_mis = client.post(
+        "/api/v1/bpom/verify",
+        headers=hdr_user,
+        json={
+            "registration_number": "NA18240100123",
+            "product_name": "Completely Different Cream",
+            "category_code": "KO",
+        },
+    )
+    assert r_mis.status_code == 200
+    assert r_mis.json()["verification_status"] == "MANUAL_REVIEW_REQUIRED"
+
+    # JSON import with official 'data' wrapper works cleanly
+    r_json = client.post(
+        "/api/v1/admin/bpom/import-satudata",
+        headers=hdr_admin,
+        json={
+            "source_url": "https://satudata.pom.go.id/api/master-produk",
+            "file_format": "json",
+            "content": '{"data":[{"nama_produk":"Barrier Gel","nie":"NA18240100555","tanggal_terbit":"2024-03-01","masa_berlaku":"2027-03-01","nama_komoditi":"Kosmetika","pendaftar":"PT Demo","status_produk":"Berlaku"}]}',
+        },
+    )
+    assert r_json.status_code == 200
+    assert r_json.json()["import_stats"]["accepted_records"] == 1
+
+    # Re-importing the exact same dataset is idempotent (updates 1, inserts 0, no duplicates)
+    r_json_repeat = client.post(
+        "/api/v1/admin/bpom/import-satudata",
+        headers=hdr_admin,
+        json={
+            "source_url": "https://satudata.pom.go.id/api/master-produk",
+            "file_format": "json",
+            "content": '{"data":[{"nama_produk":"Barrier Gel","nie":"NA18240100555","tanggal_terbit":"2024-03-01","masa_berlaku":"2027-03-01","nama_komoditi":"Kosmetika","pendaftar":"PT Demo","status_produk":"Berlaku"}]}',
+        },
+    )
+    assert r_json_repeat.status_code == 200
+    assert r_json_repeat.json()["records_inserted"] == 0
+    assert r_json_repeat.json()["records_updated"] == 1
+
+    # Audit status_produk variants: Berlaku (dengan Mencabut Produk), Tidak Berlaku, and unrecognized status
+    r_statuses = client.post(
+        "/api/v1/admin/bpom/import-satudata",
+        headers=hdr_admin,
+        json={
+            "source_url": "https://satudata.pom.go.id/api/master-produk",
+            "file_format": "json",
+            "content": (
+                '{"data":['
+                '{"nama_produk":"Revoked Serum","nie":"NA18240100701","nama_komoditi":"Kosmetika","masa_berlaku":"2027-12-31","status_produk":"Berlaku (dengan Mencabut Produk)"},'
+                '{"nama_produk":"Inactive Toner","nie":"NA18240100702","nama_komoditi":"Kosmetika","masa_berlaku":"2027-12-31","status_produk":"Tidak Berlaku"},'
+                '{"nama_produk":"Mystery Cream","nie":"NA18240100703","nama_komoditi":"Kosmetika","masa_berlaku":"2027-12-31","status_produk":"Status Lain Tidak Dikenal"}'
+                ']}'
+            ),
+        },
+    )
+    assert r_statuses.status_code == 200
+    assert r_statuses.json()["import_stats"]["accepted_records"] == 3
+
+    st_revoked = client.post("/api/v1/bpom/verify", headers=hdr_user, json={"registration_number": "NA18240100701", "product_name": "Revoked Serum", "category_code": "KO"}).json()
+    assert st_revoked["verification_status"] == "VERIFIED_BUT_EXPIRED"
+
+    st_inactive = client.post("/api/v1/bpom/verify", headers=hdr_user, json={"registration_number": "NA18240100702", "product_name": "Inactive Toner", "category_code": "KO"}).json()
+    assert st_inactive["verification_status"] == "VERIFIED_BUT_EXPIRED"
+
+    st_unknown = client.post("/api/v1/bpom/verify", headers=hdr_user, json={"registration_number": "NA18240100703", "product_name": "Mystery Cream", "category_code": "KO"}).json()
+    assert st_unknown["verification_status"] == "MANUAL_REVIEW_REQUIRED"
+

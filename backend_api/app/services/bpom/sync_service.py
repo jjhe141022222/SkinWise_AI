@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.models.tables import BpomSourceSnapshot, BpomSyncJob
 from app.services.bpom.matching_service import normalize_nie
+from app.services.bpom.satudata_importer import is_official_bpom_source_url
 from app.services.bpom.schemas import BpomSyncRequest
 
 
@@ -24,6 +25,10 @@ class BpomSyncService:
         inserted = 0
         updated = 0
         try:
+            source_url = (payload.official_source_url or "https://satudata.pom.go.id/").strip()
+            if not is_official_bpom_source_url(source_url):
+                raise ValueError("Refusing sync: official_source_url must be an HTTPS *.pom.go.id URL.")
+
             source_ts = payload.source_updated_at or datetime.now(timezone.utc)
             if payload.sync_mode == "full" and len(payload.records) == 0:
                 raise ValueError("Refusing full sync with empty dataset to protect existing snapshots.")
@@ -32,6 +37,10 @@ class BpomSyncService:
                 norm_nie = normalize_nie(rec.registration_number)
                 if not norm_nie or not rec.product_name.strip():
                     raise ValueError(f"Malformed BPOM record: {rec.registration_number}")
+
+                payload_dict = rec.model_dump(mode="json")
+                payload_dict["official_source_url"] = source_url
+                official_label = f"Satu Data BPOM ({source_url})"[:160]
 
                 existing = (
                     db.query(BpomSourceSnapshot)
@@ -50,10 +59,11 @@ class BpomSyncService:
                     existing.dosage_form = rec.dosage_form
                     existing.packaging_info = rec.packaging_info
                     existing.composition_text = rec.composition_text
+                    existing.official_source = official_label
                     existing.dataset_version = payload.dataset_version
                     existing.source_updated_at = source_ts
                     existing.retrieved_at = datetime.now(timezone.utc)
-                    existing.raw_payload_json = rec.model_dump(mode="json")
+                    existing.raw_payload_json = payload_dict
                     updated += 1
                 else:
                     db.add(
@@ -70,11 +80,11 @@ class BpomSyncService:
                             dosage_form=rec.dosage_form,
                             packaging_info=rec.packaging_info,
                             composition_text=rec.composition_text,
-                            official_source="Satu Data BPOM Snapshot",
+                            official_source=official_label,
                             source_record_id=rec.source_record_id,
                             dataset_version=payload.dataset_version,
                             source_updated_at=source_ts,
-                            raw_payload_json=rec.model_dump(mode="json"),
+                            raw_payload_json=payload_dict,
                         )
                     )
                     inserted += 1
