@@ -38,11 +38,22 @@ export interface AIStatusDto {
   };
 }
 
+export interface AssistantHistoryItem {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+export interface AssistantChatOptions {
+  history?: AssistantHistoryItem[];
+  include_skin_profile?: boolean;
+  language?: 'id' | 'en';
+}
+
 export const assistantService = {
-  chat(message: string): Promise<AssistantChatResponseDto> {
+  chat(message: string, options?: AssistantChatOptions): Promise<AssistantChatResponseDto> {
     return apiRequest<AssistantChatResponseDto>('/assistant/chat', {
       method: 'POST',
-      body: JSON.stringify({ message }),
+      body: JSON.stringify(options ? { message, ...options } : { message }),
     });
   },
   getStatus(): Promise<AIStatusDto> {

@@ -37,7 +37,9 @@ class Settings(BaseSettings):
     PRIVATE_STORAGE_DIR: str = Field(default="./private_storage")
 
     GEMINI_API_KEY: str = Field(default="")
+    GEMINI_MODEL: str = Field(default="gemini-2.5-flash")
     OPENAI_API_KEY: str = Field(default="")
+    OPENAI_MODEL: str = Field(default="gpt-4o-mini")
     GOOGLE_CLOUD_VISION_API_KEY: str = Field(default="")
 
     BPOM_SATUDATA_API_URL: str = Field(default="")

@@ -24,14 +24,26 @@ class AIStatusResponse(BaseModel):
     usage_summary: AIUsageSummary
 
 
+class AIChatMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(..., min_length=1, max_length=4000)
+
+
 class AIChatRequest(BaseModel):
     user_id: str = Field(..., min_length=1)
-    message: str = Field(..., min_length=1, max_length=1500)
+    message: str = Field(..., min_length=1, max_length=2000)
+    history: List[AIChatMessage] = Field(default_factory=list, max_length=24)
+    language: Literal["id", "en"] = Field(default="id")
     context_summary: Dict[str, Any] = Field(default_factory=dict)
     system_instructions: str = Field(
         default=(
-            "You are SkinWise AI Skincare Assistant. Answer concisely using ONLY the provided "
-            "user context and never fabricate clinical diagnoses, citations, or BPOM status."
+            "You are Lumi, SkinWise AI's general conversational AI assistant with deep expertise in skincare, "
+            "cosmetic ingredients (INCI), routines, and skin health. "
+            "For general questions (writing, brainstorming, translation, study, everyday topics), answer naturally, "
+            "helpfully, and directly in the user's language (Indonesian or English) without forcing skincare into unrelated topics. "
+            "For skincare and skin health topics: use verified SkinWise AI context when provided, explain clearly for everyday users, "
+            "distinguish established facts from possibilities/opinions, never fabricate product ingredients, BPOM status, clinical diagnoses, "
+            "or fake citations, and advise consulting a dermatologist or doctor for medical skin concerns."
         )
     )
 

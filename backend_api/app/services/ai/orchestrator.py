@@ -45,27 +45,29 @@ class AIOrchestrator:
         return bool(val and str(val).strip())
 
     def get_provider_availability(self) -> List[ProviderAvailability]:
+        openai_model = (getattr(self.settings, "OPENAI_MODEL", "gpt-4o-mini") or "gpt-4o-mini").strip()
+        gemini_model = (getattr(self.settings, "GEMINI_MODEL", "gemini-2.5-flash") or "gemini-2.5-flash").strip()
         return [
             ProviderAvailability(
                 name="openai",
                 capability="llm_chat",
                 configured=self._has_key("OPENAI_API_KEY"),
                 status="configured" if self._has_key("OPENAI_API_KEY") else "unconfigured",
-                model="gpt-4o-mini",
+                model=openai_model,
             ),
             ProviderAvailability(
                 name="gemini",
                 capability="llm_chat",
                 configured=self._has_key("GEMINI_API_KEY"),
                 status="configured" if self._has_key("GEMINI_API_KEY") else "unconfigured",
-                model="gemini-1.5-flash",
+                model=gemini_model,
             ),
             ProviderAvailability(
                 name="openai_vision",
                 capability="vision_analysis",
                 configured=self._has_key("OPENAI_API_KEY"),
                 status="configured" if self._has_key("OPENAI_API_KEY") else "unconfigured",
-                model="gpt-4o-mini",
+                model=openai_model,
             ),
             ProviderAvailability(
                 name="google_cloud_vision",
@@ -120,21 +122,48 @@ class AIOrchestrator:
             if errored:
                 self._error_count += 1
 
-    def _call_openai(self, req: AIChatRequest, api_key: str) -> str:
+    @staticmethod
+    def _trim_history(req: AIChatRequest, max_turns: int = 12, max_chars: int = 8000) -> List[Dict[str, str]]:
+        recent = list(req.history[-max_turns:])
+        kept: List[Dict[str, str]] = []
+        total = 0
+        for item in reversed(recent):
+            txt = item.content.strip()
+            if not txt:
+                continue
+            if total + len(txt) > max_chars and kept:
+                break
+            total += len(txt)
+            kept.append({"role": item.role, "content": txt})
+        kept.reverse()
+        return kept
+
+    def _build_system_prompt(self, req: AIChatRequest) -> str:
+        lang_hint = (
+            "Respond in natural Bahasa Indonesia unless the user writes in another language."
+            if req.language == "id"
+            else "Respond in natural English unless the user writes in another language."
+        )
+        return (
+            f"{req.system_instructions}\n"
+            f"Language preference: {lang_hint}\n"
+            f"Available SkinWise AI context (only use if relevant to the user's question; "
+            f"do not assume missing fields): {req.context_summary}"
+        )
+
+    def _call_openai(self, req: AIChatRequest, api_key: str, model_name: str) -> str:
+        messages: List[Dict[str, str]] = [{"role": "system", "content": self._build_system_prompt(req)}]
+        messages.extend(self._trim_history(req))
+        messages.append({"role": "user", "content": req.message.strip()})
         with httpx.Client(timeout=self.timeout_seconds) as client:
             resp = client.post(
                 "https://api.openai.com/v1/chat/completions",
                 headers={"Authorization": f"Bearer {api_key}"},
                 json={
-                    "model": "gpt-4o-mini",
-                    "messages": [
-                        {
-                            "role": "system",
-                            "content": f"{req.system_instructions} Context: {req.context_summary}",
-                        },
-                        {"role": "user", "content": req.message.strip()},
-                    ],
-                    "max_tokens": 450,
+                    "model": model_name,
+                    "messages": messages,
+                    "max_tokens": 1000,
+                    "temperature": 0.7,
                 },
             )
             resp.raise_for_status()
@@ -147,17 +176,28 @@ class AIOrchestrator:
             raise ValueError("Malformed OpenAI response: empty message content")
         return content.strip()
 
-    def _call_gemini(self, req: AIChatRequest, api_key: str) -> str:
+    def _call_gemini(self, req: AIChatRequest, api_key: str, model_name: str) -> str:
         url = (
-            "https://generativelanguage.googleapis.com/v1beta/models/"
-            "gemini-1.5-flash:generateContent"
+            f"https://generativelanguage.googleapis.com/v1beta/models/"
+            f"{model_name}:generateContent"
         )
-        prompt = f"{req.system_instructions}\nContext: {req.context_summary}\nUser: {req.message.strip()}"
+        contents: List[Dict[str, Any]] = []
+        for turn in self._trim_history(req):
+            contents.append(
+                {
+                    "role": "model" if turn["role"] == "assistant" else "user",
+                    "parts": [{"text": turn["content"]}],
+                }
+            )
+        contents.append({"role": "user", "parts": [{"text": req.message.strip()}]})
         with httpx.Client(timeout=self.timeout_seconds) as client:
             resp = client.post(
                 url,
                 headers={"x-goog-api-key": api_key},
-                json={"contents": [{"parts": [{"text": prompt}]}]},
+                json={
+                    "systemInstruction": {"parts": [{"text": self._build_system_prompt(req)}]},
+                    "contents": contents,
+                },
             )
             resp.raise_for_status()
             data: Dict[str, Any] = resp.json()
@@ -173,12 +213,14 @@ class AIOrchestrator:
         start = time.perf_counter()
         openai_key = (getattr(self.settings, "OPENAI_API_KEY", "") or "").strip()
         gemini_key = (getattr(self.settings, "GEMINI_API_KEY", "") or "").strip()
+        openai_model = (getattr(self.settings, "OPENAI_MODEL", "gpt-4o-mini") or "gpt-4o-mini").strip()
+        gemini_model = (getattr(self.settings, "GEMINI_MODEL", "gemini-2.5-flash") or "gemini-2.5-flash").strip()
 
         providers_to_try: List[tuple[str, str, str]] = []
         if openai_key:
-            providers_to_try.append(("openai", "gpt-4o-mini", openai_key))
+            providers_to_try.append(("openai", openai_model, openai_key))
         if gemini_key:
-            providers_to_try.append(("gemini", "gemini-1.5-flash", gemini_key))
+            providers_to_try.append(("gemini", gemini_model, gemini_key))
 
         if not providers_to_try:
             latency_ms = round((time.perf_counter() - start) * 1000, 2)
@@ -208,9 +250,9 @@ class AIOrchestrator:
                 attempts += 1
                 try:
                     reply = (
-                        self._call_openai(req, api_key)
+                        self._call_openai(req, api_key, model_name)
                         if provider_name == "openai"
-                        else self._call_gemini(req, api_key)
+                        else self._call_gemini(req, api_key, model_name)
                     )
                     latency_ms = round((time.perf_counter() - start) * 1000, 2)
                     self._record_metrics(connected=True, latency_ms=latency_ms, errored=False)

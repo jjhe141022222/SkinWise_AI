@@ -170,3 +170,142 @@ def test_ai_status_requires_auth_and_assistant_isolates_user_context(client):
     )
     assert chat_b.status_code == 200
     assert chat_b.json()["context_attached"]["active_routines_count"] == 0
+
+    # Privacy flag: include_skin_profile=False omits User A's personal routine/profile context
+    chat_priv = client.post(
+        "/api/v1/assistant/chat",
+        headers=hdr_a,
+        json={"message": "What is the capital of Japan?", "include_skin_profile": False, "language": "id"},
+    )
+    assert chat_priv.status_code == 200
+    assert chat_priv.json()["context_attached"]["active_routines_count"] == 0
+    assert chat_priv.json()["context_attached"]["skin_profile"] is None
+
+    # Invalid empty message must be rejected with 422
+    bad_req = client.post("/api/v1/assistant/chat", headers=hdr_a, json={"message": ""})
+    assert bad_req.status_code == 422
+
+
+def test_orchestrator_multiturn_history_and_gemini_fallback(monkeypatch):
+    from app.services.ai.schemas import AIChatMessage
+
+    settings = Settings(OPENAI_API_KEY="", GEMINI_API_KEY="gm-test-fake-key", GEMINI_MODEL="gemini-2.5-flash")
+    orch = AIOrchestrator(settings=settings, max_retries=0)
+    captured_payloads = []
+
+    class FakeResp:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {"candidates": [{"content": {"parts": [{"text": "Tentu! Ini ringkasan lanjutan."}]}}]}
+
+    class FakeClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def post(self, url, **kwargs):
+            captured_payloads.append({"url": url, "json": kwargs.get("json")})
+            return FakeResp()
+
+    monkeypatch.setattr(httpx, "Client", FakeClient)
+
+    res = orch.generate_chat_reply(
+        AIChatRequest(
+            user_id="u-2",
+            message="Ringkas poin kedua saja",
+            language="id",
+            history=[
+                AIChatMessage(role="user", content="Jelaskan 3 tips belajar efektif"),
+                AIChatMessage(role="assistant", content="1. Pomodoro 2. Active recall 3. Tidur cukup"),
+            ],
+        )
+    )
+    assert res.provider_status == "connected"
+    assert res.provider_name == "gemini"
+    assert len(captured_payloads) == 1
+    contents = captured_payloads[0]["json"]["contents"]
+    assert len(contents) == 3  # 2 history turns + 1 current user turn
+    assert contents[1]["role"] == "model"
+    assert "systemInstruction" in captured_payloads[0]["json"]
+
+
+def test_openai_quota_fallback_to_gemini_and_general_scenarios(monkeypatch):
+    from app.services.ai.schemas import AIChatMessage
+
+    settings = Settings(
+        OPENAI_API_KEY="sk-test-fake-key",
+        GEMINI_API_KEY="gm-test-fake-key",
+        OPENAI_MODEL="gpt-4o-mini",
+        GEMINI_MODEL="gemini-2.5-flash",
+    )
+    orch = AIOrchestrator(settings=settings, max_retries=0)
+    calls = []
+
+    class FakeResp:
+        def __init__(self, status_code: int, payload: dict):
+            self.status_code = status_code
+            self._payload = payload
+
+        def raise_for_status(self):
+            if self.status_code >= 400:
+                req = httpx.Request("POST", "https://api.openai.com/v1/chat/completions")
+                resp = httpx.Response(self.status_code, request=req)
+                raise httpx.HTTPStatusError("HTTP error", request=req, response=resp)
+
+        def json(self):
+            return self._payload
+
+    class FakeClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def post(self, url, **kwargs):
+            calls.append({"url": url, "json": kwargs.get("json")})
+            if "openai.com" in url:
+                return FakeResp(429, {})  # Quota exceeded on primary provider
+            return FakeResp(200, {"candidates": [{"content": {"parts": [{"text": "Jawaban umum dari Gemini."}]}}]})
+
+    monkeypatch.setattr(httpx, "Client", FakeClient)
+
+    general_prompts = [
+        "Jelaskan bagaimana artificial intelligence bekerja.",
+        "Apa perbedaan DNA dan RNA?",
+        "Apa fungsi API?",
+        "Apa fungsi niacinamide?",
+        "Bagaimana jika digabungkan dengan retinol?",
+        "Bantu saya membuat ide bisnis.",
+    ]
+    for prompt in general_prompts:
+        res = orch.generate_chat_reply(
+            AIChatRequest(
+                user_id="u-gen",
+                message=prompt,
+                language="id",
+                history=[AIChatMessage(role="user", content="Apa fungsi niacinamide?")] if "retinol" in prompt else [],
+                context_summary={"skin_profile": None, "active_routines_count": 0},
+            )
+        )
+        assert res.provider_status == "connected"
+        assert res.provider_name == "gemini"
+        assert res.model == "gemini-2.5-flash"
+
+    # Verify fallback sequence occurred (OpenAI 429 -> Gemini 200) and system prompt allows general topics
+    assert any("openai.com" in c["url"] for c in calls)
+    gemini_calls = [c for c in calls if "generativelanguage.googleapis.com" in c["url"]]
+    assert len(gemini_calls) == len(general_prompts)
+    sys_text = gemini_calls[0]["json"]["systemInstruction"]["parts"][0]["text"]
+    assert "without forcing skincare into unrelated topics" in sys_text
+    assert "'skin_profile': None" in sys_text

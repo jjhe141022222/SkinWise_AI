@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Bot, Send } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Bot, Check, Copy, Plus, RefreshCw, Send } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { LumiMascot } from '@/components/brand/LumiMascot';
 import { useAppState } from '@/store/useAppState';
@@ -7,31 +7,52 @@ import {
   assistantService,
   type AIStatusDto,
   type AssistantChatResponseDto,
+  type AssistantHistoryItem,
 } from '@/services/assistant-service';
+import { MarkdownText } from './MarkdownText';
 
 interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
   badge?: string;
   content: string;
+  isError?: boolean;
+  retryPrompt?: string;
 }
+
+const CHAT_STORAGE_KEY = 'skinwise_lumi_chat_session';
 
 const SUGGESTED_QUESTIONS_BY_LANG = {
   id: [
     'Bagaimana cara kerja Niacinamide untuk menjaga skin barrier?',
-    'Apa keterbatasan analisis kulit berbasis foto 2D?',
-    'Bahan apa saja yang cocok untuk kulit sensitif?',
+    'Bantu susun rutinitas pagi & malam untuk kulit berminyak dan berjerawat',
+    'Jelaskan cara kerja tabir surya (SPF) secara sederhana',
+    'Bantu saya menulis ringkasan catatan belajar yang rapi',
   ],
   en: [
-    'Explain how Niacinamide supports the stratum corneum barrier.',
-    'What are the limitations of 2D camera skin assessments?',
-    'Which ingredients in the catalog suit sensitive skin?',
+    'Explain how Niacinamide supports the skin barrier.',
+    'Build a gentle AM/PM routine for oily, acne-prone skin.',
+    'Explain how sunscreen SPF works in simple terms.',
+    'Help me brainstorm 5 clear study tips.',
   ],
 };
+
+function getWelcomeMessage(isId: boolean): ChatMessage {
+  return {
+    id: 'welcome',
+    role: 'assistant',
+    badge: isId ? 'Lumi AI · Asisten Umum & Skincare' : 'Lumi AI · General & Skincare Assistant',
+    content: isId
+      ? 'Halo! Aku **Lumi**, asisten AI di SkinWise AI. Kamu bisa bertanya apa saja — mulai dari pertanyaan umum, penulisan, terjemahan, hingga konsultasi bahan skincare (INCI), hasil scan, dan rutinitas harian. Silakan ketik pertanyaanmu di bawah!'
+      : "Hi! I'm **Lumi**, your AI assistant in SkinWise AI. Ask me anything — from general questions, writing, and translation to skincare ingredients (INCI), scan results, and daily routines!",
+  };
+}
 
 export const AssistantPage: React.FC = () => {
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
+  const [includeSkinProfile, setIncludeSkinProfile] = useState(true);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const [lastSendStatus, setLastSendStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const [lastContext, setLastContext] = useState<AssistantChatResponseDto['context_attached'] | null>(
     null
@@ -41,6 +62,7 @@ export const AssistantPage: React.FC = () => {
   const suggestedQuestions = SUGGESTED_QUESTIONS_BY_LANG[language];
   const [aiStatus, setAiStatus] = useState<AIStatusDto | null>(null);
   const isAuthenticated = Boolean(authUser);
+  const scrollEndRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (authInitializing) return;
@@ -54,27 +76,53 @@ export const AssistantPage: React.FC = () => {
       .catch(() => {});
   }, [authUser, authInitializing]);
 
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: 'welcome',
-      role: 'assistant',
-      badge: 'Context-Grounded Assistant',
-      content:
-        'Ask a skincare, ingredient, or routine question. When connected to a server LLM key, answers synthesize your live SkinProfile, facial analysis, active routines, and catalog data; otherwise the server reports unavailable status honestly.',
-    },
-  ]);
+  const [messages, setMessages] = useState<ChatMessage[]>(() => {
+    try {
+      const raw = window.sessionStorage.getItem(CHAT_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as ChatMessage[];
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return [getWelcomeMessage(language === 'id')];
+  });
 
-  const handleSend = async (text: string) => {
-    const q = text.trim();
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(messages.slice(-30)));
+    } catch {
+      // Ignore storage errors
+    }
+    scrollEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [messages, sending]);
+
+  const buildHistoryPayload = (source: ChatMessage[]): AssistantHistoryItem[] =>
+    source
+      .filter((m) => m.id !== 'welcome' && !m.isError)
+      .slice(-12)
+      .map((m) => ({ role: m.role, content: m.content }));
+
+  const sendWithHistory = async (promptText: string, baseMessages: ChatMessage[], appendUser: boolean) => {
+    const q = promptText.trim();
     if (!q || sending) return;
-    setMessages((prev) => [...prev, { id: `u-${Date.now()}`, role: 'user', content: q }]);
-    setInput('');
+    const nextMessages = appendUser
+      ? [...baseMessages, { id: `u-${Date.now()}`, role: 'user' as const, content: q }]
+      : baseMessages;
+    setMessages(nextMessages);
+    if (appendUser) setInput('');
     setLastSendStatus('idle');
     setSending(true);
     try {
-      const res = await assistantService.chat(q);
+      const history = buildHistoryPayload(baseMessages);
+      const res = await assistantService.chat(q, {
+        history,
+        include_skin_profile: includeSkinProfile,
+        language,
+      });
       setLastContext(res.context_attached);
-      setLastSendStatus('success');
+      setLastSendStatus(res.provider_status === 'connected' ? 'success' : 'error');
       setMessages((prev) => [
         ...prev,
         {
@@ -82,9 +130,13 @@ export const AssistantPage: React.FC = () => {
           role: 'assistant',
           badge:
             res.provider_status === 'connected'
-              ? `Live LLM (${res.provider_name})`
-              : `Provider Unavailable (${res.provider_name})`,
+              ? `Lumi AI (${res.provider_name}${res.model ? ` · ${res.model}` : ''})`
+              : isId
+                ? `Provider Tidak Tersedia (${res.provider_name})`
+                : `Provider Unavailable (${res.provider_name})`,
           content: res.reply,
+          isError: res.provider_status !== 'connected',
+          retryPrompt: res.provider_status !== 'connected' ? q : undefined,
         },
       ]);
     } catch (err) {
@@ -94,15 +146,57 @@ export const AssistantPage: React.FC = () => {
         {
           id: `e-${Date.now() + 1}`,
           role: 'assistant',
-          badge: 'Authentication / Request Error',
+          badge: isId ? 'Kesalahan Koneksi / Autentikasi' : 'Authentication / Request Error',
           content:
             err instanceof Error
               ? err.message
-              : 'Please sign in to query the personalized AI Skincare Assistant.',
+              : isId
+                ? 'Silakan login untuk menggunakan Lumi AI Assistant.'
+                : 'Please sign in to query the personalized AI Skincare Assistant.',
+          isError: true,
+          retryPrompt: q,
         },
       ]);
     } finally {
       setSending(false);
+    }
+  };
+
+  const handleSend = (text: string) => {
+    void sendWithHistory(text, messages, true);
+  };
+
+  const handleNewConversation = () => {
+    const fresh = [getWelcomeMessage(isId)];
+    setMessages(fresh);
+    setLastContext(null);
+    setLastSendStatus('idle');
+    try {
+      window.sessionStorage.removeItem(CHAT_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
+  const handleRegenerate = () => {
+    if (sending) return;
+    const lastUserIdx = [...messages].reverse().findIndex((m) => m.role === 'user');
+    if (lastUserIdx === -1) return;
+    const realUserIdx = messages.length - 1 - lastUserIdx;
+    const prompt = messages[realUserIdx].content;
+    const trimmed = messages.slice(0, realUserIdx + 1);
+    const priorHistoryMessages = messages.slice(0, realUserIdx);
+    setMessages(trimmed);
+    void sendWithHistory(prompt, priorHistoryMessages, true);
+  };
+
+  const handleCopy = async (id: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedId(id);
+      window.setTimeout(() => setCopiedId((c) => (c === id ? null : c)), 1500);
+    } catch {
+      // Ignore clipboard permission errors
     }
   };
 
@@ -119,10 +213,34 @@ export const AssistantPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="AI Skincare Assistant"
-        description="Context-aware assistant grounded in your authenticated SkinProfile, facial analysis, active routines, and verified ingredient monographs."
-        badge="MODULAR LLM ADAPTER"
-        breadcrumbs={[{ label: 'Intelligence & Vault' }, { label: 'AI Skincare Assistant' }]}
+        title={isId ? 'Lumi AI Assistant' : 'Lumi AI Assistant'}
+        description={
+          isId
+            ? 'Asisten AI serbaguna dengan keahlian khusus skincare, kandungan INCI, rutinitas harian, dan kesehatan kulit.'
+            : 'General conversational AI assistant specialized in skincare, INCI ingredients, routines, and skin health.'
+        }
+        badge={isId ? 'GENERAL AI × SKINCARE' : 'GENERAL AI × SKINCARE'}
+        breadcrumbs={[{ label: isId ? 'Asisten Lumi' : 'Lumi Assistant' }, { label: 'Chat' }]}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--sw-border)] bg-[var(--sw-surface)] px-3 py-1 text-[11px] font-semibold text-[var(--sw-text-primary)]">
+              <input
+                type="checkbox"
+                checked={includeSkinProfile}
+                onChange={(e) => setIncludeSkinProfile(e.target.checked)}
+              />
+              <span>{isId ? 'Personalisasi Skin Profile' : 'Use Skin Profile'}</span>
+            </label>
+            <button
+              type="button"
+              onClick={handleNewConversation}
+              className="inline-flex items-center gap-1 rounded-full border border-[var(--sw-border-accent)] bg-[var(--sw-surface)] px-3 py-1 text-[11px] font-semibold text-[var(--sw-text-primary)] hover:bg-[var(--sw-surface-active)]"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>{isId ? 'Percakapan Baru' : 'New Chat'}</span>
+            </button>
+          </div>
+        }
       />
 
       <div className="clinical-card p-5 space-y-4">
@@ -166,25 +284,72 @@ export const AssistantPage: React.FC = () => {
           </div>
         )}
 
-        <div className="max-h-[380px] space-y-3 overflow-y-auto pr-1">
-          {messages.map((m) => (
-            <div
-              key={m.id}
-              className={`rounded-clinical border p-3.5 text-xs ${
-                m.role === 'user'
-                  ? 'ml-auto max-w-xl border-[#5369D9] bg-[#5369D9] text-white'
-                  : 'max-w-2xl border-border bg-beige/40 text-ink'
-              }`}
-            >
-              {m.role === 'assistant' && (
-                <div className="mb-1.5 flex items-center gap-2">
-                  <Bot className="h-3.5 w-3.5 text-forest" />
-                  <span className="font-semibold text-forest">{m.badge}</span>
-                </div>
-              )}
-              <p className="leading-relaxed">{m.content}</p>
+        <div className="max-h-[420px] space-y-3 overflow-y-auto pr-1">
+          {messages.map((m, idx) => {
+            const isLastAssistant = m.role === 'assistant' && idx === messages.length - 1 && m.id !== 'welcome';
+            return (
+              <div
+                key={m.id}
+                className={`rounded-clinical border p-3.5 text-xs ${
+                  m.role === 'user'
+                    ? 'ml-auto max-w-xl border-[#5369D9] bg-[#5369D9] text-white'
+                    : 'max-w-2xl border-[var(--sw-border)] bg-[var(--sw-surface-elevated)] text-[var(--sw-text-primary)]'
+                }`}
+              >
+                {m.role === 'assistant' && (
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Bot className="h-3.5 w-3.5 text-[var(--sw-text-accent)]" />
+                      <span className="font-semibold text-[var(--sw-text-accent)]">{m.badge}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleCopy(m.id, m.content)}
+                        className="inline-flex items-center gap-1 text-[10px] font-semibold text-[var(--sw-text-muted)] hover:text-[var(--sw-text-primary)]"
+                      >
+                        {copiedId === m.id ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                        <span>{copiedId === m.id ? (isId ? 'Disalin' : 'Copied') : isId ? 'Salin' : 'Copy'}</span>
+                      </button>
+                      {isLastAssistant && (
+                        <button
+                          type="button"
+                          onClick={handleRegenerate}
+                          disabled={sending}
+                          className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#5369D9] hover:underline disabled:opacity-50"
+                        >
+                          <RefreshCw className="h-3 w-3" />
+                          <span>{isId ? 'Buat Ulang' : 'Regenerate'}</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+                {m.role === 'assistant' ? (
+                  <MarkdownText content={m.content} />
+                ) : (
+                  <p className="whitespace-pre-wrap leading-relaxed">{m.content}</p>
+                )}
+                {m.isError && m.retryPrompt && (
+                  <button
+                    type="button"
+                    onClick={() => handleSend(m.retryPrompt!)}
+                    disabled={sending}
+                    className="mt-2 inline-flex items-center gap-1 rounded-full border border-[#5369D9]/50 px-2.5 py-0.5 text-[11px] font-semibold text-[#5369D9] hover:bg-[#5369D9] hover:text-white"
+                  >
+                    <RefreshCw className="h-3 w-3" />
+                    <span>{isId ? 'Coba Lagi' : 'Retry'}</span>
+                  </button>
+                )}
+              </div>
+            );
+          })}
+          {sending && (
+            <div className="max-w-xs rounded-clinical border border-[var(--sw-border)] bg-[var(--sw-surface-elevated)] px-3.5 py-2.5 text-xs text-[var(--sw-text-secondary)]">
+              {isId ? 'Lumi sedang mengetik jawaban...' : 'Lumi is thinking...'}
             </div>
-          ))}
+          )}
+          <div ref={scrollEndRef} />
         </div>
 
         <div className="flex flex-wrap gap-1.5">
