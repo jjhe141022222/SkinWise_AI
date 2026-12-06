@@ -309,3 +309,54 @@ def test_openai_quota_fallback_to_gemini_and_general_scenarios(monkeypatch):
     sys_text = gemini_calls[0]["json"]["systemInstruction"]["parts"][0]["text"]
     assert "without forcing skincare into unrelated topics" in sys_text
     assert "'skin_profile': None" in sys_text
+
+
+def test_orchestrator_detects_gemini_from_env_even_if_settings_cached(monkeypatch):
+    from app.core.config import get_settings
+
+    # Simulate get_settings() cached before GEMINI_API_KEY was present in os.environ
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    get_settings.cache_clear()
+    cached = get_settings()
+    assert cached.GEMINI_API_KEY == ""
+
+    # Now set GEMINI_API_KEY in environment without clearing get_settings cache
+    monkeypatch.setenv("GEMINI_API_KEY", "gm-runtime-env-test-key")
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-2.5-flash")
+
+    orch = AIOrchestrator(max_retries=0)
+    status = orch.get_status()
+    assert status.overall_status == "ready"
+    gemini_provider = next(p for p in status.providers if p.name == "gemini")
+    assert gemini_provider.configured is True
+    assert gemini_provider.status == "configured"
+    assert gemini_provider.model == "gemini-2.5-flash"
+
+    class FakeResp:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {"candidates": [{"content": {"parts": [{"text": "Gemini ready from env."}]}}]}
+
+    class FakeClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def post(self, url, **kwargs):
+            return FakeResp()
+
+    monkeypatch.setattr(httpx, "Client", FakeClient)
+    res = orch.generate_chat_reply(AIChatRequest(user_id="u-env", message="Halo", language="id"))
+    assert res.provider_status == "connected"
+    assert res.provider_name == "gemini"
+    assert res.model == "gemini-2.5-flash"
+
+    get_settings.cache_clear()

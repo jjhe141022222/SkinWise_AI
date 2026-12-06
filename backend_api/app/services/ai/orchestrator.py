@@ -1,4 +1,5 @@
 import logging
+import os
 import threading
 import time
 from typing import Any, Dict, List, Optional
@@ -40,13 +41,19 @@ class AIOrchestrator:
     def settings(self) -> Settings:
         return self._settings_override or get_settings()
 
-    def _has_key(self, attr: str) -> bool:
+    def _get_setting_value(self, attr: str, default: str = "") -> str:
         val = getattr(self.settings, attr, "")
-        return bool(val and str(val).strip())
+        cleaned = str(val).strip() if val is not None else ""
+        if not cleaned and self._settings_override is None:
+            cleaned = os.environ.get(attr, "").strip()
+        return cleaned or default
+
+    def _has_key(self, attr: str) -> bool:
+        return bool(self._get_setting_value(attr))
 
     def get_provider_availability(self) -> List[ProviderAvailability]:
-        openai_model = (getattr(self.settings, "OPENAI_MODEL", "gpt-4o-mini") or "gpt-4o-mini").strip()
-        gemini_model = (getattr(self.settings, "GEMINI_MODEL", "gemini-2.5-flash") or "gemini-2.5-flash").strip()
+        openai_model = self._get_setting_value("OPENAI_MODEL", "gpt-4o-mini")
+        gemini_model = self._get_setting_value("GEMINI_MODEL", "gemini-2.5-flash")
         return [
             ProviderAvailability(
                 name="openai",
@@ -211,10 +218,10 @@ class AIOrchestrator:
 
     def generate_chat_reply(self, req: AIChatRequest) -> AIChatResult:
         start = time.perf_counter()
-        openai_key = (getattr(self.settings, "OPENAI_API_KEY", "") or "").strip()
-        gemini_key = (getattr(self.settings, "GEMINI_API_KEY", "") or "").strip()
-        openai_model = (getattr(self.settings, "OPENAI_MODEL", "gpt-4o-mini") or "gpt-4o-mini").strip()
-        gemini_model = (getattr(self.settings, "GEMINI_MODEL", "gemini-2.5-flash") or "gemini-2.5-flash").strip()
+        openai_key = self._get_setting_value("OPENAI_API_KEY")
+        gemini_key = self._get_setting_value("GEMINI_API_KEY")
+        openai_model = self._get_setting_value("OPENAI_MODEL", "gpt-4o-mini")
+        gemini_model = self._get_setting_value("GEMINI_MODEL", "gemini-2.5-flash")
 
         providers_to_try: List[tuple[str, str, str]] = []
         if openai_key:
