@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   DEMO_ASSESSMENTS,
   DEMO_COLLECTION,
@@ -51,92 +51,122 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
-  const setThemePreference = (pref: ThemePreference) => {
+  const setThemePreference = useCallback((pref: ThemePreference) => {
     setThemePreferenceState(pref);
     persistThemePreference(pref);
-  };
+  }, []);
 
-  const toggleTheme = () => {
-    const next: ThemePreference =
-      themePreference === 'dark' ? 'light' : themePreference === 'light' ? 'system' : 'dark';
-    setThemePreference(next);
-  };
+  const toggleTheme = useCallback(() => {
+    setThemePreferenceState((prev) => {
+      const next: ThemePreference = prev === 'dark' ? 'light' : prev === 'light' ? 'system' : 'dark';
+      persistThemePreference(next);
+      return next;
+    });
+  }, []);
 
-  const updateProfile = (patch: Partial<SkinProfile>) => {
+  const updateProfile = useCallback((patch: Partial<SkinProfile>) => {
     setProfile((prev) => ({ ...prev, ...patch }));
-  };
+  }, []);
 
-  const addCustomProduct = (product: ProductRecord) => {
+  const addCustomProduct = useCallback((product: ProductRecord) => {
     setProducts((prev) => [product, ...prev.filter((p) => p.id !== product.id)]);
     setActiveFormulaProductId(product.id);
-  };
+  }, []);
 
-  const addToCollection = (item: CollectionItem) => {
+  const addToCollection = useCallback((item: CollectionItem) => {
     setCollection((prev) => [item, ...prev.filter((c) => c.id !== item.id)]);
-  };
+  }, []);
 
-  const toggleArchiveCollection = (id: string) => {
+  const toggleArchiveCollection = useCallback((id: string) => {
     setCollection((prev) =>
       prev.map((c) => (c.id === id ? { ...c, archived: !c.archived } : c))
     );
-  };
+  }, []);
 
-  const removeFromCollection = (id: string) => {
+  const removeFromCollection = useCallback((id: string) => {
     setCollection((prev) => prev.filter((c) => c.id !== id));
-  };
+  }, []);
 
-  const addAssessment = (record: SkinAssessmentRecord) => {
+  const addAssessment = useCallback((record: SkinAssessmentRecord) => {
     setAssessments((prev) => [record, ...prev]);
-  };
+  }, []);
 
-  const addProgressEntry = (entry: ProgressEntry) => {
+  const addProgressEntry = useCallback((entry: ProgressEntry) => {
     setProgressEntries((prev) => [...prev, entry]);
-  };
+  }, []);
 
-  const dismissToast = (id: string) => {
+  const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
-  };
+  }, []);
 
-  const pushToast = (title: string, variant: ToastMessage['variant'] = 'info') => {
+  const pushToast = useCallback((title: string, variant: ToastMessage['variant'] = 'info') => {
     const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     setToasts((prev) => [...prev.slice(-3), { id, title, variant }]);
     setTimeout(() => {
       dismissToast(id);
     }, 3600);
-  };
+  }, [dismissToast]);
 
-  const activeFormulaProduct =
-    products.find((p) => p.id === activeFormulaProductId) || products[0];
+  const activeFormulaProduct = useMemo(
+    () => products.find((p) => p.id === activeFormulaProductId) || products[0],
+    [products, activeFormulaProductId],
+  );
+
+  const contextValue = useMemo(
+    () => ({
+      theme,
+      themePreference,
+      setThemePreference,
+      toggleTheme,
+      demoMode,
+      profile,
+      updateProfile,
+      products,
+      addCustomProduct,
+      activeFormulaProduct,
+      setActiveFormulaProductId,
+      collection,
+      addToCollection,
+      toggleArchiveCollection,
+      removeFromCollection,
+      routines,
+      setRoutines,
+      assessments,
+      addAssessment,
+      progressEntries,
+      addProgressEntry,
+      toasts,
+      pushToast,
+      dismissToast,
+    }),
+    [
+      theme,
+      themePreference,
+      setThemePreference,
+      toggleTheme,
+      demoMode,
+      profile,
+      updateProfile,
+      products,
+      addCustomProduct,
+      activeFormulaProduct,
+      collection,
+      addToCollection,
+      toggleArchiveCollection,
+      removeFromCollection,
+      routines,
+      assessments,
+      addAssessment,
+      progressEntries,
+      addProgressEntry,
+      toasts,
+      pushToast,
+      dismissToast,
+    ],
+  );
 
   return (
-    <AppStateContext.Provider
-      value={{
-        theme,
-        themePreference,
-        setThemePreference,
-        toggleTheme,
-        demoMode,
-        profile,
-        updateProfile,
-        products,
-        addCustomProduct,
-        activeFormulaProduct,
-        setActiveFormulaProductId,
-        collection,
-        addToCollection,
-        toggleArchiveCollection,
-        removeFromCollection,
-        routines,
-        setRoutines,
-        assessments,
-        addAssessment,
-        progressEntries,
-        addProgressEntry,
-        toasts,
-        pushToast,
-        dismissToast,
-      }}
-    >
+    <AppStateContext.Provider value={contextValue}>
       {children}
     </AppStateContext.Provider>
   );

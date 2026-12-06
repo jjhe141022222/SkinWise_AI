@@ -63,14 +63,20 @@ def get_catalog_facets(
     db: Session = Depends(get_db),
 ):
     query = apply_product_visibility_filter(
-        db.query(Product),
+        db.query(
+            Product.brand,
+            Product.normalized_brand,
+            Product.category,
+            Product.normalized_category,
+            Product.verification_state,
+        ),
         user_id=current_user.id if current_user else None,
         include_demo=True,
     )
     rows = query.all()
-    brands = sorted({r.normalized_brand or r.brand for r in rows if r.brand})
-    categories = sorted({r.normalized_category or r.category for r in rows if r.category})
-    verification_states = sorted({r.verification_state for r in rows if r.verification_state})
+    brands = sorted({norm_b or b for b, norm_b, _, _, _ in rows if b})
+    categories = sorted({norm_c or c for _, _, c, norm_c, _ in rows if c})
+    verification_states = sorted({vs for _, _, _, _, vs in rows if vs})
     return {
         "total_visible_products": len(rows),
         "brands": brands,

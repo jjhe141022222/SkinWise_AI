@@ -76,6 +76,10 @@ export interface ProductComparisonResponseDto {
   disclaimer: string;
 }
 
+const CATALOG_CACHE_TTL_MS = 30_000;
+const _listCache = new Map<string, { expiresAt: number; promise: Promise<CatalogProductDto[]> }>();
+let _facetsCache: { expiresAt: number; promise: Promise<CatalogFacetsDto> } | null = null;
+
 export const productService = {
   list(params: {
     q?: string;
@@ -98,11 +102,30 @@ export const productService = {
       }
     });
     const suffix = qs.toString() ? `?${qs.toString()}` : '';
-    return apiRequest<CatalogProductDto[]>(`/products${suffix}`);
+    const now = Date.now();
+    const cached = _listCache.get(suffix);
+    if (cached && cached.expiresAt > now) {
+      return cached.promise;
+    }
+    const promise = apiRequest<CatalogProductDto[]>(`/products${suffix}`).catch((err) => {
+      _listCache.delete(suffix);
+      throw err;
+    });
+    _listCache.set(suffix, { expiresAt: now + CATALOG_CACHE_TTL_MS, promise });
+    return promise;
   },
 
   facets(): Promise<CatalogFacetsDto> {
-    return apiRequest<CatalogFacetsDto>('/products/facets');
+    const now = Date.now();
+    if (_facetsCache && _facetsCache.expiresAt > now) {
+      return _facetsCache.promise;
+    }
+    const promise = apiRequest<CatalogFacetsDto>('/products/facets').catch((err) => {
+      _facetsCache = null;
+      throw err;
+    });
+    _facetsCache = { expiresAt: now + CATALOG_CACHE_TTL_MS, promise };
+    return promise;
   },
 
   autocomplete(q: string): Promise<{ items: Array<{ id: string; name: string; brand: string; category: string }> }> {

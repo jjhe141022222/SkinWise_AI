@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { LUMI_FEATURE_GUIDES } from '@/data/lumiFeatureGuides';
 import { LumiGuideContext, type TourStatus, type WelcomeStatus } from './useLumiGuide';
 
@@ -264,42 +264,76 @@ export const LumiGuideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setSplashOpen(true);
   }, [updateQuest]);
 
+  const value = useMemo(
+    () => ({
+      splashOpen,
+      isReturningUser,
+      welcomeOpen,
+      welcomeStatus: quest.welcomeStatus,
+      tourOpen,
+      activeIndex,
+      tourStatus: quest.tourStatus,
+      exploredRoutes: quest.exploredRoutes,
+      soundEnabled: quest.soundEnabled,
+      showLumiGreeting: quest.showLumiGreeting,
+      showDecorations: quest.showDecorations,
+      reduceAnimations: quest.reduceAnimations,
+      dailyCheckedMissionIds: quest.dailyCheckedMissionIds,
+      replayingRoute,
+      openSplash,
+      closeSplash,
+      openWelcome,
+      closeWelcome,
+      openTour,
+      openTourForRoute,
+      closeTour,
+      setActiveIndex,
+      markFeatureExplored,
+      replayFeatureWelcome,
+      clearReplayingRoute,
+      toggleSound,
+      toggleLumiGreeting,
+      toggleDecorations,
+      toggleReduceAnimations,
+      toggleDailyMission,
+      resetQuest,
+    }),
+    [
+      splashOpen,
+      isReturningUser,
+      welcomeOpen,
+      quest.welcomeStatus,
+      tourOpen,
+      activeIndex,
+      quest.tourStatus,
+      quest.exploredRoutes,
+      quest.soundEnabled,
+      quest.showLumiGreeting,
+      quest.showDecorations,
+      quest.reduceAnimations,
+      quest.dailyCheckedMissionIds,
+      replayingRoute,
+      openSplash,
+      closeSplash,
+      openWelcome,
+      closeWelcome,
+      openTour,
+      openTourForRoute,
+      closeTour,
+      markFeatureExplored,
+      replayFeatureWelcome,
+      clearReplayingRoute,
+      toggleSound,
+      toggleLumiGreeting,
+      toggleDecorations,
+      toggleReduceAnimations,
+      toggleDailyMission,
+      resetQuest,
+    ],
+  );
+
   return (
-    <LumiGuideContext.Provider
-      value={{
-        splashOpen,
-        isReturningUser,
-        welcomeOpen,
-        welcomeStatus: quest.welcomeStatus,
-        tourOpen,
-        activeIndex,
-        tourStatus: quest.tourStatus,
-        exploredRoutes: quest.exploredRoutes,
-        soundEnabled: quest.soundEnabled,
-        showLumiGreeting: quest.showLumiGreeting,
-        showDecorations: quest.showDecorations,
-        reduceAnimations: quest.reduceAnimations,
-        dailyCheckedMissionIds: quest.dailyCheckedMissionIds,
-        replayingRoute,
-        openSplash,
-        closeSplash,
-        openWelcome,
-        closeWelcome,
-        openTour,
-        openTourForRoute,
-        closeTour,
-        setActiveIndex,
-        markFeatureExplored,
-        replayFeatureWelcome,
-        clearReplayingRoute,
-        toggleSound,
-        toggleLumiGreeting,
-        toggleDecorations,
-        toggleReduceAnimations,
-        toggleDailyMission,
-        resetQuest,
-      }}
-    >
+    <LumiGuideContext.Provider value={value}>
       {children}
     </LumiGuideContext.Provider>
   );
