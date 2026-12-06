@@ -1,8 +1,14 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Bot, Check, Copy, Plus, RefreshCw, Send } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { LumiMascot } from '@/components/brand/LumiMascot';
 import { LittleBubbleBreak } from '@/components/lumi/LittleBubbleBreak';
+import { LumiMaintenanceCard } from '@/components/lumi/LumiMaintenanceCard';
+import {
+  classifyChatFailureToMaintenance,
+  evaluateAiStatusForMaintenance,
+  type MaintenanceReason,
+} from '@/components/lumi/lumiMaintenanceHelper';
 import type { BubbleBreakCondition } from '@/components/lumi/littleBubbleBreakCopy';
 import { ApiClientError } from '@/services/api-client';
 import { useAppState } from '@/store/useAppState';
@@ -65,20 +71,80 @@ export const AssistantPage: React.FC = () => {
   const isId = language === 'id';
   const suggestedQuestions = SUGGESTED_QUESTIONS_BY_LANG[language];
   const [aiStatus, setAiStatus] = useState<AIStatusDto | null>(null);
+  const [maintenanceReason, setMaintenanceReason] = useState<MaintenanceReason | null>(null);
+  const [checkingStatus, setCheckingStatus] = useState(false);
+  const checkingStatusRef = useRef(false);
+  const autoPollAttemptsRef = useRef(0);
   const isAuthenticated = Boolean(authUser);
+  const isMaintenanceActive = Boolean(maintenanceReason);
   const scrollEndRef = useRef<HTMLDivElement | null>(null);
+
+  const checkAiStatus = useCallback(
+    async (isManualRetry = false) => {
+      if (!authUser) {
+        setAiStatus(null);
+        setMaintenanceReason(null);
+        return;
+      }
+      if (checkingStatusRef.current) return;
+      checkingStatusRef.current = true;
+      setCheckingStatus(true);
+      try {
+        const st = await assistantService.getStatus();
+        setAiStatus(st);
+        const evalResult = evaluateAiStatusForMaintenance(st);
+        if (evalResult.inMaintenance) {
+          setMaintenanceReason(evalResult.reason);
+        } else {
+          setMaintenanceReason(null);
+          autoPollAttemptsRef.current = 0;
+          if (isManualRetry) {
+            setLastSendStatus('idle');
+            setLastErrorCondition(null);
+          }
+        }
+      } catch (err) {
+        if (err instanceof ApiClientError) {
+          if (err.code === 'NETWORK_ERROR' && !isManualRetry) {
+            // Do not mark provider permanently down on a transient network error
+            return;
+          }
+          if (err.status >= 500 || err.code === 'BACKEND_UNAVAILABLE') {
+            setMaintenanceReason('server_unavailable');
+          }
+        }
+      } finally {
+        checkingStatusRef.current = false;
+        setCheckingStatus(false);
+      }
+    },
+    [authUser],
+  );
 
   useEffect(() => {
     if (authInitializing) return;
     if (!authUser) {
       setAiStatus(null);
+      setMaintenanceReason(null);
       return;
     }
-    assistantService
-      .getStatus()
-      .then(setAiStatus)
-      .catch(() => {});
-  }, [authUser, authInitializing]);
+    void checkAiStatus(false);
+  }, [authUser, authInitializing, checkAiStatus]);
+
+  // Bounded automatic recovery check while in maintenance mode (max 6 checks, every 20s)
+  useEffect(() => {
+    if (!isMaintenanceActive || !authUser) return;
+    if (autoPollAttemptsRef.current >= 6) return;
+    const timer = window.setInterval(() => {
+      if (autoPollAttemptsRef.current >= 6) {
+        window.clearInterval(timer);
+        return;
+      }
+      autoPollAttemptsRef.current += 1;
+      void checkAiStatus(false);
+    }, 20000);
+    return () => window.clearInterval(timer);
+  }, [isMaintenanceActive, authUser, checkAiStatus]);
 
   const [messages, setMessages] = useState<ChatMessage[]>(() => {
     try {
@@ -129,6 +195,10 @@ export const AssistantPage: React.FC = () => {
       setLastContext(res.context_attached);
       setLastSendStatus(res.provider_status === 'connected' ? 'success' : 'error');
       if (res.provider_status !== 'connected') {
+        const classified = classifyChatFailureToMaintenance(res.error_code);
+        if (classified.triggerMaintenance) {
+          setMaintenanceReason(classified.reason);
+        }
         const ec = (res.error_code || '').toLowerCase();
         if (ec.includes('timeout')) {
           setLastErrorCondition('TIMEOUT');
@@ -139,6 +209,8 @@ export const AssistantPage: React.FC = () => {
         } else {
           setLastErrorCondition('AI_PROVIDER_UNAVAILABLE');
         }
+      } else {
+        setMaintenanceReason(null);
       }
       setMessages((prev) => [
         ...prev,
@@ -149,9 +221,14 @@ export const AssistantPage: React.FC = () => {
             res.provider_status === 'connected'
               ? `Lumi AI (${res.provider_name}${res.model ? ` · ${res.model}` : ''})`
               : isId
-                ? `Provider Tidak Tersedia (${res.provider_name})`
-                : `Provider Unavailable (${res.provider_name})`,
-          content: res.reply,
+                ? 'Lumi Sedang Pemulihan'
+                : 'Lumi Recovering',
+          content:
+            res.provider_status === 'connected'
+              ? res.reply
+              : isId
+                ? 'Lumi sedang beristirahat sebentar karena layanan AI belum siap. Riwayat percakapanmu tetap aman dan dapat dilanjutkan setelah Lumi pulih.'
+                : 'Lumi is taking a short break while the AI service recovers. Your conversation history is safely preserved.',
           isError: res.provider_status !== 'connected',
           retryPrompt: res.provider_status !== 'connected' ? q : undefined,
         },
@@ -159,6 +236,10 @@ export const AssistantPage: React.FC = () => {
     } catch (err) {
       setLastSendStatus('error');
       if (err instanceof ApiClientError) {
+        const classified = classifyChatFailureToMaintenance(err.code, err.status);
+        if (classified.triggerMaintenance) {
+          setMaintenanceReason(classified.reason);
+        }
         if (err.code === 'NETWORK_ERROR') {
           setLastErrorCondition('NETWORK_ERROR');
         } else if (err.code === 'REQUEST_TIMEOUT') {
@@ -275,6 +356,14 @@ export const AssistantPage: React.FC = () => {
         }
       />
 
+      {isMaintenanceActive && maintenanceReason && (
+        <LumiMaintenanceCard
+          reason={maintenanceReason}
+          checking={checkingStatus}
+          onRetry={() => void checkAiStatus(true)}
+        />
+      )}
+
       <div className="clinical-card p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-clinical border border-[var(--sw-border)] bg-[var(--sw-surface-elevated)] p-3">
           <div className="flex items-center gap-3">
@@ -295,9 +384,11 @@ export const AssistantPage: React.FC = () => {
           <span className="rounded-full border border-[var(--sw-border-accent)] bg-[var(--sw-surface)] px-3 py-1 text-[11px] font-semibold text-[var(--sw-text-accent)]">
             {!isAuthenticated
               ? 'Sign in for personalized context'
-              : aiStatus?.overall_status === 'ready'
-              ? 'LLM Provider Ready'
-              : 'Fallback Mode (External LLM Unconfigured)'}
+              : isMaintenanceActive
+                ? 'Lumi sedang dalam pemulihan.'
+                : aiStatus?.overall_status === 'ready'
+                  ? 'LLM Provider Ready'
+                  : 'Memeriksa Status AI...'}
           </span>
         </div>
 
@@ -347,7 +438,7 @@ export const AssistantPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={handleRegenerate}
-                          disabled={sending}
+                          disabled={sending || isMaintenanceActive}
                           className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#5369D9] hover:underline disabled:opacity-50"
                         >
                           <RefreshCw className="h-3 w-3" />
@@ -389,8 +480,9 @@ export const AssistantPage: React.FC = () => {
             <button
               key={q}
               type="button"
+              disabled={sending || isMaintenanceActive}
               onClick={() => handleSend(q)}
-              className="rounded-md border border-border bg-surface px-2.5 py-1.5 text-[11px] font-medium text-ink-muted hover:border-sage/50 hover:text-ink"
+              className="rounded-md border border-border bg-surface px-2.5 py-1.5 text-[11px] font-medium text-ink-muted hover:border-sage/50 hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
             >
               {q}
             </button>
@@ -400,25 +492,32 @@ export const AssistantPage: React.FC = () => {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            handleSend(input);
+            if (!isMaintenanceActive) {
+              handleSend(input);
+            }
           }}
           className="flex gap-2"
         >
           <input
             type="text"
             value={input}
+            disabled={sending || isMaintenanceActive}
             onChange={(e) => setInput(e.target.value)}
             placeholder={
-              isId
-                ? 'Tanyakan tentang bahan aktif, hasil scan, atau rutinitas...'
-                : 'Ask about an ingredient, analysis result, or routine...'
+              isMaintenanceActive
+                ? isId
+                  ? 'Chat dinonaktifkan sementara — Lumi sedang dalam pemulihan.'
+                  : 'Chat temporarily paused while Lumi recovers.'
+                : isId
+                  ? 'Tanyakan tentang bahan aktif, hasil scan, atau rutinitas...'
+                  : 'Ask about an ingredient, analysis result, or routine...'
             }
-            className="flex-1 rounded-clinical border border-border bg-surface px-3 py-2 text-xs text-ink"
+            className="flex-1 rounded-clinical border border-border bg-surface px-3 py-2 text-xs text-ink disabled:cursor-not-allowed disabled:opacity-60"
           />
           <button
             type="submit"
-            disabled={sending || !input.trim()}
-            className="inline-flex items-center gap-1.5 rounded-clinical bg-[#5369D9] px-4 py-2 text-xs font-semibold text-white hover:bg-[#35BDB5] disabled:opacity-50"
+            disabled={sending || isMaintenanceActive || !input.trim()}
+            className="inline-flex items-center gap-1.5 rounded-clinical bg-[#5369D9] px-4 py-2 text-xs font-semibold text-white hover:bg-[#35BDB5] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Send className="h-3.5 w-3.5" />
             <span>{sending ? (isId ? 'Mengirim...' : 'Sending...') : isId ? 'Kirim' : 'Send'}</span>
@@ -426,7 +525,7 @@ export const AssistantPage: React.FC = () => {
         </form>
       </div>
 
-      {lastSendStatus === 'error' && lastErrorCondition && (
+      {!isMaintenanceActive && lastSendStatus === 'error' && lastErrorCondition && (
         <LittleBubbleBreak
           condition={lastErrorCondition}
           compact

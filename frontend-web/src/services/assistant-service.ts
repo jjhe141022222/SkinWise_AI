@@ -36,6 +36,11 @@ export interface AIStatusDto {
     error_count: number;
     avg_latency_ms: number;
   };
+  diagnostics?: {
+    gemini_api_key_configured: boolean;
+    gemini_model: string;
+    provider_status: 'configured' | 'unconfigured';
+  } | null;
 }
 
 export interface AssistantHistoryItem {
