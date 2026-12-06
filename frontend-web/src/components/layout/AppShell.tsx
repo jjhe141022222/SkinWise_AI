@@ -28,7 +28,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
   return (
     <LumiGuideProvider>
-      <div className="relative flex min-h-screen overflow-x-clip bg-canvas text-ink">
+      <div className="relative flex min-h-screen overflow-x-clip bg-transparent text-ink">
         {/* Lazy-loaded Interactive 3D Ocean Jelly Background with static fallback */}
         <Suspense fallback={<OceanBackground />}>
           <Ocean3DScene />

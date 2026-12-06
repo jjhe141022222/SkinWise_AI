@@ -338,7 +338,7 @@ export const SettingsPage: React.FC = () => {
             <button
               type="button"
               onClick={toggleSound}
-              className="inline-flex items-center gap-1.5 rounded-clinical border border-[var(--sw-border)] bg-[var(--sw-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--sw-text-secondary)] hover:border-[var(--sw-border-accent)] hover:text-white"
+              className="inline-flex items-center gap-1.5 rounded-clinical border border-[var(--sw-border)] bg-[var(--sw-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--sw-text-secondary)] hover:border-[var(--sw-border-accent)] hover:text-[var(--sw-text-primary)]"
             >
               {soundEnabled ? (
                 <Volume2 className="h-3.5 w-3.5 text-[var(--sw-text-accent)]" />

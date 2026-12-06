@@ -1,10 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, Camera, RefreshCw, Sparkles, Trash2, Upload } from 'lucide-react';
+import { AlertTriangle, Camera, RefreshCw, Sparkles, SwitchCamera, Trash2, Upload } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { LumiMascot } from '@/components/brand/LumiMascot';
 import { useAppState } from '@/store/useAppState';
-import { optimizeImageForUpload } from '@/services/camera-service';
+import {
+  BrowserCameraController,
+  assessImageQuality,
+  optimizeImageForUpload,
+  type CameraFacingMode,
+  type ImageQualityReport,
+} from '@/services/camera-service';
 import { skinAnalysisService, type SkinAnalysisDto } from '@/services/skin-analysis-service';
 
 export const SkinAnalysisPage: React.FC = () => {
@@ -15,16 +21,21 @@ export const SkinAnalysisPage: React.FC = () => {
   const [consentGiven, setConsentGiven] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [qualityReport, setQualityReport] = useState<ImageQualityReport | null>(null);
   const [cameraActive, setCameraActive] = useState(false);
+  const [cameraStarting, setCameraStarting] = useState(false);
+  const [facingMode, setFacingMode] = useState<CameraFacingMode>('user');
   const [cameraError, setCameraError] = useState<string | null>(null);
 
   const [currentAnalysis, setCurrentAnalysis] = useState<SkinAnalysisDto | null>(null);
   const [history, setHistory] = useState<SkinAnalysisDto[]>([]);
   const [submitting, setSubmitting] = useState(false);
+  const [analysisStage, setAnalysisStage] = useState<string>('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
+  const cameraRef = useRef(new BrowserCameraController());
+  const previewUrlRef = useRef<string | null>(null);
 
   const loadHistory = async () => {
     try {
@@ -45,72 +56,71 @@ export const SkinAnalysisPage: React.FC = () => {
   }, [authUser, authInitializing]);
 
   useEffect(() => {
+    previewUrlRef.current = previewUrl;
+  }, [previewUrl]);
+
+  useEffect(() => {
+    const cam = cameraRef.current;
+    const vid = videoRef.current;
     return () => {
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach((t) => t.stop());
-      }
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      cam.stop(vid);
+      if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleFileChange = (file: File | null) => {
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
     setSelectedFile(file);
     setPreviewUrl(file ? URL.createObjectURL(file) : null);
+    setQualityReport(null);
     setErrorMsg(null);
+    if (file) {
+      assessImageQuality(file).then((rep) => {
+        if (rep) setQualityReport(rep);
+      });
+    }
   };
 
-  const startCamera = async () => {
+  const startCamera = async (mode: CameraFacingMode = facingMode) => {
+    if (!videoRef.current || cameraStarting) return;
     setCameraError(null);
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      setCameraError('Browser camera API is unavailable. Please upload a facial photo instead.');
+    setCameraStarting(true);
+    const res = await cameraRef.current.start(videoRef.current, mode, {
+      onStreamEnded: () => {
+        setCameraActive(false);
+        setCameraError('Camera stream was interrupted. Tap Retry Camera or upload a photo.');
+      },
+    });
+    setCameraStarting(false);
+    if (!res.ok) {
+      setCameraActive(false);
+      setCameraError(`${res.errorTitle ? `${res.errorTitle}: ` : ''}${res.errorMessage || 'Unable to access camera.'}`);
       return;
     }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
-      streamRef.current = stream;
-      setCameraActive(true);
-      window.setTimeout(() => {
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-        }
-      }, 50);
-    } catch (err) {
-      setCameraError(
-        err instanceof Error
-          ? `Camera permission denied or unavailable: ${err.message}`
-          : 'Unable to access camera. Please upload a photo instead.'
-      );
-    }
+    setFacingMode(res.facingMode);
+    setCameraActive(true);
   };
 
-  const capturePhoto = () => {
-    const video = videoRef.current;
-    if (!video) return;
-    const canvas = document.createElement('canvas');
-    canvas.width = video.videoWidth || 640;
-    canvas.height = video.videoHeight || 480;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    canvas.toBlob(
-      (blob) => {
-        if (!blob) return;
-        const file = new File([blob], `facial-capture-${Date.now()}.jpg`, { type: 'image/jpeg' });
-        handleFileChange(file);
-        if (streamRef.current) {
-          streamRef.current.getTracks().forEach((t) => t.stop());
-          streamRef.current = null;
-        }
-        setCameraActive(false);
-      },
-      'image/jpeg',
-      0.92
-    );
+  const capturePhoto = async () => {
+    if (!videoRef.current) return;
+    const shot = await cameraRef.current.captureBlob(videoRef.current, 1024);
+    if (!shot) {
+      setCameraError('Camera frame is not ready yet. Please wait a moment and try again.');
+      return;
+    }
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+    const file = new File([shot.blob], `facial-capture-${Date.now()}.jpg`, { type: 'image/jpeg' });
+    setSelectedFile(file);
+    setPreviewUrl(shot.previewUrl);
+    setErrorMsg(null);
+    cameraRef.current.stop(videoRef.current);
+    setCameraActive(false);
+    const rep = await assessImageQuality(shot.blob);
+    if (rep) setQualityReport(rep);
   };
 
   const handleRunAnalysis = async () => {
+    if (submitting) return;
     if (!consentGiven) {
       setErrorMsg('Please confirm explicit consent before uploading and analyzing your facial photo.');
       return;
@@ -122,13 +132,17 @@ export const SkinAnalysisPage: React.FC = () => {
     setSubmitting(true);
     setErrorMsg(null);
     try {
+      setAnalysisStage(isId ? 'Mengoptimalkan foto wajah...' : 'Optimizing facial image...');
       const optimized = await optimizeImageForUpload(selectedFile, 'skin_analysis');
       const uploadFile =
         optimized === selectedFile
           ? selectedFile
           : new File([optimized], selectedFile.name || 'facial-capture.jpg', { type: 'image/jpeg' });
+      setAnalysisStage(isId ? 'Membuat sesi analisis privat...' : 'Creating private analysis session...');
       const session = await skinAnalysisService.create(true);
+      setAnalysisStage(isId ? 'Mengunggah foto terenkripsi...' : 'Uploading encrypted facial photo...');
       await skinAnalysisService.uploadImage(session.analysis_id, uploadFile);
+      setAnalysisStage(isId ? 'Mengevaluasi kualitas & kondisi kulit...' : 'Running OpenCV quality & skin observation...');
       const result = await skinAnalysisService.analyze(session.analysis_id);
       setCurrentAnalysis(result);
       pushToast('Facial image quality check and analysis pipeline completed.', 'success');
@@ -137,6 +151,7 @@ export const SkinAnalysisPage: React.FC = () => {
       setErrorMsg(err instanceof Error ? err.message : 'Facial analysis failed.');
     } finally {
       setSubmitting(false);
+      setAnalysisStage('');
     }
   };
 
@@ -178,9 +193,19 @@ export const SkinAnalysisPage: React.FC = () => {
           </label>
 
           <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => startCamera()}
+              disabled={cameraStarting}
+              className="inline-flex items-center gap-1.5 rounded-clinical bg-[#5369D9] px-3.5 py-2 text-xs font-semibold text-white hover:brightness-105 disabled:opacity-60"
+            >
+              <Camera className="h-3.5 w-3.5" />
+              <span>{cameraStarting ? (isId ? 'Membuka Kamera...' : 'Starting Camera...') : isId ? 'Buka Kamera' : 'Use Camera'}</span>
+            </button>
+
             <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-clinical border border-border bg-surface px-3.5 py-2 text-xs font-semibold text-ink hover:bg-beige/60">
               <Upload className="h-3.5 w-3.5" />
-              <span>Upload Photo</span>
+              <span>{isId ? 'Unggah Foto' : 'Upload Photo'}</span>
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
@@ -189,52 +214,90 @@ export const SkinAnalysisPage: React.FC = () => {
               />
             </label>
 
-            <button
-              type="button"
-              onClick={startCamera}
-              className="inline-flex items-center gap-1.5 rounded-clinical border border-border bg-surface px-3.5 py-2 text-xs font-semibold text-ink hover:bg-beige/60"
-            >
-              <Camera className="h-3.5 w-3.5" />
-              <span>Use Camera</span>
-            </button>
-
             {previewUrl && (
               <button
                 type="button"
-                onClick={() => handleFileChange(null)}
+                onClick={() => {
+                  handleFileChange(null);
+                  startCamera();
+                }}
                 className="inline-flex items-center gap-1.5 rounded-clinical border border-border bg-surface px-3.5 py-2 text-xs font-semibold text-ink-muted hover:text-ink"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
-                <span>Retake / Clear</span>
+                <span>{isId ? 'Ulangi Foto' : 'Retake'}</span>
               </button>
             )}
           </div>
 
           {cameraError && (
-            <div className="rounded-clinical border border-[var(--sw-border)] bg-[var(--sw-surface-elevated)] p-3 text-xs text-[var(--sw-text-primary)]">
-              {cameraError}
-            </div>
-          )}
-
-          {cameraActive && (
-            <div className="space-y-2">
-              <video ref={videoRef} autoPlay playsInline className="w-full rounded-clinical border border-border" />
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-clinical border border-[#5369D9] bg-[var(--sw-surface-elevated)] p-3 text-xs text-[var(--sw-text-primary)]">
+              <span>{cameraError}</span>
               <button
                 type="button"
-                onClick={capturePhoto}
-                className="rounded-clinical bg-[#5369D9] px-4 py-2 text-xs font-semibold text-white hover:bg-[#35BDB5]"
+                onClick={() => startCamera()}
+                className="rounded-md bg-[#5369D9] px-2.5 py-1 text-[11px] font-semibold text-white"
               >
-                Capture Photo
+                {isId ? 'Coba Lagi' : 'Retry'}
               </button>
             </div>
           )}
 
+          <div className={cameraActive ? 'space-y-3' : 'hidden'}>
+            <div className="relative overflow-hidden rounded-clinical border border-[#63D6CE]/60 bg-[#17234F]">
+              <video ref={videoRef} autoPlay playsInline muted className="aspect-video w-full object-cover" />
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                <div className="h-[76%] w-[46%] rounded-full border-2 border-dashed border-[#63D6CE]/85 shadow-[0_0_0_9999px_rgba(23,35,79,0.22)]" />
+              </div>
+              <div className="pointer-events-none absolute inset-x-0 bottom-2 text-center text-[11px] font-medium text-[#DDF5FF]">
+                {isId
+                  ? 'Posisikan wajah di dalam bingkai oval · Pastikan pencahayaan terang & merata'
+                  : 'Center face inside the oval guide · Use bright, even front lighting'}
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={capturePhoto}
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#5369D9] to-[#28A9A2] px-5 py-2.5 text-xs font-semibold text-white shadow-md hover:brightness-105"
+              >
+                <Camera className="h-4 w-4" />
+                <span>{isId ? 'Ambil Foto Wajah' : 'Capture Photo'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => startCamera(facingMode === 'user' ? 'environment' : 'user')}
+                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 py-2.5 text-xs font-semibold text-ink"
+              >
+                <SwitchCamera className="h-4 w-4" />
+                <span>{isId ? 'Ganti Kamera' : 'Switch'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  cameraRef.current.stop(videoRef.current);
+                  setCameraActive(false);
+                }}
+                className="rounded-full border border-border px-3.5 py-2.5 text-xs font-semibold text-ink-muted"
+              >
+                {isId ? 'Tutup' : 'Stop'}
+              </button>
+            </div>
+          </div>
+
           {previewUrl && !cameraActive && (
-            <img
-              src={previewUrl}
-              alt="Facial preview"
-              className="max-h-72 w-full rounded-clinical border border-border object-contain bg-beige/20"
-            />
+            <div className="space-y-2">
+              <img
+                src={previewUrl}
+                alt="Facial preview"
+                className="max-h-72 w-full rounded-clinical border border-border object-contain bg-beige/20"
+              />
+              {qualityReport && qualityReport.warnings.length > 0 && (
+                <div className="rounded-clinical border border-amber-400/70 bg-amber-50/90 p-2.5 text-[11px] text-amber-900 dark:bg-amber-950/50 dark:text-amber-200">
+                  <strong>{isId ? 'Saran Kualitas Foto: ' : 'Photo Quality Check: '}</strong>
+                  {qualityReport.warnings.join(' ')}
+                </div>
+              )}
+            </div>
           )}
 
           {errorMsg && (
@@ -248,14 +311,12 @@ export const SkinAnalysisPage: React.FC = () => {
             type="button"
             onClick={handleRunAnalysis}
             disabled={submitting || !selectedFile}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-clinical bg-[#5369D9] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#35BDB5] disabled:opacity-50"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#5369D9] to-[#28A9A2] px-4 py-2.5 text-xs font-semibold text-white hover:brightness-105 disabled:opacity-50"
           >
             <Sparkles className="h-4 w-4" />
             <span>
               {submitting
-                ? isId
-                  ? 'Memvalidasi & Menganalisis...'
-                  : 'Validating & Analyzing...'
+                ? analysisStage || (isId ? 'Memvalidasi & Menganalisis...' : 'Validating & Analyzing...')
                 : isId
                   ? 'Kirim untuk Analisis Wajah'
                   : 'Submit for Facial Analysis'}

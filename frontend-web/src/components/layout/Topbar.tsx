@@ -72,10 +72,10 @@ export const Topbar: React.FC<{ onOpenMobileMenu: () => void }> = ({ onOpenMobil
   return (
     <>
       <header
-        className={`sticky top-2 z-30 mx-2 mt-2 flex h-16 items-center justify-between gap-3 rounded-full border px-4 backdrop-blur-md transition-colors sm:mx-4 sm:px-6 ${
+        className={`sticky top-2 z-30 mx-2 mt-2 flex h-16 items-center justify-between gap-3 rounded-full border px-4 backdrop-blur-xl transition-colors sm:mx-4 sm:px-6 ${
           isLight
-            ? 'border-[#8D96F5]/35 bg-gradient-to-r from-[#FFFFFF]/92 via-[#F8FBFF]/92 to-[#EAF7FF]/92 text-[#17234F] shadow-[0_8px_28px_rgba(83,105,217,0.12)]'
-            : 'border-[#63D6CE]/40 bg-gradient-to-r from-[#17234F]/92 via-[#202A65]/92 to-[#303E91]/92 text-white shadow-[0_8px_28px_rgba(23,35,79,0.35)]'
+            ? 'border-[#A5A9F5]/45 bg-gradient-to-r from-white/92 via-[#DDF5FF]/88 to-[#E8EEFF]/92 text-[#17234F] shadow-[0_10px_30px_rgba(83,105,217,0.14),inset_0_1px_0_rgba(255,255,255,0.95)]'
+            : 'border-[#63D6CE]/45 bg-gradient-to-r from-[#17234F]/92 via-[#202A65]/92 to-[#303E91]/90 text-white shadow-[0_10px_30px_rgba(23,35,79,0.40),inset_0_1px_0_rgba(221,245,255,0.15)]'
         }`}
       >
         <div className="flex items-center gap-3 min-w-0">
@@ -95,7 +95,7 @@ export const Topbar: React.FC<{ onOpenMobileMenu: () => void }> = ({ onOpenMobil
             <div className={`truncate text-sm font-semibold ${isLight ? 'text-[#17234F]' : 'text-white'}`}>
               {navLabels[activeNav.id] || activeNav.label}
             </div>
-            <div className={`hidden truncate text-[11px] sm:block ${isLight ? 'text-[#5C688A]' : 'text-[#BFF7E6]'}`}>
+            <div className={`hidden truncate text-[11px] sm:block ${isLight ? 'text-[#52618E]' : 'text-[#DDF5FF]'}`}>
               {copy.tagline}
             </div>
           </div>

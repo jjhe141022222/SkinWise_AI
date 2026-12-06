@@ -29,7 +29,7 @@ export const Sidebar: React.FC<{
       {!collapsed && title && (
         <div
           className={`mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.14em] ${
-            isLight ? 'text-[#4263D8]' : 'text-[#63D6CE]'
+            isLight ? 'text-[#5369D9]' : 'text-[#63D6CE]'
           }`}
         >
           {title}
@@ -46,34 +46,32 @@ export const Sidebar: React.FC<{
               onClick={onCloseMobile}
               title={collapsed ? navLabels[item.id] || item.label : undefined}
               className={cn(
-                'group flex items-center justify-between gap-2.5 rounded-clinical px-3 py-2.5 text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5369D9]',
+                'group flex items-center justify-between gap-2.5 rounded-clinical px-3 py-2.5 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5369D9]',
                 active
                   ? isLight
-                    ? 'bg-gradient-to-r from-[#5369D9] to-[#4263D8] font-semibold text-white shadow-sm ring-1 ring-[#48CFC7]/60'
-                    : 'bg-[#303E91] font-semibold text-white shadow-sm ring-1 ring-[#63D6CE]/70'
+                    ? 'bg-gradient-to-r from-[#5369D9] to-[#202A65] text-white shadow-sm ring-1 ring-[#63D6CE]'
+                    : 'bg-gradient-to-r from-[#5369D9] to-[#28357A] text-white shadow-sm ring-1 ring-[#63D6CE]'
                   : isLight
-                  ? 'text-[#35416B] hover:bg-[#E9EAFF] hover:text-[#17234F]'
-                  : 'text-[#CBE8F5] hover:bg-[#303E91]/60 hover:text-white',
+                  ? 'text-[#17234F] hover:bg-[#DDF5FF] hover:text-[#17234F]'
+                  : 'text-[#DDF5FF] hover:bg-[#303E91]/70 hover:text-white',
                 collapsed && 'justify-center px-2'
               )}
             >
               <div className="flex min-w-0 items-center gap-2.5">
                 <Icon
                   className={cn(
-                    'h-4 w-4 shrink-0 transition-transform group-hover:scale-110',
+                    'h-4 w-4 shrink-0 transition-transform group-hover:scale-105',
                     active
-                      ? isLight
-                        ? 'text-[#BFF7E6]'
-                        : 'text-[#63D6CE]'
+                      ? 'text-[#63D6CE]'
                       : isLight
-                      ? 'text-[#5369D9] group-hover:text-[#4263D8]'
+                      ? 'text-[#5369D9]'
                       : 'text-[#A5A9F5] group-hover:text-[#63D6CE]'
                   )}
                 />
                 {!collapsed && <span className="truncate">{navLabels[item.id] || item.label}</span>}
               </div>
               {!collapsed && active && (
-                <span className="h-2 w-2 shrink-0 rounded-full bg-gradient-to-tr from-[#63D6CE] to-[#D8B4F8]" aria-hidden="true" />
+                <span className="h-2 w-2 shrink-0 rounded-full bg-[#63D6CE]" aria-hidden="true" />
               )}
             </NavLink>
           );
@@ -93,10 +91,10 @@ export const Sidebar: React.FC<{
       )}
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-50 flex flex-col border-r transition-all duration-200 lg:static lg:translate-x-0',
+          'fixed inset-y-0 left-0 z-50 flex flex-col border-r backdrop-blur-xl transition-all duration-200 lg:static lg:translate-x-0',
           isLight
-            ? 'border-[#CFE4F7] bg-gradient-to-b from-[#FFFFFF] via-[#F8FBFF] to-[#EAF7FF] text-[#17234F] shadow-[4px_0_24px_rgba(83,105,217,0.08)]'
-            : 'border-[#63D6CE]/25 bg-gradient-to-b from-[#202A65] via-[#1C275E] to-[#17234F] text-white shadow-lg',
+            ? 'border-[#C8E6FA] bg-gradient-to-b from-white/92 via-[#F2FCFF]/92 to-[#DDF5FF]/90 text-[#17234F] shadow-[6px_0_28px_rgba(83,105,217,0.10)]'
+            : 'border-[#63D6CE]/25 bg-gradient-to-b from-[#202A65]/94 via-[#1C275E]/94 to-[#17234F]/96 text-white shadow-lg',
           collapsed ? 'w-[72px]' : 'w-64',
           mobileOpen ? 'translate-x-0' : '-translate-x-full'
         )}

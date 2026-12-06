@@ -141,7 +141,7 @@ export const LumiBeautyQuestMap: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => navigate(mission.route)}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--sw-text-accent)] hover:text-white"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--sw-text-accent)] hover:underline"
                 >
                   <span>{explored ? 'Visit Again' : 'Explore Mission'}</span>
                   <ArrowRight className="h-3.5 w-3.5" />

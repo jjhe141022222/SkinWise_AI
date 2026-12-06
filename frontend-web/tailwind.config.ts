@@ -6,44 +6,44 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // Official Dark Cherry x Rose x Lavender brand constants
-        'deep-plum': '#211923',
-        'dark-cherry': '#352432',
-        burgundy: '#493044',
-        'wine-berry': '#593448',
-        'berry-rose': '#79445F',
-        'dusty-rose': '#A85F7C',
-        'rose-pink': '#D58AA6',
-        'soft-pink': '#E9B7C7',
-        'soft-lavender': '#C9B8DF',
+        // Official Ocean Jelly brand constants
+        'deep-plum': '#17234F',
+        'dark-cherry': '#202A65',
+        burgundy: '#303E91',
+        'wine-berry': '#5369D9',
+        'berry-rose': '#A5A9F5',
+        'dusty-rose': '#63D6CE',
+        'rose-pink': '#D8B4F8',
+        'soft-pink': '#FFB6E1',
+        'soft-lavender': '#D8B4F8',
 
         // Theme-aware semantic tokens
         forest: {
           DEFAULT: 'var(--sw-text-accent)',
-          deep: '#A85F7C',
+          deep: '#5369D9',
           soft: 'var(--sw-surface-active)',
         },
         sage: {
           DEFAULT: 'var(--sw-text-accent)',
-          light: '#E9B7C7',
+          light: '#DDF5FF',
         },
         mint: {
-          DEFAULT: '#E9B7C7',
+          DEFAULT: '#63D6CE',
           subtle: 'var(--sw-surface-elevated)',
         },
         midnight: 'var(--sw-canvas)',
         'slate-blue': 'var(--sw-text-secondary)',
         powder: {
-          DEFAULT: '#D58AA6',
+          DEFAULT: '#63D6CE',
           pale: 'var(--sw-border-accent)',
           soft: 'var(--sw-surface-elevated)',
         },
         blush: {
-          DEFAULT: '#E9B7C7',
+          DEFAULT: '#FFB6E1',
           soft: 'var(--sw-surface-active)',
         },
         lavender: {
-          DEFAULT: '#C9B8DF',
+          DEFAULT: '#D8B4F8',
           soft: 'var(--sw-surface-elevated)',
         },
         ivory: 'var(--sw-canvas)',
@@ -62,8 +62,8 @@ const config: Config = {
         mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       boxShadow: {
-        clinical: '0 4px 16px rgba(33, 25, 35, 0.08), 0 1px 4px rgba(33, 25, 35, 0.05)',
-        elevated: '0 12px 32px rgba(33, 25, 35, 0.16)',
+        clinical: '0 6px 22px rgba(83, 105, 217, 0.12), 0 2px 8px rgba(99, 214, 206, 0.08)',
+        elevated: '0 14px 34px rgba(23, 35, 79, 0.18), 0 4px 14px rgba(83, 105, 217, 0.14)',
       },
       borderRadius: {
         clinical: '14px',

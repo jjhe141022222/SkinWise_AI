@@ -24,10 +24,12 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { useAppState } from '@/store/useAppState';
 import {
   BrowserCameraController,
+  assessImageQuality,
   cropImageCenterRegion,
   optimizeImageForUpload,
   rotateImageBlob90,
   type CameraFacingMode,
+  type ImageQualityReport,
 } from '@/services/camera-service';
 import type { ProductRecord } from '@/types';
 import { barcodeService } from '@/services/barcode-service';
@@ -43,6 +45,7 @@ interface QueuedPackagingImage {
   blob: Blob;
   previewUrl: string;
   name: string;
+  quality?: ImageQualityReport | null;
 }
 
 const CATEGORY_OPTIONS: Array<{ value: CaptureCategory; label: string }> = [
@@ -122,7 +125,13 @@ export const UniversalScannerPage: React.FC = () => {
   const startCamera = async (mode: CameraFacingMode = facingMode) => {
     if (!videoRef.current) return;
     setCameraError(null);
-    const res = await cameraRef.current.start(videoRef.current, mode);
+    const res = await cameraRef.current.start(videoRef.current, mode, {
+      onStreamEnded: () => {
+        setCameraActive(false);
+        setTorchSupported(false);
+        setCameraError('Camera stream interrupted. Tap Start Camera to retry or upload an image.');
+      },
+    });
     if (!res.ok) {
       setCameraActive(false);
       setTorchSupported(false);
@@ -133,7 +142,10 @@ export const UniversalScannerPage: React.FC = () => {
     setFacingMode(res.facingMode);
     setTorchSupported(res.torchSupported);
     setCameraActive(true);
-    pushToast(`Camera active (${res.facingMode === 'environment' ? 'Rear' : 'Front'}).`, 'success');
+    pushToast(
+      `Camera active (${res.facingMode === 'environment' ? 'Rear' : 'Front'}${res.initMs ? ` · ${res.initMs}ms` : ''}).`,
+      'success',
+    );
   };
 
   const handleCaptureImage = async () => {
@@ -143,8 +155,9 @@ export const UniversalScannerPage: React.FC = () => {
       pushToast('Camera frame is not ready yet.', 'warning');
       return;
     }
+    const id = `img-${Date.now()}`;
     const item: QueuedPackagingImage = {
-      id: `img-${Date.now()}`,
+      id,
       category: captureCategory,
       blob: shot.blob,
       previewUrl: shot.previewUrl,
@@ -156,6 +169,10 @@ export const UniversalScannerPage: React.FC = () => {
       return next;
     });
     pushToast(`Captured ${captureCategory} frame.`, 'success');
+    assessImageQuality(shot.blob).then((rep) => {
+      if (!rep) return;
+      setQueuedImages((prev) => prev.map((q) => (q.id === id ? { ...q, quality: rep } : q)));
+    });
   };
 
   const handleUploadFiles = (files: FileList | null) => {
@@ -178,6 +195,7 @@ export const UniversalScannerPage: React.FC = () => {
     const target = queuedImages[activeImageIdx];
     if (!target) return;
     const rotated = await rotateImageBlob90(target.blob);
+    if (target.previewUrl.startsWith('blob:')) URL.revokeObjectURL(target.previewUrl);
     setQueuedImages((prev) =>
       prev.map((img, i) =>
         i === activeImageIdx ? { ...img, blob: rotated.blob, previewUrl: rotated.previewUrl } : img
@@ -190,6 +208,7 @@ export const UniversalScannerPage: React.FC = () => {
     const target = queuedImages[activeImageIdx];
     if (!target) return;
     const cropped = await cropImageCenterRegion(target.blob, 0.78);
+    if (target.previewUrl.startsWith('blob:')) URL.revokeObjectURL(target.previewUrl);
     setQueuedImages((prev) =>
       prev.map((img, i) =>
         i === activeImageIdx ? { ...img, blob: cropped.blob, previewUrl: cropped.previewUrl } : img
@@ -409,6 +428,13 @@ export const UniversalScannerPage: React.FC = () => {
                   muted
                   className="aspect-video w-full object-cover"
                 />
+                {cameraActive && (
+                  <div className="pointer-events-none absolute inset-4 rounded-xl border-2 border-dashed border-[#63D6CE]/75">
+                    <span className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-[#17234F]/80 px-3 py-0.5 text-[10px] font-medium text-[#DDF5FF]">
+                      Align INGREDIENTS / KOMPOSISI inside frame
+                    </span>
+                  </div>
+                )}
                 {!cameraActive && (
                   <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center text-ivory">
                     <Camera className="h-8 w-8 text-mint" />
@@ -594,12 +620,19 @@ export const UniversalScannerPage: React.FC = () => {
                 />
               </div>
 
+              {activeImg.quality && activeImg.quality.warnings.length > 0 && (
+                <div className="rounded-clinical border border-amber-400/70 bg-amber-50/90 p-2.5 text-[11px] text-amber-900 dark:bg-amber-950/50 dark:text-amber-200">
+                  <strong>Quality Check: </strong>
+                  {activeImg.quality.warnings.join(' ')}
+                </div>
+              )}
+
               <div className="flex flex-wrap gap-2">
                 {queuedImages.map((img, i) => (
                   <div
                     key={img.id}
                     className={`flex items-center gap-1.5 rounded border px-2 py-1 text-[11px] ${
-                      i === activeImageIdx ? 'border-[#63D6CE] bg-[#5369D9] text-white font-semibold' : 'border-[var(--sw-border)] bg-[var(--sw-surface)] text-[var(--sw-text-secondary)] hover:border-[#5369D9] hover:text-white'
+                      i === activeImageIdx ? 'border-[#63D6CE] bg-[#5369D9] text-white font-semibold' : 'border-[var(--sw-border)] bg-[var(--sw-surface)] text-[var(--sw-text-secondary)] hover:border-[#5369D9] hover:text-[var(--sw-text-primary)]'
                     }`}
                   >
                     <button type="button" onClick={() => setActiveImageIdx(i)}>

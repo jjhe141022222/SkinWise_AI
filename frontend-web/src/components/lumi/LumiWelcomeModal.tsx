@@ -41,7 +41,7 @@ export const LumiWelcomeModal: React.FC = () => {
           type="button"
           onClick={() => closeWelcome('skipped')}
           aria-label="Skip introduction"
-          className="absolute right-4 top-4 z-20 rounded-clinical border border-[var(--sw-border-accent)] bg-[var(--sw-surface)]/80 p-1.5 text-[var(--sw-text-secondary)] hover:text-white"
+          className="absolute right-4 top-4 z-20 rounded-clinical border border-[var(--sw-border-accent)] bg-[var(--sw-surface)]/80 p-1.5 text-[var(--sw-text-secondary)] hover:text-[var(--sw-text-primary)]"
         >
           <X className="h-4 w-4" />
         </button>

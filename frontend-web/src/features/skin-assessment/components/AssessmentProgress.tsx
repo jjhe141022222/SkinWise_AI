@@ -32,7 +32,7 @@ export const AssessmentProgress: React.FC<{ currentStep: number; onJump?: (s: nu
               active
                 ? 'sw-option-pill-active'
                 : done
-                ? 'rounded-md border border-[var(--sw-border-accent)] bg-[var(--sw-surface-active)] text-[var(--sw-text-accent)] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sw-focus-ring)]'
+                ? 'rounded-md border border-[var(--sw-border-accent)] bg-[var(--sw-surface-active)] text-[var(--sw-text-accent)] hover:border-[#5369D9] hover:text-[var(--sw-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sw-focus-ring)]'
                 : 'sw-option-pill text-[var(--sw-text-secondary)]'
             }`}
           >

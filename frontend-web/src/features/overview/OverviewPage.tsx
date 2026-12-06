@@ -16,28 +16,14 @@ import { ProductCard } from '@/components/ui/ProductCard';
 import { LumiMascot } from '@/components/brand/LumiMascot';
 import { LumoMascot } from '@/components/brand/LumoMascot';
 import { LumiSpeechBubble } from '@/components/brand/LumiSpeechBubble';
-import { InteractiveJellyBubbles } from '@/components/brand/Ocean3DScene';
 import {
   CuteBubbles,
-  DottedTrailAccent,
-  FloatingCloud,
-  FloatingSparkles,
   FloatingStars,
   GlossyJellyBubble,
-  JellyDroplet,
-  OceanWaveDivider,
-  RibbonAccent,
-  SkincareBottleDoodles,
   SoftGlowParticles,
-  StarDoodles,
 } from '@/components/brand/CuteOrnaments';
 import { useLumiGuide } from '@/components/lumi/useLumiGuide';
-import {
-  DAILY_BEAUTY_MISSIONS,
-  computeLumiAchievements,
-  getDailyBeautyInspiration,
-  getTimeAwareGreeting,
-} from '@/components/lumi/lumiDelight';
+import { DAILY_BEAUTY_MISSIONS } from '@/components/lumi/lumiDelight';
 import { PrimaryButton, SecondaryButton, StatusBadge } from '@/components/ui/Buttons';
 import { useAppState } from '@/store/useAppState';
 import { profileService, type UserProfileDto } from '@/services/profile-service';
@@ -47,22 +33,70 @@ import { productService } from '@/services/product-service';
 import type { ProductRecord } from '@/types';
 
 const CORE_SHORTCUTS = [
-  { num: '01', title: 'Skin Profile', desc: 'Assessment, Facial Analysis & Skin Progress', path: '/skin-profile', icon: ScanFace, badgeBg: 'bg-[#8D96F5]/25 border-[#8D96F5]', iconText: 'text-[#5369D9]', topBar: 'from-[#5369D9] to-[#63D6CE]', hoverBorder: 'hover:border-[#5369D9]' },
-  { num: '02', title: 'Product Scanner', desc: 'Label OCR, BPOM Check & My Collection', path: '/product-scanner', icon: ScanLine, badgeBg: 'bg-[#48CFC7]/28 border-[#48CFC7]', iconText: 'text-[#157A75]', topBar: 'from-[#48CFC7] to-[#27B9B0]', hoverBorder: 'hover:border-[#48CFC7]' },
-  { num: '03', title: 'Ingredient Intelligence', desc: 'Explorer, Formula Analysis & Evidence', path: '/ingredient-intelligence', icon: Microscope, badgeBg: 'bg-[#C9A3F4]/32 border-[#C9A3F4]', iconText: 'text-[#5E3A9B]', topBar: 'from-[#C9A3F4] to-[#5369D9]', hoverBorder: 'hover:border-[#C9A3F4]' },
-  { num: '04', title: 'Smart Recommendations', desc: 'AI Matches, Catalog & Product Comparison', path: '/smart-recommendations', icon: Award, badgeBg: 'bg-[#FFB6A1]/38 border-[#FFB6A1]', iconText: 'text-[#9A4E22]', topBar: 'from-[#FFB6A1] to-[#FFE18C]', hoverBorder: 'hover:border-[#FFB6A1]' },
-  { num: '05', title: 'Skincare Routine', desc: 'AM/PM Builder, Checklist & Safety Check', path: '/skincare-routine', icon: CalendarClock, badgeBg: 'bg-[#A9EBD7]/45 border-[#48CFC7]', iconText: 'text-[#157A75]', topBar: 'from-[#A9EBD7] to-[#48CFC7]', hoverBorder: 'hover:border-[#27B9B0]' },
-  { num: '06', title: 'Lumi AI Assistant', desc: "AI Chat, Beauty Quest & Feature Help", path: '/lumi-assistant', icon: Bot, badgeBg: 'bg-[#8D96F5]/30 border-[#8D96F5]', iconText: 'text-[#3B4FC4]', topBar: 'from-[#8D96F5] to-[#5369D9]', hoverBorder: 'hover:border-[#5369D9]' },
+  {
+    num: '01',
+    title: 'Profil Kulit',
+    desc: 'Kenali kondisi dan perkembangan kulitmu.',
+    path: '/skin-profile',
+    icon: ScanFace,
+    badge: 'Mulai di sini',
+    topBar: 'from-[#5369D9] to-[#63D6CE]',
+  },
+  {
+    num: '02',
+    title: 'Scan Produk',
+    desc: 'Periksa produk skincare dengan pemindai.',
+    path: '/product-scanner',
+    icon: ScanLine,
+    topBar: 'from-[#5369D9] to-[#63D6CE]',
+  },
+  {
+    num: '03',
+    title: 'Cek Kandungan',
+    desc: 'Pahami fungsi bahan dalam skincare.',
+    path: '/ingredient-intelligence',
+    icon: Microscope,
+    topBar: 'from-[#202A65] to-[#5369D9]',
+  },
+  {
+    num: '04',
+    title: 'Rekomendasi Produk',
+    desc: 'Temukan produk yang sesuai kebutuhan kulit.',
+    path: '/smart-recommendations',
+    icon: Award,
+    topBar: 'from-[#5369D9] to-[#A5A9F5]',
+  },
+  {
+    num: '05',
+    title: 'Rutinitas Skincare',
+    desc: 'Atur perawatan pagi dan malam.',
+    path: '/skincare-routine',
+    icon: CalendarClock,
+    topBar: 'from-[#63D6CE] to-[#5369D9]',
+  },
+  {
+    num: '06',
+    title: 'Asisten Lumi',
+    desc: 'Tanya dan dapatkan bantuan seputar skincare.',
+    path: '/lumi-assistant',
+    icon: Bot,
+    topBar: 'from-[#5369D9] to-[#D8B4F8]',
+  },
 ];
+
+function getIndonesianGreeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 11) return 'Selamat Pagi';
+  if (hour < 15) return 'Selamat Siang';
+  if (hour < 18) return 'Selamat Sore';
+  return 'Selamat Malam';
+}
 
 export const OverviewPage: React.FC = () => {
   const navigate = useNavigate();
   const {
-    openTour,
-    openWelcome,
     showLumiGreeting,
     showDecorations,
-    exploredRoutes,
     dailyCheckedMissionIds,
     toggleDailyMission,
   } = useLumiGuide();
@@ -133,10 +167,7 @@ export const OverviewPage: React.FC = () => {
   const totalRoutineSteps = displayedAmSteps + displayedPmSteps;
   const latestLiveProgress = liveProgress?.[0];
   const displayedProducts = liveProducts && liveProducts.length > 0 ? liveProducts : products.slice(0, 3);
-  const greeting = getTimeAwareGreeting();
-  const inspiration = getDailyBeautyInspiration();
-  const achievements = computeLumiAchievements(exploredRoutes);
-  const unlockedCount = achievements.filter((a) => a.unlocked).length;
+  const greetingText = getIndonesianGreeting();
 
   return (
     <div className="sw-page-enter space-y-6">
@@ -145,97 +176,72 @@ export const OverviewPage: React.FC = () => {
         <section className="sw-glass-card relative overflow-hidden px-6 py-6 sm:px-8 sm:py-8">
           {showDecorations && (
             <>
-              <FloatingCloud className="pointer-events-none absolute right-24 top-3 hidden opacity-85 sm:block" />
-              <GlossyJellyBubble size={62} className="pointer-events-none absolute -right-2 top-3 opacity-85" />
-              <CuteBubbles className="pointer-events-none absolute right-14 bottom-4 opacity-80" />
-              <FloatingStars className="pointer-events-none absolute left-[44%] top-4 hidden opacity-85 sm:block" />
-              <JellyDroplet className="pointer-events-none absolute left-6 bottom-4 hidden opacity-70 sm:block" />
-              <SoftGlowParticles className="pointer-events-none absolute left-4 top-2 opacity-80" />
-              <FloatingStars className="pointer-events-none absolute bottom-3 right-10 hidden opacity-75 sm:block" />
+              <GlossyJellyBubble size={54} className="pointer-events-none absolute -right-2 top-3 opacity-80" />
+              <CuteBubbles className="pointer-events-none absolute right-10 bottom-4 opacity-70" />
+              <FloatingStars className="pointer-events-none absolute left-[46%] top-4 hidden opacity-75 sm:block" />
+              <SoftGlowParticles className="pointer-events-none absolute left-4 top-3 opacity-70" />
             </>
           )}
 
           <div className="relative z-10 grid grid-cols-1 items-center gap-6 lg:grid-cols-12">
-            <div className="space-y-3.5 lg:col-span-7">
+            <div className="space-y-4 lg:col-span-7">
               <div className="flex flex-wrap items-center gap-2">
-                <StatusBadge tone="midnight">SKINWISE AI</StatusBadge>
-                <StatusBadge tone="powder">Smart Skincare for Every Skin.</StatusBadge>
-                {showDecorations && <RibbonAccent className="h-5 w-8 opacity-90" />}
-                {showDecorations && <FloatingSparkles className="h-5 w-8 opacity-90" />}
+                <StatusBadge tone="midnight">SkinWise AI</StatusBadge>
+                <StatusBadge tone="powder">{greetingText} · Panduan Skincare Pintar</StatusBadge>
               </div>
 
-              <h1 className="text-3xl font-extrabold leading-[1.12] tracking-tight text-[var(--sw-text-primary)] sm:text-4xl">
-                {greeting.headline}
+              <h1 className="text-2xl font-extrabold leading-[1.16] tracking-tight text-[var(--sw-text-primary)] sm:text-4xl">
+                Kenali Kulitmu, Pilih Skincare yang Tepat
               </h1>
 
-              <p className="max-w-lg text-sm leading-relaxed text-[var(--sw-text-secondary)] sm:text-[15px]">
-                {greeting.subline}
+              <p className="max-w-xl text-sm leading-relaxed text-[var(--sw-text-secondary)] sm:text-[15px]">
+                Analisis kondisi kulit, pindai kandungan produk, dan susun rutinitas harian yang aman bersama Lumi.
               </p>
 
-              <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                <PrimaryButton onClick={() => openTour(0)}>
-                  <Sparkles className="h-4 w-4" />
-                  <span>Explore Now ✨</span>
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <PrimaryButton onClick={() => navigate('/skin-profile')}>
+                  <ScanFace className="h-4 w-4" />
+                  <span>Mulai Analisis Kulit</span>
                 </PrimaryButton>
-                <SecondaryButton onClick={openWelcome}>
+                <SecondaryButton onClick={() => navigate('/lumi-assistant')}>
                   <Bot className="h-4 w-4 text-[var(--sw-text-accent)]" />
-                  <span>Meet Lumi</span>
-                </SecondaryButton>
-                <SecondaryButton onClick={() => navigate('/product-scanner')}>
-                  <ScanLine className="h-4 w-4 text-[var(--sw-text-lavender)]" />
-                  <span>Product Scanner</span>
+                  <span>Tanya Lumi</span>
                 </SecondaryButton>
               </div>
-              {showDecorations && (
-                <div className="flex items-center gap-3 pt-1">
-                  <InteractiveJellyBubbles />
-                  <span className="text-[11px] font-medium text-[var(--sw-text-muted)]">
-                    Tap the 3D jelly bubbles!
-                  </span>
-                </div>
-              )}
             </div>
 
-            <div className="relative flex flex-col items-center justify-center gap-2 lg:col-span-5">
-              {showDecorations && (
-                <>
-                  <FloatingSparkles className="pointer-events-none absolute left-4 top-2 hidden sm:block" />
-                  <StarDoodles className="pointer-events-none absolute right-4 top-12 hidden sm:block" />
-                  <DottedTrailAccent className="pointer-events-none absolute -left-2 top-16 hidden sm:block" />
-                  <SkincareBottleDoodles className="pointer-events-none absolute bottom-4 left-4 hidden opacity-95 sm:block" />
-                </>
-              )}
+            <div className="relative flex flex-col items-center justify-center gap-2.5 lg:col-span-5">
               <div className="relative z-10 flex items-end justify-center gap-2">
-                <LumiMascot size="lg" mood="welcome" className="drop-shadow-md" />
-                <LumoMascot size="md" mood="encouraging" className="-ml-3 drop-shadow-md" />
+                <LumiMascot size="md" mood="welcome" className="drop-shadow-md" />
+                <LumoMascot size="sm" mood="encouraging" className="-ml-2 drop-shadow-md" />
               </div>
-              <LumiSpeechBubble tailSide="none" className="max-w-sm text-center">
-                <div className="space-y-1 text-[11px]">
-                  <div className="font-medium text-[var(--sw-text-primary)]">
-                    <span className="font-bold text-[#35BDB5]">Lumi:</span> &ldquo;{inspiration}&rdquo;
-                  </div>
-                  <div className="text-[var(--sw-text-secondary)]">
-                    <span className="font-bold text-[#5369D9]">Lumo:</span> Consistency beats complexity — start with gentle care &amp; SPF.
-                  </div>
-                </div>
+              <LumiSpeechBubble tailSide="none" className="max-w-xs text-center">
+                <p className="text-xs leading-relaxed text-[var(--sw-text-primary)]">
+                  <span className="font-bold text-[var(--sw-text-accent)]">Lumi:</span> Mulai dari{' '}
+                  <strong className="font-semibold">Profil Kulit</strong> atau{' '}
+                  <strong className="font-semibold">Scan Produk</strong> untuk melihat kecocokan skincare-mu.
+                </p>
               </LumiSpeechBubble>
             </div>
           </div>
         </section>
       )}
 
-      {showDecorations && <OceanWaveDivider className="-my-2" />}
-
-      {/* 6 Core Features Showcase */}
+      {/* 6 Core Features Navigation */}
       <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-bold text-[var(--sw-text-primary)]">Quick Access · 6 Core Features</h2>
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 className="text-base font-bold text-[var(--sw-text-primary)]">Fitur Utama</h2>
+            <p className="text-xs text-[var(--sw-text-secondary)]">
+              Pengguna baru disarankan memulai dari langkah 01 (Profil Kulit) atau 02 (Scan Produk).
+            </p>
+          </div>
           <button
             type="button"
-            onClick={() => navigate('/lumi-assistant?tab=quest')}
+            onClick={() => navigate('/lumi-assistant')}
             className="text-xs font-semibold text-[var(--sw-text-accent)] hover:underline"
           >
-            Open Lumi&apos;s Beauty Quest →
+            Butuh bantuan? Tanya Lumi →
           </button>
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -246,25 +252,30 @@ export const OverviewPage: React.FC = () => {
                 key={item.path}
                 type="button"
                 onClick={() => navigate(item.path)}
-                className={`group relative flex items-start gap-3.5 overflow-hidden rounded-clinical-lg border border-[var(--sw-border)] bg-[var(--sw-surface)]/95 p-4 pt-5 text-left shadow-clinical backdrop-blur-sm transition-all duration-200 hover:-translate-y-1 ${item.hoverBorder} hover:bg-[var(--sw-surface-elevated)] hover:shadow-clinical-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sw-focus-ring)] active:scale-[0.99]`}
+                className="clinical-card group relative flex items-start gap-3.5 overflow-hidden p-4 pt-5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[#5369D9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sw-focus-ring)] active:scale-[0.99]"
               >
                 <span
                   aria-hidden="true"
-                  className={`absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r ${item.topBar} opacity-90 transition-opacity group-hover:opacity-100`}
+                  className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${item.topBar} opacity-90 transition-opacity group-hover:opacity-100`}
                 />
-                <span
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3 ${item.badgeBg} ${item.iconText}`}
-                >
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#5369D9]/30 bg-[#DDF5FF] text-[#17234F] transition-transform duration-200 group-hover:scale-105 dark:border-[#63D6CE]/40 dark:bg-[#17234F] dark:text-[#63D6CE]">
                   <Icon className="h-4 w-4" />
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-[10px] font-bold text-[var(--sw-text-accent)]">
-                      {item.num}
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-[10px] font-bold text-[var(--sw-text-accent)]">
+                        {item.num}
+                      </span>
+                      {item.badge && (
+                        <span className="rounded-full bg-[#5369D9] px-2 py-0.5 text-[10px] font-semibold text-white">
+                          {item.badge}
+                        </span>
+                      )}
+                    </div>
                     <ArrowRight className="h-3.5 w-3.5 text-[var(--sw-text-muted)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--sw-text-accent)]" />
                   </div>
-                  <div className="text-sm font-bold text-[var(--sw-text-primary)]">{item.title}</div>
+                  <div className="mt-0.5 text-sm font-bold text-[var(--sw-text-primary)]">{item.title}</div>
                   <div className="mt-0.5 text-xs text-[var(--sw-text-secondary)]">{item.desc}</div>
                 </div>
               </button>
@@ -273,19 +284,19 @@ export const OverviewPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Your Skin Today, Routine & Recent Progress */}
+      {/* Ringkasan Kulit, Rutinitas & Perkembangan */}
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="clinical-card flex flex-col justify-between p-5">
           <div>
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-bold uppercase tracking-wider text-[var(--sw-text-accent)]">
-                Your Skin Today
+                Profil Kulitmu
               </span>
-              <StatusBadge tone="powder">{liveProfile ? 'Live Profile' : 'Demo'}</StatusBadge>
+              <StatusBadge tone="powder">{liveProfile ? 'Aktif' : 'Demo'}</StatusBadge>
             </div>
             <div className="mt-3 text-2xl font-extrabold text-[var(--sw-text-primary)]">{displayedSkinType}</div>
             <p className="mt-1 text-xs text-[var(--sw-text-secondary)]">
-              Sensitivity: {liveProfile ? (liveProfile.sensitivities_json.length ? `${liveProfile.sensitivities_json.length} flagged` : 'Standard') : profile.sensitivityLevel} · {displayedConcerns.length} tracked concerns
+              Sensitivitas: {liveProfile ? (liveProfile.sensitivities_json.length ? `${liveProfile.sensitivities_json.length} catatan` : 'Normal') : profile.sensitivityLevel} · {displayedConcerns.length} fokus kulit
             </p>
             <div className="mt-3 flex flex-wrap gap-1.5">
               {displayedConcerns.slice(0, 3).map((c) => (
@@ -301,9 +312,9 @@ export const OverviewPage: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate('/skin-profile')}
-            className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-[var(--sw-text-accent)] hover:text-white"
+            className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-[var(--sw-text-accent)] hover:underline"
           >
-            <span>Open Skin Profile</span>
+            <span>Buka Profil Kulit</span>
             <ArrowRight className="h-3.5 w-3.5" />
           </button>
         </div>
@@ -311,32 +322,32 @@ export const OverviewPage: React.FC = () => {
         <div className="clinical-card flex flex-col justify-between p-5">
           <div>
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-[var(--sw-text-lavender)]">
-                Current Skincare Routine
+              <span className="text-xs font-bold uppercase tracking-wider text-[#5369D9] dark:text-[#A5A9F5]">
+                Rutinitas Skincare
               </span>
-              <StatusBadge tone="lavender">{liveRoutines ? 'Live Routine' : 'Demo'}</StatusBadge>
+              <StatusBadge tone="lavender">{liveRoutines ? 'Aktif' : 'Demo'}</StatusBadge>
             </div>
             <div className="mt-3 flex items-baseline gap-2">
               <span className="font-mono text-3xl font-extrabold text-[var(--sw-text-primary)]">
                 {totalRoutineSteps}
               </span>
-              <span className="text-xs font-semibold text-[var(--sw-text-secondary)]">active steps</span>
+              <span className="text-xs font-semibold text-[var(--sw-text-secondary)]">langkah aktif</span>
             </div>
             <div className="mt-3 flex items-center gap-2 text-xs font-semibold text-[var(--sw-text-primary)]">
               <span className="rounded-full border border-[var(--sw-border)] bg-[var(--sw-surface-elevated)] px-2.5 py-0.5">
-                {displayedAmSteps} AM Steps
+                {displayedAmSteps} Pagi
               </span>
               <span className="rounded-full border border-[var(--sw-border)] bg-[var(--sw-surface-elevated)] px-2.5 py-0.5">
-                {displayedPmSteps} PM Steps
+                {displayedPmSteps} Malam
               </span>
             </div>
           </div>
           <button
             type="button"
             onClick={() => navigate('/skincare-routine')}
-            className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-[var(--sw-text-accent)] hover:text-white"
+            className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-[var(--sw-text-accent)] hover:underline"
           >
-            <span>Manage Skincare Routine</span>
+            <span>Atur Rutinitas</span>
             <ArrowRight className="h-3.5 w-3.5" />
           </button>
         </div>
@@ -345,41 +356,41 @@ export const OverviewPage: React.FC = () => {
           <div>
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-bold uppercase tracking-wider text-[var(--sw-text-accent)]">
-                Recent Skin Journal
+                Catatan Perkembangan
               </span>
               <Activity className="h-4 w-4 text-[var(--sw-text-accent)]" />
             </div>
             <div className="mt-3 text-sm font-bold text-[var(--sw-text-primary)]">
               {latestLiveProgress
-                ? `Latest log: ${latestLiveProgress.recorded_date}`
+                ? `Catatan terakhir: ${latestLiveProgress.recorded_date}`
                 : latestAssessment
-                ? `Latest log: ${latestAssessment.date}`
-                : 'No progress logs yet'}
+                ? `Catatan terakhir: ${latestAssessment.date}`
+                : 'Belum ada catatan'}
             </div>
             <p className="mt-1.5 text-xs leading-relaxed text-[var(--sw-text-secondary)]">
               {latestLiveProgress
                 ? latestLiveProgress.self_reported_changes
                 : latestAssessment
                 ? latestAssessment.visualObservations[0]
-                : 'Log your weekly skin observations in Skin Profile to track changes over time.'}
+                : 'Catat perkembangan kulitmu secara berkala di menu Profil Kulit.'}
             </p>
           </div>
           <button
             type="button"
             onClick={() => navigate('/skin-profile?tab=progress')}
-            className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-[var(--sw-text-accent)] hover:text-white"
+            className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-[var(--sw-text-accent)] hover:underline"
           >
-            <span>View Skin Progress</span>
+            <span>Lihat Perkembangan</span>
             <ArrowRight className="h-3.5 w-3.5" />
           </button>
         </div>
       </section>
 
-      {/* Daily Beauty Missions & Lumi Sticker Collection */}
+      {/* Misi Harian & Panduan Pengguna Baru */}
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="clinical-card p-5 space-y-3">
           <div className="flex items-center justify-between gap-2 border-b border-[var(--sw-border)] pb-2.5">
-            <h2 className="text-sm font-bold text-[var(--sw-text-primary)]">Daily Mindful Missions</h2>
+            <h2 className="text-sm font-bold text-[var(--sw-text-primary)]">Misi Harian</h2>
             <span className="font-mono text-xs font-semibold text-[var(--sw-text-accent)]">
               {dailyCheckedMissionIds.length} / {DAILY_BEAUTY_MISSIONS.length}
             </span>
@@ -392,8 +403,8 @@ export const OverviewPage: React.FC = () => {
                   key={m.id}
                   className={`flex items-center justify-between gap-3 rounded-clinical border px-3 py-2.5 text-xs transition-colors ${
                     checked
-                      ? 'border-[#63D6CE] bg-gradient-to-r from-[#5369D9] to-[#35BDB5] text-white'
-                      : 'border-[var(--sw-border)] bg-[var(--sw-canvas)]/60 text-[var(--sw-text-secondary)]'
+                      ? 'border-[#63D6CE] bg-gradient-to-r from-[#5369D9] to-[#28A9A2] text-white'
+                      : 'border-[var(--sw-border)] bg-[var(--sw-surface-elevated)] text-[var(--sw-text-secondary)]'
                   }`}
                 >
                   <button
@@ -404,7 +415,7 @@ export const OverviewPage: React.FC = () => {
                     <span
                       className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
                         checked
-                          ? 'border-[#63D6CE] bg-[#BFF7E6] text-[#14214A]'
+                          ? 'border-[#63D6CE] bg-[#DDF5FF] text-[#17234F]'
                           : 'border-[var(--sw-border-accent)] bg-[var(--sw-surface)]'
                       }`}
                     >
@@ -415,9 +426,11 @@ export const OverviewPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => navigate(m.route)}
-                    className="shrink-0 text-[11px] font-semibold text-[var(--sw-text-accent)] hover:text-white"
+                    className={`shrink-0 text-[11px] font-semibold hover:underline ${
+                      checked ? 'text-[#DDF5FF]' : 'text-[var(--sw-text-accent)]'
+                    }`}
                   >
-                    Open →
+                    Buka →
                   </button>
                 </div>
               );
@@ -427,71 +440,69 @@ export const OverviewPage: React.FC = () => {
 
         <div className="clinical-card p-5 space-y-3">
           <div className="flex items-center justify-between gap-2 border-b border-[var(--sw-border)] pb-2.5">
-            <h2 className="text-sm font-bold text-[var(--sw-text-primary)]">Lumi Sticker Collection</h2>
-            <span className="font-mono text-xs font-semibold text-[var(--sw-text-lavender)]">
-              {unlockedCount} / {achievements.length} Earned
-            </span>
+            <h2 className="text-sm font-bold text-[var(--sw-text-primary)]">Panduan Cepat Pengguna Baru</h2>
+            <Sparkles className="h-4 w-4 text-[var(--sw-text-accent)]" />
           </div>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {achievements.map((badge) => (
+          <div className="space-y-2.5">
+            {[
+              {
+                step: '1',
+                title: 'Mulai Analisis Kulit',
+                desc: 'Isi profil singkat untuk mengetahui jenis dan kebutuhan kulitmu.',
+                cta: 'Buka Profil Kulit',
+                route: '/skin-profile',
+              },
+              {
+                step: '2',
+                title: 'Pindai Produk Skincare',
+                desc: 'Foto label kemasan atau cek izin BPOM untuk melihat kecocokan produk.',
+                cta: 'Buka Scan Produk',
+                route: '/product-scanner',
+              },
+              {
+                step: '3',
+                title: 'Tanya Asisten Lumi',
+                desc: 'Konsultasikan pertanyaan seputar kandungan atau urutan skincare harian.',
+                cta: 'Tanya Lumi',
+                route: '/lumi-assistant',
+              },
+            ].map((guide) => (
               <div
-                key={badge.id}
-                className={`flex items-start gap-2.5 rounded-clinical border p-2.5 text-xs ${
-                  badge.unlocked
-                    ? 'border-[var(--sw-border-accent)] bg-[var(--sw-surface-elevated)] text-[var(--sw-text-primary)]'
-                    : 'border-[var(--sw-border)] bg-[var(--sw-canvas)]/55 text-[var(--sw-text-muted)]'
-                }`}
+                key={guide.step}
+                className="flex items-center justify-between gap-3 rounded-clinical border border-[var(--sw-border)] bg-[var(--sw-surface-elevated)] px-3.5 py-2.5 text-xs"
               >
-                <span className="text-lg leading-none" aria-hidden="true">
-                  {badge.unlocked ? badge.sticker : '🔒'}
-                </span>
-                <div className="min-w-0">
-                  <div className="font-bold">{badge.title}</div>
-                  <div className="mt-0.5 text-[11px] leading-snug opacity-90">
-                    {badge.description}
+                <div className="flex items-start gap-3 min-w-0">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#5369D9] font-mono text-[11px] font-bold text-white">
+                    {guide.step}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="font-bold text-[var(--sw-text-primary)]">{guide.title}</div>
+                    <div className="mt-0.5 text-[11px] text-[var(--sw-text-secondary)]">{guide.desc}</div>
                   </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => navigate(guide.route)}
+                  className="shrink-0 text-[11px] font-semibold text-[var(--sw-text-accent)] hover:underline"
+                >
+                  {guide.cta} →
+                </button>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Promotional Glow Brighter Banner */}
-      <section className="sw-glass-card relative overflow-hidden p-5 sm:p-6">
-        <div className="relative z-10 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-          <div className="space-y-1.5">
-            <StatusBadge tone="powder">Glow Brighter · Explore Your Beauty World</StatusBadge>
-            <h2 className="text-lg font-extrabold text-[var(--sw-text-primary)] sm:text-xl">
-              Discover Verified Ingredients &amp; Personalized Skincare Matches
-            </h2>
-            <p className="max-w-2xl text-xs leading-relaxed text-[var(--sw-text-secondary)]">
-              Scan ingredient labels, check BPOM registration status, and build a barrier-safe AM/PM routine guided by Lumi AI.
-            </p>
-          </div>
-          <div className="flex shrink-0 flex-wrap gap-2">
-            <PrimaryButton onClick={() => navigate('/smart-recommendations')}>
-              <Award className="h-4 w-4" />
-              <span>Smart Recommendations</span>
-            </PrimaryButton>
-            <SecondaryButton onClick={() => navigate('/ingredient-intelligence')}>
-              <Microscope className="h-4 w-4" />
-              <span>Ingredient Explorer</span>
-            </SecondaryButton>
-          </div>
-        </div>
-      </section>
-
-      {/* Recommended / Catalog Formulations Preview */}
+      {/* Produk Pilihan */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold text-[var(--sw-text-primary)]">Recommended &amp; Catalog Formulations</h2>
+          <h2 className="text-sm font-bold text-[var(--sw-text-primary)]">Produk Pilihan &amp; Katalog</h2>
           <button
             type="button"
             onClick={() => navigate('/smart-recommendations')}
-            className="text-xs font-semibold text-[var(--sw-text-accent)] hover:text-white"
+            className="text-xs font-semibold text-[var(--sw-text-accent)] hover:underline"
           >
-            Open Smart Recommendations →
+            Lihat Semua Rekomendasi →
           </button>
         </div>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -507,16 +518,16 @@ export const OverviewPage: React.FC = () => {
                       setActiveFormulaProductId(prod.id);
                       navigate('/ingredient-intelligence?tab=formula');
                     }}
-                    className="rounded-md bg-gradient-to-r from-[#5369D9] to-[#35BDB5] px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:brightness-105"
+                    className="rounded-md bg-gradient-to-r from-[#5369D9] to-[#28A9A2] px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:brightness-105"
                   >
-                    Analyze Formula
+                    Analisis Formula
                   </button>
                   <button
                     type="button"
                     onClick={() => navigate('/smart-recommendations?tab=comparison')}
                     className="rounded-md border border-[var(--sw-border-accent)] bg-[var(--sw-surface-elevated)] px-3 py-1.5 text-xs font-semibold text-[var(--sw-text-primary)] hover:bg-[var(--sw-surface-active)]"
                   >
-                    Compare
+                    Bandingkan
                   </button>
                 </>
               }
