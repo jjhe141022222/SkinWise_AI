@@ -50,8 +50,14 @@ describe('Language Switcher & Friendly Scan Results', () => {
 
     expect(htmlId).toContain('Kesimpulan Cepat');
     expect(htmlId).toContain('Tampilan Sederhana');
+    expect(htmlId).toContain('Ringkasan Produk');
+    expect(htmlId).toContain('Kualitas Hasil Scan');
+    expect(htmlId).toContain('tidak menyatakan suatu produk pasti aman atau berbahaya');
     expect(htmlEn).toContain('Quick Verdict');
     expect(htmlEn).toContain('Simple View');
+    expect(htmlEn).toContain('Product Summary');
+    expect(htmlEn).toContain('Scan Quality');
+    expect(htmlEn).toContain('does not judge a product as strictly safe or unsafe');
 
     // Original INCI names must be preserved in both languages
     if (prod.inciList.length > 0) {

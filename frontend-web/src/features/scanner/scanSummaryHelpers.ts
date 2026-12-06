@@ -13,6 +13,8 @@ export interface FriendlyIngredientCard {
   benefit: string;
   precaution: string;
   technicalNote: string;
+  identified: boolean;
+  hasRiskFlag?: boolean;
 }
 
 export interface FriendlyScanSummary {
@@ -24,6 +26,9 @@ export interface FriendlyScanSummary {
   keyIngredients: FriendlyIngredientCard[];
   profileBenefits: Array<{ label: string; detail: string }>;
   watchOuts: string[];
+  riskIngredients: Array<{ name: string; reason: string }>;
+  identifiedCount: number;
+  unidentifiedCount: number;
   usageSteps: string[];
 }
 
@@ -166,6 +171,9 @@ export function buildFriendlyScanSummary(
           ? 'Hindari menyimpulkan kecocokan produk sebelum daftar bahan terverifikasi.'
           : 'Avoid assuming suitability before the packaging ingredient list is verified.',
       ],
+      riskIngredients: [],
+      identifiedCount: 0,
+      unidentifiedCount: 0,
       usageSteps: [
         isId
           ? 'Ikuti petunjuk pemakaian yang tertera langsung pada kemasan produk.'
@@ -175,39 +183,57 @@ export function buildFriendlyScanSummary(
   }
 
   const matchedCards: FriendlyIngredientCard[] = [];
+  const riskIngredients: Array<{ name: string; reason: string }> = [];
+  let identifiedCount = 0;
+  let unidentifiedCount = 0;
   let hasIrritantRisk = false;
   let needsSunscreen = product.category === 'Sunscreen';
   let hasHydrator = false;
   let hasSoothing = false;
   let hasOilControl = false;
 
-  for (const rawName of inci.slice(0, 8)) {
+  for (const rawName of inci) {
     const known = KNOWN_INCI_GUIDES.find((g) => g.match.test(rawName));
     if (known) {
-      if (known.irritantRisk) hasIrritantRisk = true;
+      identifiedCount += 1;
+      if (known.irritantRisk) {
+        hasIrritantRisk = true;
+        riskIngredients.push({
+          name: rawName,
+          reason: isId ? known.cautionId : known.cautionEn,
+        });
+      }
       if (known.needsSunscreen) needsSunscreen = true;
       if (/glycerin|hyaluronic|ceramide|squalane/i.test(rawName)) hasHydrator = true;
       if (/panthenol|centella|madecassoside|allantoin/i.test(rawName)) hasSoothing = true;
       if (/niacinamide|salicylic|bha/i.test(rawName)) hasOilControl = true;
-      matchedCards.push({
-        inciName: rawName,
-        simpleRole: isId ? known.roleId : known.roleEn,
-        benefit: isId ? known.benefitId : known.benefitEn,
-        precaution: isId ? known.cautionId : known.cautionEn,
-        technicalNote: known.techNote,
-      });
-    } else if (matchedCards.length < 5) {
-      matchedCards.push({
-        inciName: rawName,
-        simpleRole: isId ? 'Komponen pendukung formula' : 'Supporting formula ingredient',
-        benefit: isId
-          ? 'Membantu tekstur, stabilitas, atau kenyamanan pemakaian formula.'
-          : 'Supports formula texture, stability, or skin feel.',
-        precaution: isId
-          ? 'Lakukan patch test bila kulitmu mudah bereaksi terhadap produk baru.'
-          : 'Patch test first if your skin reacts easily to new formulas.',
-        technicalNote: 'Listed packaging ingredient; consult Ingredient Explorer for full monograph.',
-      });
+      if (matchedCards.length < 8) {
+        matchedCards.push({
+          inciName: rawName,
+          simpleRole: isId ? known.roleId : known.roleEn,
+          benefit: isId ? known.benefitId : known.benefitEn,
+          precaution: isId ? known.cautionId : known.cautionEn,
+          technicalNote: known.techNote,
+          identified: true,
+          hasRiskFlag: Boolean(known.irritantRisk),
+        });
+      }
+    } else {
+      unidentifiedCount += 1;
+      if (matchedCards.length < 6) {
+        matchedCards.push({
+          inciName: rawName,
+          simpleRole: isId ? 'Belum tersedia di kamus lokal' : 'Not yet in local reference',
+          benefit: isId
+            ? 'Tercatat pada kemasan; informasi fungsi terperinci dapat diperiksa di Eksplorasi Bahan.'
+            : 'Listed on packaging; detailed function can be checked in Ingredient Explorer.',
+          precaution: isId
+            ? 'Belum ada catatan risiko khusus di kamus lokal; lakukan patch test bila kulit sensitif.'
+            : 'No specific local risk note yet; patch test if your skin is sensitive.',
+          technicalNote: 'Listed packaging ingredient; consult Ingredient Explorer for full monograph.',
+          identified: false,
+        });
+      }
     }
   }
 
@@ -372,6 +398,9 @@ export function buildFriendlyScanSummary(
     keyIngredients: matchedCards,
     profileBenefits,
     watchOuts,
+    riskIngredients,
+    identifiedCount,
+    unidentifiedCount,
     usageSteps,
   };
 }

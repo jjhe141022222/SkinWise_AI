@@ -65,6 +65,14 @@ export const UI_COPY: Record<
     showLess: string;
     openFullAnalysis: string;
     confirmAndAnalyze: string;
+    productSummary: string;
+    userSummary: string;
+    scanQualityTitle: string;
+    rescanLabel: string;
+    editInciLabel: string;
+    identifiedLabel: string;
+    unidentifiedLabel: string;
+    nonJudgmentDisclaimer: string;
   }
 > = {
   id: {
@@ -85,6 +93,14 @@ export const UI_COPY: Record<
     showLess: 'Tutup Detail',
     openFullAnalysis: 'Buka Analisis Formula Lengkap →',
     confirmAndAnalyze: 'Konfirmasi Daftar Bahan & Lihat Hasil',
+    productSummary: 'Ringkasan Produk',
+    userSummary: 'Kesimpulan untuk Pengguna',
+    scanQualityTitle: 'Kualitas Hasil Scan & Cakupan Data',
+    rescanLabel: 'Scan Ulang',
+    editInciLabel: 'Koreksi Teks INCI',
+    identifiedLabel: 'Teridentifikasi',
+    unidentifiedLabel: 'Belum tersedia di kamus lokal',
+    nonJudgmentDisclaimer: 'Catatan: Hasil ini bersifat edukatif dan tidak menyatakan suatu produk pasti aman atau berbahaya hanya berdasarkan satu bahan.',
   },
   en: {
     tagline: 'Smart Skincare for Every Skin.',
@@ -104,5 +120,13 @@ export const UI_COPY: Record<
     showLess: 'Hide Details',
     openFullAnalysis: 'Open Full Formula Analysis →',
     confirmAndAnalyze: 'Confirm Ingredient List & View Results',
+    productSummary: 'Product Summary',
+    userSummary: 'Summary for You',
+    scanQualityTitle: 'Scan Quality & Data Coverage',
+    rescanLabel: 'Rescan Product',
+    editInciLabel: 'Correct INCI Text',
+    identifiedLabel: 'Identified',
+    unidentifiedLabel: 'Not yet in local reference',
+    nonJudgmentDisclaimer: 'Note: This summary is educational and does not judge a product as strictly safe or unsafe from a single ingredient alone.',
   },
 };

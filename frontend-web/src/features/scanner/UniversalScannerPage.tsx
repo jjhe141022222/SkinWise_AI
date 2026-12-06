@@ -60,7 +60,8 @@ const CATEGORY_OPTIONS: Array<{ value: CaptureCategory; label: string }> = [
 
 export const UniversalScannerPage: React.FC = () => {
   const navigate = useNavigate();
-  const { addCustomProduct, pushToast, profile, routines, language } = useAppState();
+  const { addCustomProduct, pushToast, profile, routines, language, setLanguage } = useAppState();
+  const isId = language === 'id';
   const copy = UI_COPY[language];
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const cameraRef = useRef(new BrowserCameraController());
@@ -375,14 +376,36 @@ export const UniversalScannerPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={language === 'id' ? 'Pemindai Produk & OCR Label INCI' : 'Universal Skincare Scanner & OCR'}
+        title={isId ? 'Pemindai Produk & OCR Label INCI' : 'Universal Skincare Scanner & OCR'}
         description={
-          language === 'id'
+          isId
             ? 'Ambil foto atau unggah label komposisi, periksa teks INCI yang terbaca, lalu dapatkan ringkasan hasil yang mudah dipahami.'
             : 'Multi-angle camera capture, OpenCV quality gating, OCR extraction, barcode lookup, and human-in-the-loop INCI verification.'
         }
-        badge={language === 'id' ? 'PEMINDAI UNIVERSAL' : 'UNIVERSAL SCANNER'}
-        breadcrumbs={[{ label: 'Workspace' }, { label: language === 'id' ? 'Pemindai Produk' : 'Universal Scanner' }]}
+        badge={isId ? 'PEMINDAI UNIVERSAL' : 'UNIVERSAL SCANNER'}
+        breadcrumbs={[{ label: isId ? 'Beranda' : 'Workspace' }, { label: isId ? 'Pemindai Produk' : 'Universal Scanner' }]}
+        actions={
+          <div className="inline-flex rounded-full border border-[var(--sw-border-accent)] bg-[var(--sw-surface)] p-0.5 text-[11px] font-bold">
+            <button
+              type="button"
+              onClick={() => setLanguage('id')}
+              className={`rounded-full px-2.5 py-1 transition-colors ${
+                isId ? 'bg-[#5369D9] text-white' : 'text-[var(--sw-text-secondary)]'
+              }`}
+            >
+              ID
+            </button>
+            <button
+              type="button"
+              onClick={() => setLanguage('en')}
+              className={`rounded-full px-2.5 py-1 transition-colors ${
+                !isId ? 'bg-[#5369D9] text-white' : 'text-[var(--sw-text-secondary)]'
+              }`}
+            >
+              EN
+            </button>
+          </div>
+        }
       />
 
       <div className="rounded-clinical border border-[#63D6CE]/40 bg-[var(--sw-surface-elevated)]/85 px-4 py-2.5 text-[11px] text-[var(--sw-text-secondary)]">
@@ -398,16 +421,16 @@ export const UniversalScannerPage: React.FC = () => {
         activeTab={inputTab}
         onChange={setInputTab}
         tabs={[
-          { id: 'camera', label: 'Live Camera', icon: <Camera className="h-3.5 w-3.5" /> },
-          { id: 'upload', label: 'Upload Images', icon: <Upload className="h-3.5 w-3.5" /> },
+          { id: 'camera', label: isId ? 'Kamera Langsung' : 'Live Camera', icon: <Camera className="h-3.5 w-3.5" /> },
+          { id: 'upload', label: isId ? 'Unggah Foto' : 'Upload Images', icon: <Upload className="h-3.5 w-3.5" /> },
           { id: 'barcode', label: 'Barcode / QR', icon: <QrCode className="h-3.5 w-3.5" /> },
-          { id: 'manual', label: 'Manual INCI Fallback', icon: <FileText className="h-3.5 w-3.5" /> },
+          { id: 'manual', label: isId ? 'Input Manual INCI' : 'Manual INCI Fallback', icon: <FileText className="h-3.5 w-3.5" /> },
         ]}
       />
 
       <div className="clinical-card p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="font-semibold text-ink">Capture Category:</span>
+          <span className="font-semibold text-ink">{isId ? 'Jenis Foto:' : 'Capture Category:'}</span>
           <select
             value={captureCategory}
             onChange={(e) => setCaptureCategory(e.target.value as CaptureCategory)}
@@ -469,7 +492,7 @@ export const UniversalScannerPage: React.FC = () => {
                     className="inline-flex items-center gap-1.5 rounded-clinical bg-forest px-3.5 py-2 text-xs font-semibold text-white hover:bg-forest-deep"
                   >
                     <Camera className="h-4 w-4" />
-                    <span>Start Camera</span>
+                    <span>{isId ? 'Buka Kamera' : 'Start Camera'}</span>
                   </button>
                 ) : (
                   <>
@@ -479,7 +502,7 @@ export const UniversalScannerPage: React.FC = () => {
                       className="inline-flex items-center gap-1.5 rounded-clinical bg-forest px-3.5 py-2 text-xs font-semibold text-white hover:bg-forest-deep"
                     >
                       <Camera className="h-4 w-4" />
-                      <span>Capture {captureCategory}</span>
+                      <span>{isId ? `Ambil Foto (${captureCategory})` : `Capture ${captureCategory}`}</span>
                     </button>
                     <button
                       type="button"
@@ -915,6 +938,18 @@ export const UniversalScannerPage: React.FC = () => {
           profile={profile}
           routines={routines}
           language={language}
+          ocrStats={{
+            totalTokens: tokens.length,
+            lowConfidenceCount: tokens.filter((t) => (t.ocr_confidence ?? 1) < 0.7 || t.needs_review).length,
+          }}
+          onRetakeScan={() => {
+            setConfirmedProduct(null);
+            setInputTab('camera');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          onEditTokens={() => {
+            setConfirmedProduct(null);
+          }}
           onOpenFullAnalysis={() => navigate('/formula-analysis')}
         />
       )}
