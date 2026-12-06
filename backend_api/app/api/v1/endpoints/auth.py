@@ -30,26 +30,43 @@ REFRESH_COOKIE_NAME = "skinwise_refresh_token"
 REFRESH_COOKIE_PATH = "/api/v1/auth"
 
 
+def _cookie_security_params(request: Optional[Request]) -> tuple[bool, str]:
+    settings = get_settings()
+    req_https = bool(
+        request
+        and (
+            request.url.scheme == "https"
+            or request.headers.get("x-forwarded-proto", "").lower() == "https"
+        )
+    )
+    is_https = req_https or settings.is_production
+    # SameSite=None is strictly reserved for HTTPS production cross-origin (e.g. Vercel -> FastAPI)
+    samesite = "none" if (settings.is_production and is_https) else "lax"
+    return is_https, samesite
+
+
 def _set_refresh_cookie(response: Response, request: Request, raw_refresh: str) -> None:
     settings = get_settings()
-    is_https = (
-        request.url.scheme == "https"
-        or request.headers.get("x-forwarded-proto", "").lower() == "https"
-        or settings.APP_ENV.lower() == "production"
-    )
+    is_https, samesite = _cookie_security_params(request)
     response.set_cookie(
         key=REFRESH_COOKIE_NAME,
         value=raw_refresh,
         httponly=True,
         secure=is_https,
-        samesite="lax",
+        samesite=samesite,
         path=REFRESH_COOKIE_PATH,
         max_age=settings.REFRESH_TOKEN_EXPIRE_DAYS * 86400,
     )
 
 
-def _clear_refresh_cookie(response: Response) -> None:
-    response.delete_cookie(key=REFRESH_COOKIE_NAME, path=REFRESH_COOKIE_PATH)
+def _clear_refresh_cookie(response: Response, request: Optional[Request] = None) -> None:
+    is_https, samesite = _cookie_security_params(request)
+    response.delete_cookie(
+        key=REFRESH_COOKIE_NAME,
+        path=REFRESH_COOKIE_PATH,
+        secure=is_https,
+        samesite=samesite,
+    )
 
 
 def _issue_tokens(db: Session, user: User) -> TokenResponse:
@@ -120,13 +137,13 @@ def refresh_access_token(
         else request.cookies.get(REFRESH_COOKIE_NAME)
     )
     if not raw_refresh or len(raw_refresh) < 10:
-        _clear_refresh_cookie(response)
+        _clear_refresh_cookie(response, request)
         raise unauthorized_error("Refresh token is missing or invalid")
     hashed = hash_token(raw_refresh)
     rt = db.query(RefreshToken).filter(RefreshToken.token_hash == hashed).first()
     now = datetime.now(timezone.utc)
     if not rt:
-        _clear_refresh_cookie(response)
+        _clear_refresh_cookie(response, request)
         raise unauthorized_error("Refresh token is invalid or revoked")
     if rt.revoked_at is not None:
         # Refresh-token reuse detection: revoke the entire active token family for this user.
@@ -135,16 +152,16 @@ def refresh_access_token(
             RefreshToken.revoked_at.is_(None),
         ).update({"revoked_at": now}, synchronize_session=False)
         db.commit()
-        _clear_refresh_cookie(response)
+        _clear_refresh_cookie(response, request)
         raise unauthorized_error("Refresh token reuse detected; session revoked")
     exp = rt.expires_at if rt.expires_at.tzinfo else rt.expires_at.replace(tzinfo=timezone.utc)
     if exp < now:
-        _clear_refresh_cookie(response)
+        _clear_refresh_cookie(response, request)
         raise unauthorized_error("Refresh token expired")
 
     user = db.query(User).filter(User.id == rt.user_id, User.is_active.is_(True)).first()
     if not user:
-        _clear_refresh_cookie(response)
+        _clear_refresh_cookie(response, request)
         raise unauthorized_error("User inactive or not found")
 
     rt.revoked_at = now
@@ -172,7 +189,7 @@ def logout(
         if rt and rt.revoked_at is None:
             rt.revoked_at = datetime.now(timezone.utc)
             db.commit()
-    _clear_refresh_cookie(response)
+    _clear_refresh_cookie(response, request)
     return {"status": "logged_out"}
 
 

@@ -70,6 +70,11 @@ export async function refreshSessionWithStatus(): Promise<SessionRefreshStatus> 
         logDevDiagnostic('refresh_server_error', { status: resp.status });
         return 'network_error';
       }
+      const contentType = resp.headers?.get?.('content-type') ?? null;
+      if (contentType !== null && !contentType.toLowerCase().includes('application/json')) {
+        logDevDiagnostic('refresh_non_json_response', { status: resp.status, contentType });
+        return 'network_error';
+      }
       const data = (await resp.json()) as { access_token?: string; refresh_token?: string };
       if (!data.access_token) {
         inMemoryAccessToken = null;
@@ -188,21 +193,45 @@ export async function apiRequest<T>(
       throw new ApiClientError(0, 'NETWORK_ERROR', 'Koneksi bermasalah. Coba lagi.');
     }
 
+    const contentType = resp.headers?.get?.('content-type') ?? null;
+    const isJsonResponse = contentType === null || contentType.toLowerCase().includes('application/json');
+
     if (!resp.ok) {
       let errCode = `HTTP_${resp.status}`;
       let errMsg = resp.statusText || 'Request failed';
-      try {
-        const body = await resp.json();
-        const detail = body?.detail;
-        if (detail?.code) errCode = detail.code;
-        if (detail?.message) errMsg = detail.message;
-      } catch {
-        // Ignore JSON parse failure
+      if (isJsonResponse) {
+        try {
+          const body = await resp.json();
+          const detail = body?.detail;
+          if (detail?.code) errCode = detail.code;
+          if (detail?.message) errMsg = detail.message;
+        } catch {
+          // Ignore JSON parse failure
+        }
+      } else {
+        errCode = 'BACKEND_UNAVAILABLE';
+        errMsg = `Server mengembalikan respons non-JSON (HTTP ${resp.status}). Periksa koneksi backend API.`;
       }
       throw new ApiClientError(resp.status, errCode, errMsg);
     }
 
-    return (await resp.json()) as T;
+    if (!isJsonResponse) {
+      throw new ApiClientError(
+        503,
+        'BACKEND_UNAVAILABLE',
+        'Backend API belum terhubung atau mengembalikan halaman HTML. Periksa konfigurasi VITE_API_BASE_URL.',
+      );
+    }
+
+    try {
+      return (await resp.json()) as T;
+    } catch {
+      throw new ApiClientError(
+        503,
+        'BACKEND_UNAVAILABLE',
+        'Respons server tidak valid (bukan JSON). Periksa koneksi backend API.',
+      );
+    }
   } finally {
     globalThis.clearTimeout(timer);
   }

@@ -7,6 +7,7 @@ from app.services.ocr.confidence import InciNormalizerAndMatcher, compare_engine
 from app.services.ocr.easy_provider import EasyOcrProvider
 from app.services.ocr.paddle_provider import PaddleOcrProvider
 from app.services.ocr.preprocessing import ImagePreprocessor
+from app.services.ocr.tesseract_provider import TesseractOcrProvider
 from app.services.ocr.text_detection import InciExtractor
 
 
@@ -20,6 +21,7 @@ class OcrOrchestrator:
         self.preprocessor = ImagePreprocessor()
         self.paddle = PaddleOcrProvider()
         self.easy = EasyOcrProvider()
+        self.tesseract = TesseractOcrProvider()
         self.extractor = InciExtractor()
 
     def process_images(
@@ -106,8 +108,10 @@ class OcrOrchestrator:
             disputed = compare_engine_tokens(tokens_raw, sec_tokens)  # type: ignore[arg-type]
 
         engine_names = sorted({r.engine_name for r in primary_results if r.available})
+        ocr_errors = [f"{r.engine_name}: {r.error}" for r in primary_results if r.error]
         return {
             "engine_name": "+".join(engine_names) if engine_names else "unavailable",
+            "ocr_errors": ocr_errors,
             "quality_reports": quality_reports,
             "raw_text": combined_raw,
             "detected_heading": extracted["detected_heading"],
@@ -154,11 +158,28 @@ class OcrOrchestrator:
 
     def _recognize_with_fallback(self, img: np.ndarray) -> OcrProviderResult:
         p_res = self.paddle.recognize(img)
-        if not p_res.available or (not p_res.lines and self.easy):
-            e_res = self.easy.recognize(img)
-            if not p_res.available or (not p_res.lines and e_res.available and e_res.lines):
-                return e_res
-        return p_res
+        if p_res.available and p_res.lines:
+            return p_res
+
+        e_res = self.easy.recognize(img)
+        if e_res.available and e_res.lines:
+            return e_res
+
+        t_res = self.tesseract.recognize(img)
+        if t_res.available and t_res.lines:
+            return t_res
+
+        for candidate in (t_res, e_res, p_res):
+            if candidate.available:
+                return candidate
+
+        errors = [r.error for r in (p_res, e_res, t_res) if r.error]
+        return OcrProviderResult(
+            engine_name="unavailable",
+            available=False,
+            raw_text="",
+            error="; ".join(errors) if errors else "No OCR engine is available on this server.",
+        )
 
     @staticmethod
     def _find_line_confidence(token: str, lines: list, fallback: Optional[float]) -> Optional[float]:

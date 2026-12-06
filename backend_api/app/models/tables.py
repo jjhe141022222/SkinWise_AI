@@ -187,6 +187,9 @@ class Product(TimestampMixin, Base):
     name: Mapped[str] = mapped_column(String(255), index=True, nullable=False)
     brand: Mapped[str] = mapped_column(String(140), index=True, nullable=False)
     normalized_brand: Mapped[Optional[str]] = mapped_column(String(140), index=True, nullable=True)
+    brand_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("brands.id", ondelete="SET NULL"), index=True, nullable=True
+    )
     category: Mapped[str] = mapped_column(String(80), index=True, nullable=False)
     normalized_category: Mapped[Optional[str]] = mapped_column(String(80), index=True, nullable=True)
     description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
@@ -212,6 +215,9 @@ class Product(TimestampMixin, Base):
     suitable_skin_types_json: Mapped[List[str]] = mapped_column(JSONType, default=list, nullable=False)
     target_concerns_json: Mapped[List[str]] = mapped_column(JSONType, default=list, nullable=False)
     data_source: Mapped[Optional[str]] = mapped_column(String(160), nullable=True)
+    data_source_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("data_sources.id", ondelete="SET NULL"), index=True, nullable=True
+    )
     collected_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     completeness_score: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
     is_public: Mapped[bool] = mapped_column(Boolean, default=True, index=True, nullable=False)
@@ -284,7 +290,17 @@ class Ingredient(TimestampMixin, Base):
     solubility_information: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
     evidence_level: Mapped[str] = mapped_column(String(120), nullable=False)
     data_source: Mapped[str] = mapped_column(String(255), nullable=False)
+    data_source_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("data_sources.id", ondelete="SET NULL"), index=True, nullable=True
+    )
     last_verified_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+    synonyms: Mapped[List["IngredientSynonym"]] = relationship(
+        back_populates="ingredient", cascade="all, delete-orphan"
+    )
+    identifiers: Mapped[List["IngredientIdentifier"]] = relationship(
+        back_populates="ingredient", cascade="all, delete-orphan"
+    )
 
 
 class ProductIngredient(TimestampMixin, Base):
@@ -930,3 +946,91 @@ class UserCollectionItem(Base):
     category: Mapped[str] = mapped_column(String(40), nullable=False)
     equipped: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     unlocked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+# Phase 1: Global Skincare Ecosystem Foundation
+class DataSource(TimestampMixin, Base):
+    __tablename__ = "data_sources"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    code: Mapped[str] = mapped_column(String(80), unique=True, index=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(180), nullable=False)
+    authority_or_org: Mapped[str] = mapped_column(String(180), nullable=False)
+    license_type: Mapped[str] = mapped_column(String(120), nullable=False)
+    attribution_text: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    attribution_required: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    base_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
+    dataset_version: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)
+    sync_cadence: Mapped[str] = mapped_column(String(40), default="manual", nullable=False)
+    last_synced_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    metadata_json: Mapped[Dict[str, Any]] = mapped_column(JSONType, default=dict, nullable=False)
+
+
+class Brand(TimestampMixin, Base):
+    __tablename__ = "brands"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    slug: Mapped[str] = mapped_column(String(140), unique=True, index=True, nullable=False)
+    canonical_name: Mapped[str] = mapped_column(String(140), index=True, nullable=False)
+    normalized_name: Mapped[str] = mapped_column(String(140), unique=True, index=True, nullable=False)
+    country_code: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)
+    official_website: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
+    aliases_json: Mapped[List[str]] = mapped_column(JSONType, default=list, nullable=False)
+    data_source_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("data_sources.id", ondelete="SET NULL"), index=True, nullable=True
+    )
+    is_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+
+
+class IngredientSynonym(TimestampMixin, Base):
+    __tablename__ = "ingredient_synonyms"
+    __table_args__ = (
+        UniqueConstraint("ingredient_id", "normalized_text", "language_code", name="uq_ing_synonym_norm_lang"),
+        Index("ix_ing_synonym_norm_lookup", "normalized_text", "language_code"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    ingredient_id: Mapped[str] = mapped_column(
+        String(100), ForeignKey("ingredients.ingredient_id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    synonym_text: Mapped[str] = mapped_column(String(255), nullable=False)
+    normalized_text: Mapped[str] = mapped_column(String(255), index=True, nullable=False)
+    synonym_type: Mapped[str] = mapped_column(
+        String(40),
+        CheckConstraint("synonym_type IN ('inci', 'common', 'botanical', 'trade_name', 'ocr_variant', 'chemical')"),
+        default="common",
+        nullable=False,
+    )
+    language_code: Mapped[str] = mapped_column(String(16), default="en", nullable=False)
+    data_source_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("data_sources.id", ondelete="SET NULL"), nullable=True
+    )
+
+    ingredient: Mapped["Ingredient"] = relationship(back_populates="synonyms")
+
+
+class IngredientIdentifier(TimestampMixin, Base):
+    __tablename__ = "ingredient_identifiers"
+    __table_args__ = (
+        UniqueConstraint("identifier_type", "normalized_value", name="uq_ing_identifier_type_val"),
+        Index("ix_ing_identifier_lookup", "identifier_type", "normalized_value"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    ingredient_id: Mapped[str] = mapped_column(
+        String(100), ForeignKey("ingredients.ingredient_id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    identifier_type: Mapped[str] = mapped_column(
+        String(32),
+        CheckConstraint("identifier_type IN ('CAS', 'EC', 'COSING_REF', 'PUBCHEM_CID', 'UNII', 'INCHI_KEY')"),
+        index=True,
+        nullable=False,
+    )
+    identifier_value: Mapped[str] = mapped_column(String(120), index=True, nullable=False)
+    normalized_value: Mapped[str] = mapped_column(String(120), index=True, nullable=False)
+    data_source_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("data_sources.id", ondelete="SET NULL"), nullable=True
+    )
+
+    ingredient: Mapped["Ingredient"] = relationship(back_populates="identifiers")
