@@ -107,7 +107,7 @@ def upgrade() -> None:
     op.create_index(op.f('ix_routine_step_logs_scheduled_date'), 'routine_step_logs', ['scheduled_date'], unique=False)
     op.create_index(op.f('ix_routine_step_logs_user_id'), 'routine_step_logs', ['user_id'], unique=False)
     op.add_column('routine_items', sa.Column('routine_period', sa.String(length=10), server_default='AM', nullable=False))
-    op.add_column('routine_items', sa.Column('is_enabled', sa.Boolean(), server_default=sa.text('1'), nullable=False))
+    op.add_column('routine_items', sa.Column('is_enabled', sa.Boolean(), server_default=sa.true(), nullable=False))
     op.add_column('routine_items', sa.Column('custom_schedule_json', sa.JSON().with_variant(postgresql.JSONB(astext_type=Text()), 'postgresql'), server_default='{}', nullable=False))
     op.add_column('routine_items', sa.Column('selection_reason', sa.Text(), nullable=True))
     op.add_column('routine_items', sa.Column('layering_reason', sa.Text(), nullable=True))

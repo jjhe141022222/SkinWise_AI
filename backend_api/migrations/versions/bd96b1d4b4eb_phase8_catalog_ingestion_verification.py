@@ -75,7 +75,7 @@ def upgrade() -> None:
     op.add_column('products', sa.Column('data_source', sa.String(length=160), nullable=True))
     op.add_column('products', sa.Column('collected_at', sa.DateTime(timezone=True), nullable=True))
     op.add_column('products', sa.Column('completeness_score', sa.Float(), server_default='0.0', nullable=False))
-    op.add_column('products', sa.Column('is_public', sa.Boolean(), server_default=sa.text('1'), nullable=False))
+    op.add_column('products', sa.Column('is_public', sa.Boolean(), server_default=sa.true(), nullable=False))
     op.create_index(op.f('ix_products_bpom_registration_number'), 'products', ['bpom_registration_number'], unique=False)
     op.create_index(op.f('ix_products_is_public'), 'products', ['is_public'], unique=False)
     op.create_index(op.f('ix_products_normalized_brand'), 'products', ['normalized_brand'], unique=False)
