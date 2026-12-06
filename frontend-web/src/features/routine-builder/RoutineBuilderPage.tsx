@@ -21,7 +21,7 @@ import { DailyRoutineChecklist } from './DailyRoutineChecklist';
 
 export const RoutineBuilderPage: React.FC = () => {
   const navigate = useNavigate();
-  const { products: fallbackProducts, pushToast } = useAppState();
+  const { products: fallbackProducts, pushToast, authUser, authInitializing } = useAppState();
   const [catalogProducts, setCatalogProducts] = useState<
     Array<{ id: string; name: string; brand: string; category: string }>
   >(fallbackProducts);
@@ -92,8 +92,6 @@ export const RoutineBuilderPage: React.FC = () => {
   };
 
   useEffect(() => {
-    loadRoutines();
-    loadToday();
     productService
       .list({ limit: 50, sort_by: 'completeness' })
       .then((items) => {
@@ -113,6 +111,21 @@ export const RoutineBuilderPage: React.FC = () => {
         // Keep fallback products when offline
       });
   }, []);
+
+  useEffect(() => {
+    if (authInitializing) return;
+    if (!authUser) {
+      setRoutines([]);
+      setSelectedRoutineId(null);
+      setDraftSteps([]);
+      setTodayChecklist(null);
+      setHistoryLogs([]);
+      setErrorMsg('Silakan masuk (login) untuk menyimpan dan mengelola rutinitas personal.');
+      return;
+    }
+    loadRoutines();
+    loadToday();
+  }, [authUser, authInitializing]);
 
   useEffect(() => {
     if (selectedRoutine) {

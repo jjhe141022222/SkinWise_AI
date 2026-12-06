@@ -18,21 +18,154 @@ export type SessionRefreshStatus = 'authenticated' | 'unauthenticated' | 'networ
 
 const DEFAULT_TIMEOUT_MS = 12000;
 const IS_DEV = Boolean(import.meta.env?.DEV);
+const REFRESH_TOKEN_STORAGE_KEY = 'skinwise_refresh_token';
+const REFRESH_LOCK_STORAGE_KEY = 'skinwise_refresh_lock';
+const REFRESH_LOCK_NAME = 'skinwise_auth_refresh_lock';
+const REFRESH_LOCK_STALE_MS = DEFAULT_TIMEOUT_MS + 3000; // 15s > 12s refresh timeout
+const REFRESH_LOCK_WAIT_MS = REFRESH_LOCK_STALE_MS + 1000; // 16s > 15s stale TTL
+
+function hasLocalStorage(): boolean {
+  try {
+    return typeof window !== 'undefined' && Boolean(window.localStorage);
+  } catch {
+    return false;
+  }
+}
+
+function readStoredRefreshToken(): string | null {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return null;
+    const raw = window.localStorage.getItem(REFRESH_TOKEN_STORAGE_KEY);
+    return raw && raw.trim() ? raw.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredRefreshToken(token: string | null): void {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    if (token && token.trim()) {
+      window.localStorage.setItem(REFRESH_TOKEN_STORAGE_KEY, token.trim());
+    } else {
+      window.localStorage.removeItem(REFRESH_TOKEN_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage quota / privacy mode errors
+  }
+}
 
 function logDevDiagnostic(event: string, details: Record<string, unknown>): void {
   if (!IS_DEV) return;
   console.debug(`[SkinWise API] ${event}`, details);
 }
 let inMemoryAccessToken: string | null = null;
-let inMemoryRefreshToken: string | null = null;
+let inMemoryRefreshToken: string | null = readStoredRefreshToken();
 let inFlightRefresh: Promise<SessionRefreshStatus> | null = null;
+let onSessionExpiredListener: (() => void) | null = null;
+
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('storage', (event: StorageEvent) => {
+    if (event.key !== REFRESH_TOKEN_STORAGE_KEY) return;
+    if (!event.newValue || !event.newValue.trim()) {
+      inMemoryAccessToken = null;
+      inMemoryRefreshToken = null;
+      onSessionExpiredListener?.();
+    } else {
+      inMemoryRefreshToken = event.newValue.trim();
+    }
+  });
+}
+
+async function withCrossTabRefreshLock<T>(fn: () => Promise<T>): Promise<T> {
+  if (
+    typeof navigator !== 'undefined' &&
+    navigator.locks &&
+    typeof navigator.locks.request === 'function'
+  ) {
+    return navigator.locks.request(REFRESH_LOCK_NAME, { mode: 'exclusive' }, fn);
+  }
+
+  let storage: Storage | null = null;
+  try {
+    storage = typeof window !== 'undefined' && window.localStorage ? window.localStorage : null;
+  } catch {
+    storage = null;
+  }
+  if (!storage) {
+    return fn();
+  }
+
+  const lockId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const deadline = Date.now() + REFRESH_LOCK_WAIT_MS;
+  let acquired = false;
+
+  while (Date.now() < deadline) {
+    try {
+      const existing = storage.getItem(REFRESH_LOCK_STORAGE_KEY);
+      const existingTs = existing ? Number(existing.split(':')[1] || '0') : 0;
+      const isStale = !existing || !Number.isFinite(existingTs) || Date.now() - existingTs > REFRESH_LOCK_STALE_MS;
+      if (isStale) {
+        storage.setItem(REFRESH_LOCK_STORAGE_KEY, `${lockId}:${Date.now()}`);
+        await new Promise((resolve) => globalThis.setTimeout(resolve, 10));
+        if (storage.getItem(REFRESH_LOCK_STORAGE_KEY)?.startsWith(`${lockId}:`)) {
+          acquired = true;
+          break;
+        }
+      }
+    } catch {
+      return fn();
+    }
+    const jitter = 30 + Math.floor(Math.random() * 25);
+    await new Promise((resolve) => globalThis.setTimeout(resolve, jitter));
+  }
+
+  if (!acquired) {
+    throw new Error('REFRESH_LOCK_TIMEOUT');
+  }
+
+  const releaseLock = () => {
+    try {
+      if (storage?.getItem(REFRESH_LOCK_STORAGE_KEY)?.startsWith(`${lockId}:`)) {
+        storage.removeItem(REFRESH_LOCK_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage cleanup errors
+    }
+  };
+
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('pagehide', releaseLock);
+  }
+
+  try {
+    return await fn();
+  } finally {
+    if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
+      window.removeEventListener('pagehide', releaseLock);
+    }
+    releaseLock();
+  }
+}
+
+export function setOnSessionExpiredListener(listener: (() => void) | null): void {
+  onSessionExpiredListener = listener;
+}
 
 export function setInMemoryAccessToken(token: string | null): void {
   inMemoryAccessToken = token;
 }
 
 export function setInMemoryRefreshToken(token: string | null): void {
-  inMemoryRefreshToken = token;
+  inMemoryRefreshToken = token && token.trim() ? token.trim() : null;
+  writeStoredRefreshToken(inMemoryRefreshToken);
+}
+
+export function getInMemoryRefreshToken(): string | null {
+  if (!inMemoryRefreshToken) {
+    inMemoryRefreshToken = readStoredRefreshToken();
+  }
+  return inMemoryRefreshToken;
 }
 
 export function hasInMemoryAccessToken(): boolean {
@@ -51,42 +184,64 @@ export async function refreshSessionWithStatus(): Promise<SessionRefreshStatus> 
   if (inFlightRefresh) {
     return inFlightRefresh;
   }
-  const tokenToUse = inMemoryRefreshToken?.trim() || undefined;
+  const storageAvailable = hasLocalStorage();
+  const tokenBeforeLock = getInMemoryRefreshToken() || undefined;
   inFlightRefresh = (async () => {
     try {
-      const resp = await fetch(`${getApiBaseUrl()}/auth/refresh`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(tokenToUse ? { refresh_token: tokenToUse } : {}),
+      return await withCrossTabRefreshLock(async () => {
+        const latestStored = storageAvailable ? readStoredRefreshToken() : null;
+        if (storageAvailable && tokenBeforeLock && latestStored === null) {
+          // Another tab logged out or invalidated the session while waiting for the lock
+          inMemoryAccessToken = null;
+          inMemoryRefreshToken = null;
+          onSessionExpiredListener?.();
+          return 'unauthenticated';
+        }
+        const tokenToUse = latestStored || tokenBeforeLock;
+        const controller = new AbortController();
+        const timer = globalThis.setTimeout(() => controller.abort(), DEFAULT_TIMEOUT_MS);
+        let resp: Response;
+        try {
+          resp = await fetch(`${getApiBaseUrl()}/auth/refresh`, {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(tokenToUse ? { refresh_token: tokenToUse } : {}),
+            signal: controller.signal,
+          });
+        } finally {
+          globalThis.clearTimeout(timer);
+        }
+        if (resp.status === 400 || resp.status === 401 || resp.status === 403 || resp.status === 422) {
+          inMemoryAccessToken = null;
+          setInMemoryRefreshToken(null);
+          onSessionExpiredListener?.();
+          logDevDiagnostic('refresh_unauthenticated', { status: resp.status });
+          return 'unauthenticated';
+        }
+        if (!resp.ok) {
+          logDevDiagnostic('refresh_server_error', { status: resp.status });
+          return 'network_error';
+        }
+        const contentType = resp.headers?.get?.('content-type') ?? null;
+        if (contentType !== null && !contentType.toLowerCase().includes('application/json')) {
+          logDevDiagnostic('refresh_non_json_response', { status: resp.status, contentType });
+          return 'network_error';
+        }
+        const data = (await resp.json()) as { access_token?: string; refresh_token?: string };
+        if (!data.access_token) {
+          inMemoryAccessToken = null;
+          setInMemoryRefreshToken(null);
+          onSessionExpiredListener?.();
+          return 'unauthenticated';
+        }
+        inMemoryAccessToken = data.access_token;
+        if (data.refresh_token) {
+          setInMemoryRefreshToken(data.refresh_token);
+        }
+        logDevDiagnostic('refresh_success', { hasAccessToken: true });
+        return 'authenticated';
       });
-      if (resp.status === 400 || resp.status === 401 || resp.status === 403 || resp.status === 422) {
-        inMemoryAccessToken = null;
-        inMemoryRefreshToken = null;
-        logDevDiagnostic('refresh_unauthenticated', { status: resp.status });
-        return 'unauthenticated';
-      }
-      if (!resp.ok) {
-        logDevDiagnostic('refresh_server_error', { status: resp.status });
-        return 'network_error';
-      }
-      const contentType = resp.headers?.get?.('content-type') ?? null;
-      if (contentType !== null && !contentType.toLowerCase().includes('application/json')) {
-        logDevDiagnostic('refresh_non_json_response', { status: resp.status, contentType });
-        return 'network_error';
-      }
-      const data = (await resp.json()) as { access_token?: string; refresh_token?: string };
-      if (!data.access_token) {
-        inMemoryAccessToken = null;
-        inMemoryRefreshToken = null;
-        return 'unauthenticated';
-      }
-      inMemoryAccessToken = data.access_token;
-      if (data.refresh_token) {
-        inMemoryRefreshToken = data.refresh_token;
-      }
-      logDevDiagnostic('refresh_success', { hasAccessToken: true });
-      return 'authenticated';
     } catch (err) {
       logDevDiagnostic('refresh_network_error', {
         errorName: err instanceof Error ? err.name : 'UnknownError',

@@ -30,7 +30,11 @@ import {
   type AppLanguage,
 } from '@/i18n/translations';
 import { authService, type AuthUserDto } from '@/services/auth-service';
-import { refreshSessionWithStatus } from '@/services/api-client';
+import {
+  hasInMemoryAccessToken,
+  refreshSessionWithStatus,
+  setOnSessionExpiredListener,
+} from '@/services/api-client';
 
 export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [themePreference, setThemePreferenceState] = useState<ThemePreference>(readStoredThemePreference);
@@ -45,7 +49,6 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [authInitializing, setAuthInitializing] = useState<boolean>(
     () => typeof window !== 'undefined',
   );
-  const [authRefreshToken, setAuthRefreshToken] = useState<string>('');
   const [demoMode] = useState(true);
   const [profile, setProfile] = useState<SkinProfile>(DEMO_SKIN_PROFILE);
   const [products, setProducts] = useState<ProductRecord[]>(DEMO_PRODUCTS);
@@ -56,11 +59,27 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [progressEntries, setProgressEntries] = useState<ProgressEntry[]>(DEMO_PROGRESS_ENTRIES);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
-  // Restore persistent session from HttpOnly refresh cookie on app startup
+  // Keep authUser synchronized if refresh fails or token expires mid-session
+  useEffect(() => {
+    setOnSessionExpiredListener(() => {
+      setAuthUser(null);
+    });
+    return () => {
+      setOnSessionExpiredListener(null);
+    };
+  }, []);
+
+  // Restore persistent session from HttpOnly refresh cookie / stored refresh token on app startup
   useEffect(() => {
     let active = true;
     const restore = async () => {
-      const status = await refreshSessionWithStatus();
+      let status = hasInMemoryAccessToken() ? 'authenticated' : await refreshSessionWithStatus();
+      if (status === 'network_error' && active) {
+        await new Promise((resolve) => setTimeout(resolve, 700));
+        if (active) {
+          status = await refreshSessionWithStatus();
+        }
+      }
       if (!active) return;
       if (status === 'authenticated') {
         try {
@@ -81,8 +100,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, []);
 
   const loginSession = useCallback(async (email: string, password: string) => {
-    const tokens = await authService.login(email, password);
-    setAuthRefreshToken(tokens.refresh_token);
+    await authService.login(email, password);
     const me = await authService.me();
     setAuthUser(me);
     return me;
@@ -98,12 +116,16 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const logoutSession = useCallback(async () => {
     try {
-      await authService.logout(authRefreshToken || undefined);
+      await authService.logout();
     } finally {
-      setAuthRefreshToken('');
       setAuthUser(null);
+      try {
+        window.sessionStorage.removeItem('skinwise_lumi_chat_session');
+      } catch {
+        // Ignore storage errors
+      }
     }
-  }, [authRefreshToken]);
+  }, []);
 
   useEffect(() => {
     applyThemeToDocument(theme);

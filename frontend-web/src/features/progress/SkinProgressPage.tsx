@@ -9,7 +9,7 @@ import {
 import { skinAnalysisService } from '@/services/skin-analysis-service';
 
 export const SkinProgressPage: React.FC = () => {
-  const { pushToast } = useAppState();
+  const { pushToast, authUser, authInitializing } = useAppState();
   const [records, setRecords] = useState<ProgressRecordDto[]>([]);
   const [analyses, setAnalyses] = useState<ProgressAnalysisSummaryDto[]>([]);
   const [disclaimer, setDisclaimer] = useState('');
@@ -33,8 +33,15 @@ export const SkinProgressPage: React.FC = () => {
   };
 
   useEffect(() => {
+    if (authInitializing) return;
+    if (!authUser) {
+      setRecords([]);
+      setAnalyses([]);
+      setErrorMsg('Sign in to view and record your skin progress timeline.');
+      return;
+    }
     loadProgress();
-  }, []);
+  }, [authUser, authInitializing]);
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();

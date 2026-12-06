@@ -1,4 +1,9 @@
-import { apiRequest, setInMemoryAccessToken, setInMemoryRefreshToken } from './api-client';
+import {
+  apiRequest,
+  getInMemoryRefreshToken,
+  setInMemoryAccessToken,
+  setInMemoryRefreshToken,
+} from './api-client';
 
 export interface AuthUserDto {
   id: string;
@@ -48,10 +53,11 @@ export const authService = {
   },
 
   async logout(refreshToken?: string): Promise<void> {
+    const tokenToRevoke = refreshToken || getInMemoryRefreshToken() || undefined;
     try {
       await apiRequest('/auth/logout', {
         method: 'POST',
-        body: JSON.stringify(refreshToken ? { refresh_token: refreshToken } : {}),
+        body: JSON.stringify(tokenToRevoke ? { refresh_token: tokenToRevoke } : {}),
       });
     } finally {
       setInMemoryAccessToken(null);
