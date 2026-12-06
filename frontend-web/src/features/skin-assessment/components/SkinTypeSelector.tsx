@@ -37,7 +37,7 @@ export const SkinTypeSelector: React.FC<{
               <span
                 className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
                   active
-                    ? 'border-[#E9B7C7] bg-[#E9B7C7] text-[#211923]'
+                    ? 'border-[#63D6CE] bg-[#63D6CE] text-[#14214A]'
                     : 'border-[var(--sw-border-accent)] bg-[var(--sw-canvas)]/60'
                 }`}
                 aria-hidden="true"

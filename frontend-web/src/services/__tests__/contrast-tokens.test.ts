@@ -25,24 +25,24 @@ const contrastRatio = (fg: string, bg: string): number => {
   return (lighter + 0.05) / (darker + 0.05);
 };
 
-describe('Dark Cherry interactive state WCAG AA contrast', () => {
-  it('meets >= 4.5:1 contrast for normal, hover, selected, muted, and disabled states', () => {
+describe('Ocean Jelly interactive state WCAG AA contrast', () => {
+  it('meets >= 4.5:1 contrast for Dark Ocean and Light Ice White tokens', () => {
     const pairs: Array<{ name: string; fg: string; bg: string }> = [
-      { name: 'Normal card (#F8EFF5 on #352432)', fg: '#F8EFF5', bg: '#352432' },
-      { name: 'Normal elevated (#F8EFF5 on #493044)', fg: '#F8EFF5', bg: '#493044' },
-      { name: 'Hover (#FFFFFF on #593448)', fg: '#FFFFFF', bg: '#593448' },
-      { name: 'Selected (#FFFFFF on #79445F)', fg: '#FFFFFF', bg: '#79445F' },
-      { name: 'Selected checkmark (#211923 on #E9B7C7)', fg: '#211923', bg: '#E9B7C7' },
-      { name: 'Muted description (#DCC9D6 on #352432)', fg: '#DCC9D6', bg: '#352432' },
-      { name: 'Placeholder (#BBA8B8 on #352432)', fg: '#BBA8B8', bg: '#352432' },
-      { name: 'Disabled (#BBA8B8 on #211923)', fg: '#BBA8B8', bg: '#211923' },
-      // Light Mode pairs
-      { name: 'Light primary (#211923 on #FFFFFF)', fg: '#211923', bg: '#FFFFFF' },
-      { name: 'Light canvas (#211923 on #FAF7FB)', fg: '#211923', bg: '#FAF7FB' },
-      { name: 'Light secondary (#493044 on #FFFFFF)', fg: '#493044', bg: '#FFFFFF' },
-      { name: 'Light muted (#6E556B on #FFFFFF)', fg: '#6E556B', bg: '#FFFFFF' },
-      { name: 'Light accent (#79445F on #FAF7FB)', fg: '#79445F', bg: '#FAF7FB' },
-      { name: 'Light active nav (#211923 on #EADAEF)', fg: '#211923', bg: '#EADAEF' },
+      // Dark Midnight Navy / Deep Indigo Ocean Jelly Mode
+      { name: 'Dark card (#F2FCFF on #202A65)', fg: '#F2FCFF', bg: '#202A65' },
+      { name: 'Dark elevated (#F2FCFF on #28357A)', fg: '#F2FCFF', bg: '#28357A' },
+      { name: 'Dark active (#FFFFFF on #303E91)', fg: '#FFFFFF', bg: '#303E91' },
+      { name: 'Dark selected Cobalt (#FFFFFF on #5369D9)', fg: '#FFFFFF', bg: '#5369D9' },
+      { name: 'Dark muted (#DDF5FF on #202A65)', fg: '#DDF5FF', bg: '#202A65' },
+      { name: 'Dark placeholder (#A5A9F5 on #17234F)', fg: '#A5A9F5', bg: '#17234F' },
+      // Light Mode (Pure Snow #FFFFFF / Cloud White #F8FBFF / Ice Blue #EAF7FF / Soft Periwinkle #E9EAFF)
+      { name: 'Light heading (#17234F on #FFFFFF)', fg: '#17234F', bg: '#FFFFFF' },
+      { name: 'Light body (#35416B on #FFFFFF)', fg: '#35416B', bg: '#FFFFFF' },
+      { name: 'Light secondary (#5C688A on #FFFFFF)', fg: '#5C688A', bg: '#FFFFFF' },
+      { name: 'Light heading on Ice Blue (#17234F on #EAF7FF)', fg: '#17234F', bg: '#EAF7FF' },
+      { name: 'Light accent (#157A75 on #F8FBFF)', fg: '#157A75', bg: '#F8FBFF' },
+      { name: 'Light active nav (#17234F on #E9EAFF)', fg: '#17234F', bg: '#E9EAFF' },
+      { name: 'Light primary button (#FFFFFF on #5369D9)', fg: '#FFFFFF', bg: '#5369D9' },
     ];
 
     for (const pair of pairs) {

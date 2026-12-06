@@ -4,7 +4,7 @@ import { ArrowRight, CheckCircle2, Compass, Sparkles, Volume2, VolumeX } from 'l
 import { LUMI_FEATURE_GUIDES } from '@/data/lumiFeatureGuides';
 import { useLumiGuide } from './useLumiGuide';
 import { LumiMascot } from '@/components/brand/LumiMascot';
-import { FloatingStars, TinyHearts } from '@/components/brand/CuteOrnaments';
+import { FloatingStars } from '@/components/brand/CuteOrnaments';
 
 export const LumiBeautyQuestMap: React.FC = () => {
   const navigate = useNavigate();
@@ -32,7 +32,7 @@ export const LumiBeautyQuestMap: React.FC = () => {
               <h2 className="text-base font-extrabold tracking-tight text-[var(--sw-text-primary)] sm:text-lg">
                 Lumi&apos;s Beauty Quest · Adventure Map
               </h2>
-              <TinyHearts className="h-4 w-6 opacity-85" />
+              <FloatingStars className="h-4 w-6 opacity-85" />
             </div>
             <p className="max-w-xl text-xs text-[var(--sw-text-secondary)]">
             Jelajahi 6 fitur utama SkinWise AI bersama Lumi. Setiap fitur memberi sambutan khusus pada
@@ -59,7 +59,7 @@ export const LumiBeautyQuestMap: React.FC = () => {
           <button
             type="button"
             onClick={() => openTour(0)}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#A85F7C] px-3.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#D58AA6]"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#5369D9] px-3.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#35BDB5]"
           >
             <Sparkles className="h-3.5 w-3.5" />
             <span>Guided Tour</span>
@@ -77,7 +77,7 @@ export const LumiBeautyQuestMap: React.FC = () => {
         </div>
         <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[var(--sw-surface)]">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-[#A85F7C] via-[#D58AA6] to-[#C9B8DF] transition-all duration-300"
+            className="h-full rounded-full bg-gradient-to-r from-[#5369D9] via-[#35BDB5] to-[#C9B8DF] transition-all duration-300"
             style={{ width: `${pct}%` }}
           />
         </div>
@@ -103,7 +103,7 @@ export const LumiBeautyQuestMap: React.FC = () => {
                   </span>
 
                   {explored ? (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-[#A85F7C] bg-[var(--sw-surface-active)] px-2.5 py-0.5 text-[10px] font-semibold text-[var(--sw-text-accent)]">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-[#5369D9] bg-[var(--sw-surface-active)] px-2.5 py-0.5 text-[10px] font-semibold text-[var(--sw-text-accent)]">
                       <CheckCircle2 className="h-3 w-3" />
                       Explored
                     </span>

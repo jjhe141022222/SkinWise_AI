@@ -1,4 +1,4 @@
-import { apiRequest, getApiBaseUrl } from './api-client';
+import { apiRequest } from './api-client';
 import type { OcrExtractionDto, OcrTokenDto } from './ocr-service';
 
 export type CaptureCategory =
@@ -56,13 +56,15 @@ export const scannerService = {
 
     const headers: Record<string, string> = {};
     if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
-    const resp = await fetch(`${getApiBaseUrl()}/scans/${encodeURIComponent(scanId)}/images`, {
-      method: 'POST',
-      headers,
-      body: form,
-    });
-    if (!resp.ok) throw new Error(`Image upload failed (${resp.status})`);
-    return (await resp.json()) as ImageUploadResultDto;
+    return apiRequest<ImageUploadResultDto>(
+      `/scans/${encodeURIComponent(scanId)}/images`,
+      {
+        method: 'POST',
+        headers,
+        body: form,
+        timeoutMs: 30000,
+      }
+    );
   },
 
   processScan(scanId: string, sync = true): Promise<{ scan_id: string; status: string; product_state: string }> {

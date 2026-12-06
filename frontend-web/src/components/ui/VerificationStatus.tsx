@@ -19,7 +19,7 @@ const CONFIG: Record<
   },
   mismatch: {
     label: 'Product Mismatch',
-    classes: 'bg-[var(--sw-surface-active)] text-[var(--sw-text-primary)] border-[#A85F7C]',
+    classes: 'bg-[var(--sw-surface-active)] text-[var(--sw-text-primary)] border-[#5369D9]',
     Icon: XCircle,
   },
   unavailable: {

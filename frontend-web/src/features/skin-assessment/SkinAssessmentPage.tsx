@@ -37,7 +37,7 @@ const INITIAL_DRAFT: SkinAssessmentDraftDto = {
 
 export const SkinAssessmentPage: React.FC = () => {
   const navigate = useNavigate();
-  const { pushToast } = useAppState();
+  const { pushToast, authUser, authInitializing } = useAppState();
   const [draft, setDraft] = useState<SkinAssessmentDraftDto>(INITIAL_DRAFT);
   const [draftId, setDraftId] = useState<string | null>(null);
   const [reactionNote, setReactionNote] = useState('');
@@ -47,6 +47,7 @@ export const SkinAssessmentPage: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
+    if (authInitializing || !authUser) return;
     skinAssessmentService
       .getCurrentDraft()
       .then((res) => {
@@ -58,7 +59,7 @@ export const SkinAssessmentPage: React.FC = () => {
       .catch(() => {});
     skinAssessmentService.getLatestProfile().then((r) => setGeneratedProfile(r.profile)).catch(() => {});
     skinAssessmentService.getHistory().then(setHistory).catch(() => {});
-  }, []);
+  }, [authUser, authInitializing]);
 
   const persistProgress = async (nextDraft: SkinAssessmentDraftDto) => {
     try {
@@ -199,7 +200,7 @@ export const SkinAssessmentPage: React.FC = () => {
             <button
               type="button"
               onClick={() => goStep(draft.current_step + 1)}
-              className="rounded-clinical bg-[#A85F7C] px-5 py-2 text-xs font-semibold text-white hover:bg-[#D58AA6]"
+              className="rounded-clinical bg-[#5369D9] px-5 py-2 text-xs font-semibold text-white hover:bg-[#35BDB5]"
             >
               Simpan &amp; Lanjutkan →
             </button>
@@ -208,7 +209,7 @@ export const SkinAssessmentPage: React.FC = () => {
               type="button"
               disabled={submitting}
               onClick={handleComplete}
-              className="rounded-clinical bg-[#A85F7C] px-5 py-2 text-xs font-semibold text-white hover:bg-[#D58AA6] disabled:opacity-50"
+              className="rounded-clinical bg-[#5369D9] px-5 py-2 text-xs font-semibold text-white hover:bg-[#35BDB5] disabled:opacity-50"
             >
               {submitting ? 'Memproses Profil...' : 'Selesaikan & Buat Profil Kulit'}
             </button>
@@ -224,7 +225,7 @@ export const SkinAssessmentPage: React.FC = () => {
             <SkinPriorityCard profile={generatedProfile} />
           </div>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => navigate('/scanner')} className="rounded-clinical bg-[#A85F7C] px-4 py-2 text-xs font-semibold text-white">
+            <button type="button" onClick={() => navigate('/scanner')} className="rounded-clinical bg-[#5369D9] px-4 py-2 text-xs font-semibold text-white">
               Lanjut ke Product Scanner
             </button>
             <button type="button" onClick={() => navigate('/ingredients')} className="rounded-clinical border border-border bg-surface px-4 py-2 text-xs font-semibold text-ink">

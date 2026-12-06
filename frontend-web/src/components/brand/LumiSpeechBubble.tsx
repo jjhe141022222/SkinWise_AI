@@ -9,7 +9,7 @@ export const LumiSpeechBubble: React.FC<{
 }> = ({ title, children, tailSide = 'left', className }) => (
   <div
     className={cn(
-      'relative rounded-2xl border border-[var(--sw-border-accent)] bg-[var(--sw-surface-elevated)] px-4 py-3 text-xs text-[var(--sw-text-primary)] shadow-clinical',
+      'sw-speech-reveal relative rounded-2xl border border-[var(--sw-border-accent)] bg-[var(--sw-surface-elevated)] px-4 py-3 text-xs text-[var(--sw-text-primary)] shadow-clinical transition-all duration-200',
       className
     )}
   >

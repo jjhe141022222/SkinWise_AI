@@ -14,18 +14,22 @@ import {
 } from 'lucide-react';
 import { ProductCard } from '@/components/ui/ProductCard';
 import { LumiMascot } from '@/components/brand/LumiMascot';
+import { LumoMascot } from '@/components/brand/LumoMascot';
 import { LumiSpeechBubble } from '@/components/brand/LumiSpeechBubble';
+import { InteractiveJellyBubbles } from '@/components/brand/Ocean3DScene';
 import {
   CuteBubbles,
-  DecorativeFlower,
   DottedTrailAccent,
+  FloatingCloud,
   FloatingSparkles,
   FloatingStars,
+  GlossyJellyBubble,
+  JellyDroplet,
+  OceanWaveDivider,
   RibbonAccent,
   SkincareBottleDoodles,
   SoftGlowParticles,
   StarDoodles,
-  TinyHearts,
 } from '@/components/brand/CuteOrnaments';
 import { useLumiGuide } from '@/components/lumi/useLumiGuide';
 import {
@@ -36,7 +40,6 @@ import {
 } from '@/components/lumi/lumiDelight';
 import { PrimaryButton, SecondaryButton, StatusBadge } from '@/components/ui/Buttons';
 import { useAppState } from '@/store/useAppState';
-import { hasInMemoryAccessToken } from '@/services/api-client';
 import { profileService, type UserProfileDto } from '@/services/profile-service';
 import { routineService, type RoutineDto } from '@/services/routine-service';
 import { progressService, type ProgressRecordDto } from '@/services/progress-service';
@@ -44,28 +47,29 @@ import { productService } from '@/services/product-service';
 import type { ProductRecord } from '@/types';
 
 const CORE_SHORTCUTS = [
-  { num: '01', title: 'Skin Profile', desc: 'Assessment, Facial Analysis & Skin Progress', path: '/skin-profile', icon: ScanFace },
-  { num: '02', title: 'Product Scanner', desc: 'Label OCR, BPOM Check & My Collection', path: '/product-scanner', icon: ScanLine },
-  { num: '03', title: 'Ingredient Intelligence', desc: 'Explorer, Formula Analysis & Evidence', path: '/ingredient-intelligence', icon: Microscope },
-  { num: '04', title: 'Smart Recommendations', desc: 'AI Matches, Catalog & Product Comparison', path: '/smart-recommendations', icon: Award },
-  { num: '05', title: 'Skincare Routine', desc: 'AM/PM Builder, Checklist & Safety Check', path: '/skincare-routine', icon: CalendarClock },
-  { num: '06', title: 'Lumi AI Assistant', desc: "AI Chat, Beauty Quest & Feature Help", path: '/lumi-assistant', icon: Bot },
+  { num: '01', title: 'Skin Profile', desc: 'Assessment, Facial Analysis & Skin Progress', path: '/skin-profile', icon: ScanFace, badgeBg: 'bg-[#8D96F5]/25 border-[#8D96F5]', iconText: 'text-[#5369D9]', topBar: 'from-[#5369D9] to-[#63D6CE]', hoverBorder: 'hover:border-[#5369D9]' },
+  { num: '02', title: 'Product Scanner', desc: 'Label OCR, BPOM Check & My Collection', path: '/product-scanner', icon: ScanLine, badgeBg: 'bg-[#48CFC7]/28 border-[#48CFC7]', iconText: 'text-[#157A75]', topBar: 'from-[#48CFC7] to-[#27B9B0]', hoverBorder: 'hover:border-[#48CFC7]' },
+  { num: '03', title: 'Ingredient Intelligence', desc: 'Explorer, Formula Analysis & Evidence', path: '/ingredient-intelligence', icon: Microscope, badgeBg: 'bg-[#C9A3F4]/32 border-[#C9A3F4]', iconText: 'text-[#5E3A9B]', topBar: 'from-[#C9A3F4] to-[#5369D9]', hoverBorder: 'hover:border-[#C9A3F4]' },
+  { num: '04', title: 'Smart Recommendations', desc: 'AI Matches, Catalog & Product Comparison', path: '/smart-recommendations', icon: Award, badgeBg: 'bg-[#FFB6A1]/38 border-[#FFB6A1]', iconText: 'text-[#9A4E22]', topBar: 'from-[#FFB6A1] to-[#FFE18C]', hoverBorder: 'hover:border-[#FFB6A1]' },
+  { num: '05', title: 'Skincare Routine', desc: 'AM/PM Builder, Checklist & Safety Check', path: '/skincare-routine', icon: CalendarClock, badgeBg: 'bg-[#A9EBD7]/45 border-[#48CFC7]', iconText: 'text-[#157A75]', topBar: 'from-[#A9EBD7] to-[#48CFC7]', hoverBorder: 'hover:border-[#27B9B0]' },
+  { num: '06', title: 'Lumi AI Assistant', desc: "AI Chat, Beauty Quest & Feature Help", path: '/lumi-assistant', icon: Bot, badgeBg: 'bg-[#8D96F5]/30 border-[#8D96F5]', iconText: 'text-[#3B4FC4]', topBar: 'from-[#8D96F5] to-[#5369D9]', hoverBorder: 'hover:border-[#5369D9]' },
 ];
 
 export const OverviewPage: React.FC = () => {
   const navigate = useNavigate();
   const {
     openTour,
+    openWelcome,
     showLumiGreeting,
     showDecorations,
     exploredRoutes,
     dailyCheckedMissionIds,
     toggleDailyMission,
   } = useLumiGuide();
-  const { profile, assessments, products, routines, setActiveFormulaProductId } = useAppState();
+  const { profile, assessments, products, routines, setActiveFormulaProductId, authUser, authInitializing } =
+    useAppState();
 
   const latestAssessment = assessments[0];
-  const isAuthenticated = hasInMemoryAccessToken();
   const [liveProfile, setLiveProfile] = useState<UserProfileDto | null>(null);
   const [liveRoutines, setLiveRoutines] = useState<RoutineDto[] | null>(null);
   const [liveProgress, setLiveProgress] = useState<ProgressRecordDto[] | null>(null);
@@ -98,7 +102,12 @@ export const OverviewPage: React.FC = () => {
       })
       .catch(() => {});
 
-    if (!hasInMemoryAccessToken()) return () => { active = false; };
+    if (authInitializing || !authUser) {
+      setLiveProfile(null);
+      setLiveRoutines(null);
+      setLiveProgress(null);
+      return () => { active = false; };
+    }
 
     Promise.allSettled([
       profileService.getMyProfile(),
@@ -110,11 +119,8 @@ export const OverviewPage: React.FC = () => {
       if (routRes.status === 'fulfilled') setLiveRoutines(routRes.value);
       if (progRes.status === 'fulfilled') setLiveProgress(progRes.value.progress_records);
     });
-
-    return () => {
-      active = false;
-    };
-  }, [isAuthenticated]);
+    return () => { active = false; };
+  }, [authUser, authInitializing]);
 
   const displayedSkinType = liveProfile?.skin_type || profile.skinType;
   const displayedConcerns = liveProfile?.concerns_json?.length ? liveProfile.concerns_json : profile.concerns;
@@ -134,27 +140,31 @@ export const OverviewPage: React.FC = () => {
 
   return (
     <div className="sw-page-enter space-y-6">
-      {/* Lumi Time-Aware Welcome Hero */}
+      {/* Ocean Jelly Hero Section */}
       {showLumiGreeting && (
-        <section className="sw-glass-card relative overflow-hidden px-6 py-6 sm:px-8 sm:py-7">
+        <section className="sw-glass-card relative overflow-hidden px-6 py-6 sm:px-8 sm:py-8">
           {showDecorations && (
             <>
-              <CuteBubbles className="pointer-events-none absolute -right-2 top-3 opacity-80" />
-              <FloatingStars className="pointer-events-none absolute left-[44%] top-4 hidden opacity-80 sm:block" />
-              <SoftGlowParticles className="pointer-events-none absolute left-4 top-2 opacity-70" />
-              <DecorativeFlower className="pointer-events-none absolute bottom-3 right-10 hidden opacity-65 sm:block" />
+              <FloatingCloud className="pointer-events-none absolute right-24 top-3 hidden opacity-85 sm:block" />
+              <GlossyJellyBubble size={62} className="pointer-events-none absolute -right-2 top-3 opacity-85" />
+              <CuteBubbles className="pointer-events-none absolute right-14 bottom-4 opacity-80" />
+              <FloatingStars className="pointer-events-none absolute left-[44%] top-4 hidden opacity-85 sm:block" />
+              <JellyDroplet className="pointer-events-none absolute left-6 bottom-4 hidden opacity-70 sm:block" />
+              <SoftGlowParticles className="pointer-events-none absolute left-4 top-2 opacity-80" />
+              <FloatingStars className="pointer-events-none absolute bottom-3 right-10 hidden opacity-75 sm:block" />
             </>
           )}
 
           <div className="relative z-10 grid grid-cols-1 items-center gap-6 lg:grid-cols-12">
             <div className="space-y-3.5 lg:col-span-7">
               <div className="flex flex-wrap items-center gap-2">
-                <StatusBadge tone="blush">SkinWise AI · Beauty Intelligence</StatusBadge>
+                <StatusBadge tone="midnight">SKINWISE AI</StatusBadge>
+                <StatusBadge tone="powder">Smart Skincare for Every Skin.</StatusBadge>
                 {showDecorations && <RibbonAccent className="h-5 w-8 opacity-90" />}
-                {showDecorations && <TinyHearts className="h-5 w-8 opacity-90" />}
+                {showDecorations && <FloatingSparkles className="h-5 w-8 opacity-90" />}
               </div>
 
-              <h1 className="text-3xl font-extrabold leading-[1.14] tracking-tight text-[var(--sw-text-primary)] sm:text-4xl">
+              <h1 className="text-3xl font-extrabold leading-[1.12] tracking-tight text-[var(--sw-text-primary)] sm:text-4xl">
                 {greeting.headline}
               </h1>
 
@@ -165,17 +175,25 @@ export const OverviewPage: React.FC = () => {
               <div className="flex flex-wrap items-center gap-2.5 pt-1">
                 <PrimaryButton onClick={() => openTour(0)}>
                   <Sparkles className="h-4 w-4" />
-                  <span>Explore with Lumi ✨</span>
+                  <span>Explore Now ✨</span>
                 </PrimaryButton>
+                <SecondaryButton onClick={openWelcome}>
+                  <Bot className="h-4 w-4 text-[var(--sw-text-accent)]" />
+                  <span>Meet Lumi</span>
+                </SecondaryButton>
                 <SecondaryButton onClick={() => navigate('/product-scanner')}>
-                  <ScanLine className="h-4 w-4 text-[var(--sw-text-accent)]" />
+                  <ScanLine className="h-4 w-4 text-[var(--sw-text-lavender)]" />
                   <span>Product Scanner</span>
                 </SecondaryButton>
-                <SecondaryButton onClick={() => navigate('/skin-profile')}>
-                  <ScanFace className="h-4 w-4 text-[var(--sw-text-lavender)]" />
-                  <span>Skin Profile</span>
-                </SecondaryButton>
               </div>
+              {showDecorations && (
+                <div className="flex items-center gap-3 pt-1">
+                  <InteractiveJellyBubbles />
+                  <span className="text-[11px] font-medium text-[var(--sw-text-muted)]">
+                    Tap the 3D jelly bubbles!
+                  </span>
+                </div>
+              )}
             </div>
 
             <div className="relative flex flex-col items-center justify-center gap-2 lg:col-span-5">
@@ -184,28 +202,38 @@ export const OverviewPage: React.FC = () => {
                   <FloatingSparkles className="pointer-events-none absolute left-4 top-2 hidden sm:block" />
                   <StarDoodles className="pointer-events-none absolute right-4 top-12 hidden sm:block" />
                   <DottedTrailAccent className="pointer-events-none absolute -left-2 top-16 hidden sm:block" />
-                  <SkincareBottleDoodles className="pointer-events-none absolute bottom-4 left-4 hidden opacity-90 sm:block" />
+                  <SkincareBottleDoodles className="pointer-events-none absolute bottom-4 left-4 hidden opacity-95 sm:block" />
                 </>
               )}
-              <LumiMascot size="hero" mood="welcome" className="relative z-10 drop-shadow-sm" />
-              <LumiSpeechBubble tailSide="none" className="max-w-xs text-center">
-                <span className="text-[11px] font-medium text-[var(--sw-text-primary)]">
-                  &ldquo;{inspiration}&rdquo;
-                </span>
+              <div className="relative z-10 flex items-end justify-center gap-2">
+                <LumiMascot size="lg" mood="welcome" className="drop-shadow-md" />
+                <LumoMascot size="md" mood="encouraging" className="-ml-3 drop-shadow-md" />
+              </div>
+              <LumiSpeechBubble tailSide="none" className="max-w-sm text-center">
+                <div className="space-y-1 text-[11px]">
+                  <div className="font-medium text-[var(--sw-text-primary)]">
+                    <span className="font-bold text-[#35BDB5]">Lumi:</span> &ldquo;{inspiration}&rdquo;
+                  </div>
+                  <div className="text-[var(--sw-text-secondary)]">
+                    <span className="font-bold text-[#5369D9]">Lumo:</span> Consistency beats complexity — start with gentle care &amp; SPF.
+                  </div>
+                </div>
               </LumiSpeechBubble>
             </div>
           </div>
         </section>
       )}
 
-      {/* 6 Core Features Shortcuts */}
+      {showDecorations && <OceanWaveDivider className="-my-2" />}
+
+      {/* 6 Core Features Showcase */}
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-bold text-[var(--sw-text-primary)]">6 Core Features</h2>
+          <h2 className="text-sm font-bold text-[var(--sw-text-primary)]">Quick Access · 6 Core Features</h2>
           <button
             type="button"
             onClick={() => navigate('/lumi-assistant?tab=quest')}
-            className="text-xs font-semibold text-[var(--sw-text-accent)] hover:text-white"
+            className="text-xs font-semibold text-[var(--sw-text-accent)] hover:underline"
           >
             Open Lumi&apos;s Beauty Quest →
           </button>
@@ -218,9 +246,15 @@ export const OverviewPage: React.FC = () => {
                 key={item.path}
                 type="button"
                 onClick={() => navigate(item.path)}
-                className="group flex items-start gap-3.5 rounded-clinical-lg border border-[var(--sw-border)] bg-[var(--sw-surface)] p-4 text-left shadow-clinical transition-all hover:-translate-y-0.5 hover:border-[#A85F7C] hover:bg-[var(--sw-surface-elevated)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sw-focus-ring)]"
+                className={`group relative flex items-start gap-3.5 overflow-hidden rounded-clinical-lg border border-[var(--sw-border)] bg-[var(--sw-surface)]/95 p-4 pt-5 text-left shadow-clinical backdrop-blur-sm transition-all duration-200 hover:-translate-y-1 ${item.hoverBorder} hover:bg-[var(--sw-surface-elevated)] hover:shadow-clinical-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sw-focus-ring)] active:scale-[0.99]`}
               >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--sw-border-accent)] bg-[var(--sw-surface-active)] text-[var(--sw-text-accent)]">
+                <span
+                  aria-hidden="true"
+                  className={`absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r ${item.topBar} opacity-90 transition-opacity group-hover:opacity-100`}
+                />
+                <span
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3 ${item.badgeBg} ${item.iconText}`}
+                >
                   <Icon className="h-4 w-4" />
                 </span>
                 <div className="min-w-0 flex-1">
@@ -358,7 +392,7 @@ export const OverviewPage: React.FC = () => {
                   key={m.id}
                   className={`flex items-center justify-between gap-3 rounded-clinical border px-3 py-2.5 text-xs transition-colors ${
                     checked
-                      ? 'border-[#E9B7C7] bg-[#79445F] text-white'
+                      ? 'border-[#63D6CE] bg-gradient-to-r from-[#5369D9] to-[#35BDB5] text-white'
                       : 'border-[var(--sw-border)] bg-[var(--sw-canvas)]/60 text-[var(--sw-text-secondary)]'
                   }`}
                 >
@@ -370,7 +404,7 @@ export const OverviewPage: React.FC = () => {
                     <span
                       className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
                         checked
-                          ? 'border-[#E9B7C7] bg-[#E9B7C7] text-[#211923]'
+                          ? 'border-[#63D6CE] bg-[#BFF7E6] text-[#14214A]'
                           : 'border-[var(--sw-border-accent)] bg-[var(--sw-surface)]'
                       }`}
                     >
@@ -423,6 +457,31 @@ export const OverviewPage: React.FC = () => {
         </div>
       </section>
 
+      {/* Promotional Glow Brighter Banner */}
+      <section className="sw-glass-card relative overflow-hidden p-5 sm:p-6">
+        <div className="relative z-10 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+          <div className="space-y-1.5">
+            <StatusBadge tone="powder">Glow Brighter · Explore Your Beauty World</StatusBadge>
+            <h2 className="text-lg font-extrabold text-[var(--sw-text-primary)] sm:text-xl">
+              Discover Verified Ingredients &amp; Personalized Skincare Matches
+            </h2>
+            <p className="max-w-2xl text-xs leading-relaxed text-[var(--sw-text-secondary)]">
+              Scan ingredient labels, check BPOM registration status, and build a barrier-safe AM/PM routine guided by Lumi AI.
+            </p>
+          </div>
+          <div className="flex shrink-0 flex-wrap gap-2">
+            <PrimaryButton onClick={() => navigate('/smart-recommendations')}>
+              <Award className="h-4 w-4" />
+              <span>Smart Recommendations</span>
+            </PrimaryButton>
+            <SecondaryButton onClick={() => navigate('/ingredient-intelligence')}>
+              <Microscope className="h-4 w-4" />
+              <span>Ingredient Explorer</span>
+            </SecondaryButton>
+          </div>
+        </div>
+      </section>
+
       {/* Recommended / Catalog Formulations Preview */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
@@ -448,7 +507,7 @@ export const OverviewPage: React.FC = () => {
                       setActiveFormulaProductId(prod.id);
                       navigate('/ingredient-intelligence?tab=formula');
                     }}
-                    className="rounded-md bg-[#79445F] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#A85F7C]"
+                    className="rounded-md bg-gradient-to-r from-[#5369D9] to-[#35BDB5] px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:brightness-105"
                   >
                     Analyze Formula
                   </button>

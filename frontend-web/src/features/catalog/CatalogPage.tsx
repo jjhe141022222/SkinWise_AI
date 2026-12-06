@@ -277,7 +277,7 @@ export const CatalogPage: React.FC = () => {
                   setActiveProduct(null);
                   navigate('/recommendations');
                 }}
-                className="rounded-clinical bg-[#A85F7C] px-3 py-1.5 font-semibold text-white hover:bg-[#D58AA6]"
+                className="rounded-clinical bg-[#5369D9] px-3 py-1.5 font-semibold text-white hover:bg-[#35BDB5]"
               >
                 Check Profile Fit
               </button>

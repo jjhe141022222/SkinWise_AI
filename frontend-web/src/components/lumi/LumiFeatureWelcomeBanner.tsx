@@ -5,7 +5,7 @@ import { getFeatureGuideByRoute } from '@/data/lumiFeatureGuides';
 import { useLumiGuide } from './useLumiGuide';
 import { LumiMascot } from '@/components/brand/LumiMascot';
 import { LumiSpeechBubble } from '@/components/brand/LumiSpeechBubble';
-import { CuteBubbles, FloatingSparkles, StarDoodles, TinyHearts } from '@/components/brand/CuteOrnaments';
+import { CuteBubbles, FloatingSparkles, StarDoodles } from '@/components/brand/CuteOrnaments';
 import { PrimaryButton } from '@/components/ui/Buttons';
 
 export const LumiFeatureWelcomeBanner: React.FC<{ alwaysShow?: boolean }> = ({
@@ -30,7 +30,7 @@ export const LumiFeatureWelcomeBanner: React.FC<{ alwaysShow?: boolean }> = ({
   return (
     <section
       aria-label={`Lumi introduction for ${guide.title}`}
-      className="relative mb-6 overflow-hidden rounded-clinical-lg border border-[#A85F7C] bg-gradient-to-r from-[var(--sw-hero-from)] via-[var(--sw-hero-via)] to-[var(--sw-hero-to)] p-5 shadow-elevated"
+      className="relative mb-6 overflow-hidden rounded-clinical-lg border border-[var(--sw-border-accent)] bg-gradient-to-r from-[var(--sw-hero-from)] via-[var(--sw-hero-via)] to-[var(--sw-hero-to)] p-5 shadow-elevated backdrop-blur-md"
     >
       <FloatingSparkles className="pointer-events-none absolute right-12 top-3 opacity-75" />
 
@@ -47,7 +47,7 @@ export const LumiFeatureWelcomeBanner: React.FC<{ alwaysShow?: boolean }> = ({
         <div className="relative flex flex-col items-center justify-center md:col-span-4">
           <CuteBubbles className="pointer-events-none absolute -left-2 bottom-2 hidden opacity-70 sm:block" />
           <StarDoodles className="pointer-events-none absolute right-2 top-0 opacity-75" />
-          <TinyHearts className="mb-1 opacity-90" />
+          <FloatingSparkles className="mb-1 opacity-90" />
           <LumiMascot size="feature" mood={guide.lumiPose} />
         </div>
 

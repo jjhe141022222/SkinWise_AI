@@ -99,7 +99,7 @@ export const BpomSearchForm: React.FC<{
       <button
         type="submit"
         disabled={loading}
-        className="inline-flex items-center gap-2 rounded-clinical bg-[#A85F7C] px-5 py-2 text-xs font-semibold text-white hover:bg-[#D58AA6] disabled:opacity-50"
+        className="inline-flex items-center gap-2 rounded-clinical bg-[#5369D9] px-5 py-2 text-xs font-semibold text-white hover:bg-[#35BDB5] disabled:opacity-50"
       >
         <ShieldCheck className="h-4 w-4" />
         <span>{loading ? 'Verifying...' : 'Verify BPOM Registration'}</span>

@@ -1,6 +1,8 @@
 import type React from 'react';
 import { createContext } from 'react';
 import type { ThemePreference, ResolvedTheme } from './themeUtils';
+import type { AppLanguage } from '@/i18n/translations';
+import type { AuthUserDto } from '@/services/auth-service';
 import type {
   CollectionItem,
   ProductRecord,
@@ -21,6 +23,13 @@ export interface AppStateContextValue {
   themePreference: ThemePreference;
   setThemePreference: (pref: ThemePreference) => void;
   toggleTheme: () => void;
+  language: AppLanguage;
+  setLanguage: (lang: AppLanguage) => void;
+  authUser: AuthUserDto | null;
+  authInitializing: boolean;
+  loginSession: (email: string, password: string) => Promise<AuthUserDto>;
+  registerAndLoginSession: (email: string, password: string, fullName: string) => Promise<AuthUserDto>;
+  logoutSession: () => Promise<void>;
   demoMode: boolean;
   profile: SkinProfile;
   updateProfile: (patch: Partial<SkinProfile>) => void;

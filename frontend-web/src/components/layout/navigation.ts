@@ -2,6 +2,7 @@ import {
   Award,
   Bot,
   CalendarClock,
+  FlaskConical,
   LayoutDashboard,
   Microscope,
   ScanFace,
@@ -75,6 +76,14 @@ export const NAV_ITEMS: NavItem[] = [
     matchPaths: ['/lumi-assistant', '/assistant'],
     section: 'CORE',
     icon: Bot,
+  },
+  {
+    id: 'lumo-lab',
+    label: "Lumo's Lab",
+    path: '/lumo-lab',
+    matchPaths: ['/lumo-lab'],
+    section: 'CORE',
+    icon: FlaskConical,
   },
   {
     id: 'settings',

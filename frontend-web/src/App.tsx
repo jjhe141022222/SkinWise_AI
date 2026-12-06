@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppStateProvider } from '@/store/AppStateContext';
 import { AppShell } from '@/components/layout/AppShell';
 import { LoadingState } from '@/components/ui/LoadingState';
+import { readStoredLanguage } from '@/i18n/translations';
 
 const OverviewPage = lazy(() =>
   import('@/features/overview/OverviewPage').then((m) => ({ default: m.OverviewPage })),
@@ -34,13 +35,26 @@ const SkincareRoutineHubPage = lazy(() =>
 const LumiAssistantHubPage = lazy(() =>
   import('@/features/hubs/LumiAssistantHubPage').then((m) => ({ default: m.LumiAssistantHubPage })),
 );
+const LumosLabPage = lazy(() =>
+  import('@/features/lumo-lab/LumosLabPage').then((m) => ({ default: m.LumosLabPage })),
+);
 
 export const App: React.FC = () => {
   return (
     <AppStateProvider>
       <BrowserRouter>
         <AppShell>
-          <Suspense fallback={<LoadingState label="Memuat halaman SkinWise AI..." />}>
+          <Suspense
+            fallback={
+              <LoadingState
+                label={
+                  readStoredLanguage() === 'id'
+                    ? 'Memuat halaman SkinWise AI...'
+                    : 'Loading SkinWise AI...'
+                }
+              />
+            }
+          >
             <Routes>
               <Route path="/" element={<Navigate to="/overview" replace />} />
               <Route path="/overview" element={<OverviewPage />} />
@@ -52,6 +66,7 @@ export const App: React.FC = () => {
               <Route path="/smart-recommendations" element={<SmartRecommendationsHubPage defaultTab="recommendations" />} />
               <Route path="/skincare-routine" element={<SkincareRoutineHubPage />} />
               <Route path="/lumi-assistant" element={<LumiAssistantHubPage defaultTab="chat" />} />
+              <Route path="/lumo-lab" element={<LumosLabPage />} />
 
               {/* Legacy Route Compatibility (preserves all bookmarks & internal links) */}
               <Route path="/skin-assessment" element={<SkinProfileHubPage defaultTab="assessment" />} />

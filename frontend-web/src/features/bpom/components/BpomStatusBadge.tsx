@@ -20,7 +20,7 @@ const BADGE_META: Record<
   },
   VERIFIED_BUT_EXPIRED: {
     label: 'Terdaftar tetapi kedaluwarsa',
-    classes: 'bg-[var(--sw-surface-elevated)] text-[var(--sw-text-primary)] border-[#A85F7C]',
+    classes: 'bg-[var(--sw-surface-elevated)] text-[var(--sw-text-primary)] border-[#5369D9]',
     Icon: Clock,
   },
   NOT_FOUND: {
@@ -50,7 +50,7 @@ const BADGE_META: Record<
   },
   MANUAL_REVIEW_REQUIRED: {
     label: 'Perlu pemeriksaan manual',
-    classes: 'bg-[var(--sw-surface-active)] text-[var(--sw-text-primary)] border-[#A85F7C]',
+    classes: 'bg-[var(--sw-surface-active)] text-[var(--sw-text-primary)] border-[#5369D9]',
     Icon: ShieldAlert,
   },
 };

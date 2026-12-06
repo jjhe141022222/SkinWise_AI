@@ -19,7 +19,7 @@ interface LiveSkinProfileDto {
 
 export const RecommendationsPage: React.FC = () => {
   const navigate = useNavigate();
-  const { setActiveFormulaProductId } = useAppState();
+  const { setActiveFormulaProductId, authUser, authInitializing, language } = useAppState();
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [maxPrice, setMaxPrice] = useState('');
   const [verifiedOnly, setVerifiedOnly] = useState(false);
@@ -31,6 +31,17 @@ export const RecommendationsPage: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const loadRecommendations = useCallback(async () => {
+    if (authInitializing) return;
+    if (!authUser) {
+      setLiveProfile(null);
+      setRun(null);
+      setErrorMsg(
+        language === 'id'
+          ? 'Silakan masuk (Sign In) dan lengkapi Profil Kulit untuk menghasilkan rekomendasi personal.'
+          : 'Sign in and complete your Skin Assessment to generate personalized recommendations.'
+      );
+      return;
+    }
     setLoading(true);
     setErrorMsg(null);
     try {
@@ -50,13 +61,15 @@ export const RecommendationsPage: React.FC = () => {
       setErrorMsg(
         err instanceof Error
           ? err.message
-          : 'Sign in and complete your Skin Assessment to generate personalized recommendations.'
+          : language === 'id'
+            ? 'Silakan masuk dan lengkapi Profil Kulit untuk rekomendasi personal.'
+            : 'Sign in and complete your Skin Assessment to generate personalized recommendations.'
       );
       setRun(null);
     } finally {
       setLoading(false);
     }
-  }, [categoryFilter, maxPrice, verifiedOnly, excludeRoutineDupes]);
+  }, [authUser, authInitializing, categoryFilter, maxPrice, verifiedOnly, excludeRoutineDupes, language]);
 
   useEffect(() => {
     loadRecommendations();
@@ -74,7 +87,7 @@ export const RecommendationsPage: React.FC = () => {
             type="button"
             onClick={loadRecommendations}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-clinical bg-[#A85F7C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#D58AA6] disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-clinical bg-[#5369D9] px-4 py-2 text-xs font-semibold text-white hover:bg-[#35BDB5] disabled:opacity-50"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             <span>{loading ? 'Generating...' : 'Refresh Ranking'}</span>
@@ -155,7 +168,7 @@ export const RecommendationsPage: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate('/skin-assessment')}
-            className="rounded-clinical bg-[#A85F7C] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#D58AA6]"
+            className="rounded-clinical bg-[#5369D9] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#35BDB5]"
           >
             Go to Skin Assessment
           </button>
@@ -172,7 +185,7 @@ export const RecommendationsPage: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate('/skin-assessment')}
-            className="rounded-clinical bg-[#A85F7C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#D58AA6]"
+            className="rounded-clinical bg-[#5369D9] px-4 py-2 text-xs font-semibold text-white hover:bg-[#35BDB5]"
           >
             Complete Skin Assessment
           </button>

@@ -1,6 +1,21 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { LUMI_FEATURE_GUIDES } from '@/data/lumiFeatureGuides';
+import type { PreferredCompanion } from '@/components/brand/CompanionMascot';
 import { LumiGuideContext, type TourStatus, type WelcomeStatus } from './useLumiGuide';
+import {
+  playSparkleChime,
+  playSuccessChime,
+  playWelcomeChime,
+  setSfxVolume as setSfxVolumeScale,
+  setSoundControllerEnabled,
+} from '@/services/sound-effects';
+import {
+  destroySoundtrack,
+  setSoundtrackMood,
+  setSoundtrackVolume,
+  startSoundtrack,
+  stopSoundtrack,
+} from '@/services/soundtrack';
 
 const QUEST_STORAGE_KEY = 'skinwise_lumi_quest_state';
 const SPLASH_SESSION_KEY = 'skinwise_splash_seen';
@@ -10,9 +25,13 @@ interface PersistedQuestState {
   tourStatus: TourStatus;
   exploredRoutes: string[];
   soundEnabled: boolean;
+  musicEnabled: boolean;
+  musicVolume: number;
+  sfxVolume: number;
   showLumiGreeting: boolean;
   showDecorations: boolean;
   reduceAnimations: boolean;
+  preferredCompanion: PreferredCompanion;
   dailyCheckedDate: string;
   dailyCheckedMissionIds: string[];
 }
@@ -24,9 +43,13 @@ const DEFAULT_STATE: PersistedQuestState = {
   tourStatus: 'unseen',
   exploredRoutes: [],
   soundEnabled: false,
+  musicEnabled: false,
+  musicVolume: 0.55,
+  sfxVolume: 0.75,
   showLumiGreeting: true,
   showDecorations: true,
   reduceAnimations: false,
+  preferredCompanion: 'lumi',
   dailyCheckedDate: todayIso(),
   dailyCheckedMissionIds: [],
 };
@@ -51,9 +74,19 @@ const readQuestState = (): PersistedQuestState => {
         ? parsed.exploredRoutes.filter((r): r is string => typeof r === 'string')
         : [],
       soundEnabled: Boolean(parsed.soundEnabled),
+      musicEnabled: false, // Never autoplay music across fresh page loads
+      musicVolume:
+        typeof parsed.musicVolume === 'number' && parsed.musicVolume >= 0 && parsed.musicVolume <= 1
+          ? parsed.musicVolume
+          : 0.35,
+      sfxVolume:
+        typeof parsed.sfxVolume === 'number' && parsed.sfxVolume >= 0 && parsed.sfxVolume <= 1
+          ? parsed.sfxVolume
+          : 0.6,
       showLumiGreeting: parsed.showLumiGreeting !== false,
       showDecorations: parsed.showDecorations !== false,
       reduceAnimations: Boolean(parsed.reduceAnimations),
+      preferredCompanion: parsed.preferredCompanion === 'lumo' ? 'lumo' : 'lumi',
       dailyCheckedDate: today,
       dailyCheckedMissionIds:
         sameDay && Array.isArray(parsed.dailyCheckedMissionIds)
@@ -73,8 +106,11 @@ const writeQuestState = (state: PersistedQuestState) => {
   }
 };
 
-const shouldShowInitialSplash = (): boolean => {
+const shouldShowInitialSplash = (welcomeStatus: WelcomeStatus): boolean => {
   try {
+    if (welcomeStatus !== 'unseen') {
+      return false;
+    }
     if (window.sessionStorage.getItem(SPLASH_SESSION_KEY) === '1') {
       return false;
     }
@@ -93,36 +129,40 @@ const markSplashSeen = () => {
   }
 };
 
-const playSoftChime = () => {
-  try {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(587.33, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.14);
-    gain.gain.setValueAtTime(0.04, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.22);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.24);
-  } catch {
-    // Ignore audio errors
-  }
-};
-
 export const LumiGuideProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [quest, setQuest] = useState<PersistedQuestState>(readQuestState);
-  const [splashOpen, setSplashOpen] = useState<boolean>(shouldShowInitialSplash);
+  const [splashOpen, setSplashOpen] = useState<boolean>(() =>
+    shouldShowInitialSplash(readQuestState().welcomeStatus)
+  );
   const [welcomeOpen, setWelcomeOpen] = useState<boolean>(false);
   const [tourOpen, setTourOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [replayingRoute, setReplayingRoute] = useState<string | null>(null);
+  const [musicError, setMusicError] = useState<string | null>(null);
+  const clearMusicError = useCallback(() => setMusicError(null), []);
 
   const isReturningUser = quest.welcomeStatus !== 'unseen';
+
+  useEffect(() => {
+    setSoundControllerEnabled(quest.soundEnabled);
+    setSfxVolumeScale(quest.sfxVolume);
+  }, [quest.soundEnabled, quest.sfxVolume]);
+
+  useEffect(() => {
+    setSoundtrackVolume(quest.musicVolume);
+  }, [quest.musicVolume]);
+
+  useEffect(() => {
+    if (splashOpen || welcomeOpen) {
+      setSoundtrackMood('welcome');
+    } else if (tourOpen) {
+      setSoundtrackMood('feature');
+    } else {
+      setSoundtrackMood('home');
+    }
+  }, [splashOpen, welcomeOpen, tourOpen]);
+
+  useEffect(() => () => destroySoundtrack(), []);
 
   useEffect(() => {
     document.documentElement.setAttribute(
@@ -145,23 +185,31 @@ export const LumiGuideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     (action: 'start' | 'skip') => {
       setSplashOpen(false);
       markSplashSeen();
-      const wasUnseen = quest.welcomeStatus === 'unseen';
       if (action === 'start') {
-        updateQuest((prev) => {
-          if (prev.soundEnabled) playSoftChime();
-          return prev.welcomeStatus === 'unseen' ? { ...prev, welcomeStatus: 'started' } : prev;
-        });
-        if (wasUnseen) {
-          setActiveIndex(0);
-          setTourOpen(true);
+        setSoundControllerEnabled(true);
+        if (!quest.musicEnabled) {
+          void startSoundtrack(quest.musicVolume).then((res) => {
+            if (!res.ok) {
+              setMusicError(res.error || 'Could not start background music.');
+              updateQuest((prev) => ({ ...prev, musicEnabled: false }));
+            } else {
+              setMusicError(null);
+            }
+          });
         }
+        updateQuest((prev) => ({
+          ...prev,
+          soundEnabled: true,
+          musicEnabled: true,
+          welcomeStatus: prev.welcomeStatus === 'unseen' ? 'started' : prev.welcomeStatus,
+        }));
       } else {
         updateQuest((prev) =>
           prev.welcomeStatus === 'unseen' ? { ...prev, welcomeStatus: 'skipped' } : prev
         );
       }
     },
-    [quest.welcomeStatus, updateQuest]
+    [quest.musicEnabled, quest.musicVolume, updateQuest]
   );
 
   const openWelcome = useCallback(() => setWelcomeOpen(true), []);
@@ -170,7 +218,7 @@ export const LumiGuideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     (status: 'started' | 'skipped') => {
       setWelcomeOpen(false);
       updateQuest((prev) => {
-        if (prev.soundEnabled && status === 'started') playSoftChime();
+        if (prev.soundEnabled && status === 'started') playSparkleChime();
         return { ...prev, welcomeStatus: status };
       });
     },
@@ -204,7 +252,7 @@ export const LumiGuideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     (route: string) => {
       setReplayingRoute((curr) => (curr === route ? null : curr));
       updateQuest((prev) => {
-        if (prev.soundEnabled) playSoftChime();
+        if (prev.soundEnabled) playSparkleChime();
         if (prev.exploredRoutes.includes(route)) return prev;
         return { ...prev, exploredRoutes: [...prev.exploredRoutes, route] };
       });
@@ -218,10 +266,46 @@ export const LumiGuideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const toggleSound = useCallback(() => {
     updateQuest((prev) => {
       const nextSound = !prev.soundEnabled;
-      if (nextSound) playSoftChime();
+      setSoundControllerEnabled(nextSound);
+      if (nextSound) playWelcomeChime(true);
       return { ...prev, soundEnabled: nextSound };
     });
   }, [updateQuest]);
+
+  const toggleMusic = useCallback(() => {
+    const nextMusic = !quest.musicEnabled;
+    if (nextMusic) {
+      setMusicError(null);
+      updateQuest((prev) => ({ ...prev, musicEnabled: true }));
+      void startSoundtrack(quest.musicVolume).then((res) => {
+        if (!res.ok) {
+          setMusicError(res.error || 'Could not start background music.');
+          updateQuest((prev) => ({ ...prev, musicEnabled: false }));
+        }
+      });
+    } else {
+      stopSoundtrack();
+      updateQuest((prev) => ({ ...prev, musicEnabled: false }));
+    }
+  }, [quest.musicEnabled, quest.musicVolume, updateQuest]);
+
+  const setMusicVolume = useCallback(
+    (vol: number) => {
+      const clamped = Math.max(0, Math.min(1, vol));
+      setSoundtrackVolume(clamped);
+      updateQuest((prev) => ({ ...prev, musicVolume: clamped }));
+    },
+    [updateQuest]
+  );
+
+  const setSfxVolume = useCallback(
+    (vol: number) => {
+      const clamped = Math.max(0, Math.min(1, vol));
+      setSfxVolumeScale(clamped);
+      updateQuest((prev) => ({ ...prev, sfxVolume: clamped }));
+    },
+    [updateQuest]
+  );
 
   const toggleLumiGreeting = useCallback(() => {
     updateQuest((prev) => ({ ...prev, showLumiGreeting: !prev.showLumiGreeting }));
@@ -235,11 +319,18 @@ export const LumiGuideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     updateQuest((prev) => ({ ...prev, reduceAnimations: !prev.reduceAnimations }));
   }, [updateQuest]);
 
+  const setPreferredCompanion = useCallback(
+    (companion: PreferredCompanion) => {
+      updateQuest((prev) => ({ ...prev, preferredCompanion: companion }));
+    },
+    [updateQuest]
+  );
+
   const toggleDailyMission = useCallback(
     (id: string) => {
       updateQuest((prev) => {
         const exists = prev.dailyCheckedMissionIds.includes(id);
-        if (!exists && prev.soundEnabled) playSoftChime();
+        if (!exists && prev.soundEnabled) playSuccessChime();
         return {
           ...prev,
           dailyCheckedDate: todayIso(),
@@ -275,9 +366,15 @@ export const LumiGuideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       tourStatus: quest.tourStatus,
       exploredRoutes: quest.exploredRoutes,
       soundEnabled: quest.soundEnabled,
+      musicEnabled: quest.musicEnabled,
+      musicVolume: quest.musicVolume,
+      sfxVolume: quest.sfxVolume,
+      musicError,
+      clearMusicError,
       showLumiGreeting: quest.showLumiGreeting,
       showDecorations: quest.showDecorations,
       reduceAnimations: quest.reduceAnimations,
+      preferredCompanion: quest.preferredCompanion,
       dailyCheckedMissionIds: quest.dailyCheckedMissionIds,
       replayingRoute,
       openSplash,
@@ -292,9 +389,13 @@ export const LumiGuideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       replayFeatureWelcome,
       clearReplayingRoute,
       toggleSound,
+      toggleMusic,
+      setMusicVolume,
+      setSfxVolume,
       toggleLumiGreeting,
       toggleDecorations,
       toggleReduceAnimations,
+      setPreferredCompanion,
       toggleDailyMission,
       resetQuest,
     }),
@@ -308,9 +409,15 @@ export const LumiGuideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       quest.tourStatus,
       quest.exploredRoutes,
       quest.soundEnabled,
+      quest.musicEnabled,
+      quest.musicVolume,
+      quest.sfxVolume,
+      musicError,
+      clearMusicError,
       quest.showLumiGreeting,
       quest.showDecorations,
       quest.reduceAnimations,
+      quest.preferredCompanion,
       quest.dailyCheckedMissionIds,
       replayingRoute,
       openSplash,
@@ -324,9 +431,13 @@ export const LumiGuideProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       replayFeatureWelcome,
       clearReplayingRoute,
       toggleSound,
+      toggleMusic,
+      setMusicVolume,
+      setSfxVolume,
       toggleLumiGreeting,
       toggleDecorations,
       toggleReduceAnimations,
+      setPreferredCompanion,
       toggleDailyMission,
       resetQuest,
     ],

@@ -48,18 +48,26 @@ class OcrOrchestrator:
             q_rep["capture_category"] = category
             quality_reports.append(q_rep)
 
-            pre = self.preprocessor.normalize_and_enhance(img_bgr)
+            pre = self.preprocessor.normalize_and_enhance(img_bgr, include_extra_passes=False)
             target_img = pre["enhanced_bgr"]
 
-            p_res = self.paddle.recognize(target_img)
-            if not p_res.available or (not p_res.lines and self.easy):
-                # Fallback to secondary when primary is unavailable or returns zero lines
-                e_res = self.easy.recognize(target_img)
-                if not p_res.available or (not p_res.lines and e_res.available and e_res.lines):
-                    p_res = e_res
-                elif e_res.available and e_res.lines:
-                    secondary_results.append(e_res)
-            elif compare_secondary:
+            p_res = self._recognize_with_fallback(target_img)
+            extracted_pass = self.extractor.extract(p_res.raw_text)
+            if (
+                p_res.available
+                and (len(extracted_pass["tokens"]) < 3 or (p_res.overall_confidence or 0.0) < 0.55)
+            ):
+                # Lazy second pass on sharpened image only when first pass is sparse/low-confidence
+                sharpened = self.preprocessor.build_sharpened_pass(target_img)
+                sharp_res = self._recognize_with_fallback(sharpened)
+                sharp_extracted = self.extractor.extract(sharp_res.raw_text)
+                if len(sharp_extracted["tokens"]) > len(extracted_pass["tokens"]) or (
+                    len(sharp_extracted["tokens"]) == len(extracted_pass["tokens"])
+                    and (sharp_res.overall_confidence or 0.0) > (p_res.overall_confidence or 0.0)
+                ):
+                    p_res = sharp_res
+
+            if compare_secondary:
                 secondary_results.append(self.easy.recognize(target_img))
 
             primary_results.append(p_res)
@@ -104,6 +112,7 @@ class OcrOrchestrator:
             "raw_text": combined_raw,
             "detected_heading": extracted["detected_heading"],
             "ignored_sections": extracted["ignored_sections"],
+            "packaging_metadata": extracted.get("packaging_metadata", {}),
             "overall_confidence": mean_ocr_conf,
             "tokens": matched_tokens,
             "disputed_tokens": disputed,
@@ -142,6 +151,14 @@ class OcrOrchestrator:
             "disputed_tokens": [],
             "bounding_boxes": [],
         }
+
+    def _recognize_with_fallback(self, img: np.ndarray) -> OcrProviderResult:
+        p_res = self.paddle.recognize(img)
+        if not p_res.available or (not p_res.lines and self.easy):
+            e_res = self.easy.recognize(img)
+            if not p_res.available or (not p_res.lines and e_res.available and e_res.lines):
+                return e_res
+        return p_res
 
     @staticmethod
     def _find_line_confidence(token: str, lines: list, fallback: Optional[float]) -> Optional[float]:

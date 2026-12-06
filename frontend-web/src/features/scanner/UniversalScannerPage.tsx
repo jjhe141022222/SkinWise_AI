@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   Camera,
   Check,
+  Crop,
   FileText,
   Flashlight,
   QrCode,
@@ -21,10 +22,20 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { LoadingState } from '@/components/ui/LoadingState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { useAppState } from '@/store/useAppState';
-import { BrowserCameraController, rotateImageBlob90, type CameraFacingMode } from '@/services/camera-service';
+import {
+  BrowserCameraController,
+  cropImageCenterRegion,
+  optimizeImageForUpload,
+  rotateImageBlob90,
+  type CameraFacingMode,
+} from '@/services/camera-service';
+import type { ProductRecord } from '@/types';
 import { barcodeService } from '@/services/barcode-service';
 import { scannerService, type CaptureCategory } from '@/services/scanner-service';
+import { hasInMemoryAccessToken, refreshSessionToken } from '@/services/api-client';
 import { getStatusBadgeLabel, type OcrTokenDto } from '@/services/ocr-service';
+import { UI_COPY } from '@/i18n/translations';
+import { ScanResultSummary } from './ScanResultSummary';
 
 interface QueuedPackagingImage {
   id: string;
@@ -45,7 +56,8 @@ const CATEGORY_OPTIONS: Array<{ value: CaptureCategory; label: string }> = [
 
 export const UniversalScannerPage: React.FC = () => {
   const navigate = useNavigate();
-  const { addCustomProduct, pushToast } = useAppState();
+  const { addCustomProduct, pushToast, profile, routines, language } = useAppState();
+  const copy = UI_COPY[language];
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const cameraRef = useRef(new BrowserCameraController());
 
@@ -68,8 +80,14 @@ export const UniversalScannerPage: React.FC = () => {
   );
   const [unknownProductName, setUnknownProductName] = useState('');
   const [unknownBrand, setUnknownBrand] = useState('');
+  const [unknownCategory, setUnknownCategory] = useState<ProductRecord['category']>('Serum');
+  const [rawExtractedText, setRawExtractedText] = useState<string>('');
+  const [showRawText, setShowRawText] = useState(false);
+  const [confirmedProduct, setConfirmedProduct] = useState<ProductRecord | null>(null);
 
   const [processing, setProcessing] = useState(false);
+  const [processingStage, setProcessingStage] = useState<string>('');
+  const [lastProcessedSig, setLastProcessedSig] = useState<string | null>(null);
   const [backendError, setBackendError] = useState<string | null>(null);
   const [activeScanId, setActiveScanId] = useState<string | null>(null);
   const [tokens, setTokens] = useState<OcrTokenDto[]>([]);
@@ -77,12 +95,20 @@ export const UniversalScannerPage: React.FC = () => {
   const [editDraft, setEditDraft] = useState('');
   const [newTokenInput, setNewTokenInput] = useState('');
 
-  // Stop camera hardware stream whenever user leaves Universal Scanner or switches tabs
+  // Stop camera hardware stream and revoke queued blob URLs on unmount
+  const queuedUrlsRef = useRef<string[]>([]);
+  useEffect(() => {
+    queuedUrlsRef.current = queuedImages.map((q) => q.previewUrl);
+  }, [queuedImages]);
+
   useEffect(() => {
     const cam = cameraRef.current;
     const vid = videoRef.current;
     return () => {
       cam.stop(vid);
+      queuedUrlsRef.current.forEach((u) => {
+        if (u.startsWith('blob:')) URL.revokeObjectURL(u);
+      });
     };
   }, []);
 
@@ -160,6 +186,18 @@ export const UniversalScannerPage: React.FC = () => {
     pushToast('Rotated selected image 90°.', 'info');
   };
 
+  const handleCropActive = async () => {
+    const target = queuedImages[activeImageIdx];
+    if (!target) return;
+    const cropped = await cropImageCenterRegion(target.blob, 0.78);
+    setQueuedImages((prev) =>
+      prev.map((img, i) =>
+        i === activeImageIdx ? { ...img, blob: cropped.blob, previewUrl: cropped.previewUrl } : img
+      )
+    );
+    pushToast('Cropped to center label area.', 'info');
+  };
+
   const handleBarcodeLookup = async (codeOverride?: string) => {
     const code = (codeOverride ?? barcodeInput).trim();
     if (!code) {
@@ -181,13 +219,29 @@ export const UniversalScannerPage: React.FC = () => {
   };
 
   const handleRunBackendOcr = async () => {
+    if (processing) return;
     if (queuedImages.length === 0) {
       pushToast('Capture or upload at least one packaging image first.', 'warning');
       return;
     }
+    const currentSig = queuedImages.map((q) => `${q.id}:${q.blob.size}:${q.category}`).join('|');
+    if (lastProcessedSig === currentSig && tokens.length > 0 && activeScanId) {
+      pushToast('Reusing existing OCR extraction for unchanged images.', 'info');
+      return;
+    }
     setProcessing(true);
+    setProcessingStage('Checking session & preparing images...');
     setBackendError(null);
     try {
+      if (!hasInMemoryAccessToken()) {
+        await refreshSessionToken();
+      }
+      if (!hasInMemoryAccessToken()) {
+        setBackendError(
+          'Please sign in using the top-right Sign In button to run server-side packaging OCR, or use Manual INCI Input below.'
+        );
+        return;
+      }
       const scan = await scannerService.createScan({
         input_method: inputTab === 'camera' ? 'camera' : 'upload',
         detected_barcode: barcodeInput.trim() || undefined,
@@ -195,19 +249,35 @@ export const UniversalScannerPage: React.FC = () => {
       setActiveScanId(scan.id);
       for (let i = 0; i < queuedImages.length; i++) {
         const img = queuedImages[i];
-        await scannerService.uploadScanImage(scan.id, img.blob, img.category, i + 1);
+        const optTask =
+          img.category === 'ingredient_label' || img.category === 'back'
+            ? 'ingredient_label'
+            : 'packaging';
+        setProcessingStage(`Optimizing & uploading image ${i + 1} of ${queuedImages.length}...`);
+        const optimizedBlob = await optimizeImageForUpload(img.blob, optTask);
+        await scannerService.uploadScanImage(scan.id, optimizedBlob, img.category, i + 1);
       }
+      setProcessingStage('Running OpenCV preprocessing & OCR INCI extraction...');
       await scannerService.processScan(scan.id, true);
       const exts = await scannerService.getExtractions(scan.id);
       const latestTokens = exts[0]?.tokens || [];
+      setRawExtractedText(exts[0]?.raw_text || '');
       setTokens(latestTokens);
-      pushToast(`OCR extracted ${latestTokens.length} INCI candidate(s).`, 'success');
+      setLastProcessedSig(currentSig);
+      if (latestTokens.length === 0) {
+        setBackendError(
+          'OCR completed but could not confidently detect an ingredient list. Try rotating/cropping closer to the INCI label, uploading a sharper photo, or entering ingredients manually.',
+        );
+      } else {
+        pushToast(`OCR extracted ${latestTokens.length} INCI candidate(s).`, 'success');
+      }
     } catch (err) {
       setBackendError(
-        `Backend OCR service error or unauthenticated session: ${(err as Error).message}. You can still parse ingredients via Manual INCI Input.`
+        `Backend OCR service error or unauthenticated session: ${(err as Error).message}. You can retry, upload another image, or parse ingredients via Manual INCI Input.`
       );
     } finally {
       setProcessing(false);
+      setProcessingStage('');
     }
   };
 
@@ -245,11 +315,11 @@ export const UniversalScannerPage: React.FC = () => {
         // Proceed with local workspace state if unauthenticated
       }
     }
-    addCustomProduct({
+    const newProd: ProductRecord = {
       id: activeScanId || `scan-${Date.now()}`,
       name: unknownProductName.trim() || 'Scanned Unknown Product (Unverified)',
       brand: unknownBrand.trim() || 'Unverified Brand',
-      category: 'Serum',
+      category: unknownCategory,
       priceRangeIdr: 'Undisclosed',
       bpomStatus: 'pending',
       inciList: tokens.map((t) => t.user_edited_text || t.original_ocr_text),
@@ -259,9 +329,15 @@ export const UniversalScannerPage: React.FC = () => {
       potentialConcerns: ['User-confirmed INCI extraction'],
       isDemo: false,
       isUnknownProduct: true,
-    });
-    pushToast('Confirmed INCI list saved. Opening Formula Analysis.', 'success');
-    navigate('/formula-analysis');
+    };
+    addCustomProduct(newProd);
+    setConfirmedProduct(newProd);
+    pushToast(
+      language === 'id'
+        ? 'Daftar bahan dikonfirmasi! Ringkasan hasil scan siap dibaca.'
+        : 'Confirmed INCI list saved. Friendly scan summary ready below.',
+      'success',
+    );
   };
 
   const activeImg = queuedImages[activeImageIdx] || null;
@@ -269,11 +345,24 @@ export const UniversalScannerPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Universal Skincare Scanner & OCR"
-        description="Multi-angle camera capture, OpenCV quality gating, PaddleOCR/EasyOCR extraction, barcode lookup, and human-in-the-loop INCI verification."
-        badge="PHASE 3 INTEGRATED"
-        breadcrumbs={[{ label: 'Workspace' }, { label: 'Universal Scanner' }]}
+        title={language === 'id' ? 'Pemindai Produk & OCR Label INCI' : 'Universal Skincare Scanner & OCR'}
+        description={
+          language === 'id'
+            ? 'Ambil foto atau unggah label komposisi, periksa teks INCI yang terbaca, lalu dapatkan ringkasan hasil yang mudah dipahami.'
+            : 'Multi-angle camera capture, OpenCV quality gating, OCR extraction, barcode lookup, and human-in-the-loop INCI verification.'
+        }
+        badge={language === 'id' ? 'PEMINDAI UNIVERSAL' : 'UNIVERSAL SCANNER'}
+        breadcrumbs={[{ label: 'Workspace' }, { label: language === 'id' ? 'Pemindai Produk' : 'Universal Scanner' }]}
       />
+
+      <div className="rounded-clinical border border-[#63D6CE]/40 bg-[var(--sw-surface-elevated)]/85 px-4 py-2.5 text-[11px] text-[var(--sw-text-secondary)]">
+        <strong className="text-[var(--sw-text-primary)]">
+          {language === 'id' ? 'Tips Foto Label Jelas: ' : 'Label Photo Tips: '}
+        </strong>
+        {language === 'id'
+          ? 'Pastikan pencahayaan merata, hindari pantulan cahaya pada botol mengilap, dan posisikan daftar bahan (Komposisi / Ingredients) lurus memenuhi bingkai.'
+          : 'Use even lighting, tilt glossy bottles slightly to avoid glare, and keep the full Ingredients / INCI list straight and in focus.'}
+      </div>
 
       <Tabs
         activeTab={inputTab}
@@ -423,7 +512,7 @@ export const UniversalScannerPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleBarcodeLookup()}
-                  className="rounded-clinical bg-[#A85F7C] px-4 py-2 text-xs font-semibold text-white"
+                  className="rounded-clinical bg-[#5369D9] px-4 py-2 text-xs font-semibold text-white"
                 >
                   Lookup Barcode
                 </button>
@@ -447,7 +536,7 @@ export const UniversalScannerPage: React.FC = () => {
               <button
                 type="button"
                 onClick={handleParseManualInci}
-                className="rounded-clinical bg-[#A85F7C] px-4 py-2 text-xs font-semibold text-white"
+                className="rounded-clinical bg-[#5369D9] px-4 py-2 text-xs font-semibold text-white"
               >
                 Parse Manual INCI List
               </button>
@@ -479,6 +568,14 @@ export const UniversalScannerPage: React.FC = () => {
                   </button>
                   <button
                     type="button"
+                    onClick={handleCropActive}
+                    className="inline-flex items-center gap-1 rounded border border-border px-2 py-1 text-[11px] hover:bg-beige/60"
+                  >
+                    <Crop className="h-3 w-3" />
+                    <span>Crop</span>
+                  </button>
+                  <button
+                    type="button"
                     onClick={handleRotateActive}
                     className="inline-flex items-center gap-1 rounded border border-border px-2 py-1 text-[11px] hover:bg-beige/60"
                   >
@@ -502,7 +599,7 @@ export const UniversalScannerPage: React.FC = () => {
                   <div
                     key={img.id}
                     className={`flex items-center gap-1.5 rounded border px-2 py-1 text-[11px] ${
-                      i === activeImageIdx ? 'border-[#E9B7C7] bg-[#79445F] text-white font-semibold' : 'border-[var(--sw-border)] bg-[var(--sw-surface)] text-[var(--sw-text-secondary)] hover:border-[#A85F7C] hover:text-white'
+                      i === activeImageIdx ? 'border-[#63D6CE] bg-[#5369D9] text-white font-semibold' : 'border-[var(--sw-border)] bg-[var(--sw-surface)] text-[var(--sw-text-secondary)] hover:border-[#5369D9] hover:text-white'
                     }`}
                   >
                     <button type="button" onClick={() => setActiveImageIdx(i)}>
@@ -510,9 +607,12 @@ export const UniversalScannerPage: React.FC = () => {
                     </button>
                     <button
                       type="button"
-                      onClick={() =>
-                        setQueuedImages((prev) => prev.filter((q) => q.id !== img.id))
-                      }
+                      onClick={() => {
+                        if (img.previewUrl.startsWith('blob:')) {
+                          URL.revokeObjectURL(img.previewUrl);
+                        }
+                        setQueuedImages((prev) => prev.filter((q) => q.id !== img.id));
+                      }}
                       aria-label="Remove queued image"
                       className="text-[var(--sw-text-accent)]"
                     >
@@ -524,10 +624,13 @@ export const UniversalScannerPage: React.FC = () => {
 
               <button
                 type="button"
+                disabled={processing}
                 onClick={handleRunBackendOcr}
-                className="w-full rounded-clinical bg-[#A85F7C] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#D58AA6]"
+                className="w-full rounded-clinical bg-[#5369D9] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#35BDB5] disabled:cursor-not-allowed disabled:opacity-60"
               >
-                Submit {queuedImages.length} Image(s) for PaddleOCR Extraction
+                {processing
+                  ? 'Processing Packaging OCR…'
+                  : `Submit ${queuedImages.length} Image(s) for OCR Extraction`}
               </button>
             </div>
           )}
@@ -535,13 +638,19 @@ export const UniversalScannerPage: React.FC = () => {
 
         {/* RIGHT PANEL: INCI Verification Workspace */}
         <section className="space-y-4">
-          {processing && <LoadingState label="Running OpenCV quality gate & OCR extraction..." />}
+          {processing && (
+            <LoadingState label={processingStage || 'Running OpenCV quality gate & OCR extraction...'} />
+          )}
           {backendError && <ErrorState title="OCR Integration Notice" message={backendError} />}
 
           {!processing && tokens.length === 0 && (
             <EmptyState
-              title="Awaiting INCI Extraction"
-              description="Capture or upload a packaging label and click Submit for OCR, or parse an ingredient list manually."
+              title={language === 'id' ? 'Menunggu Ekstraksi INCI' : 'Awaiting INCI Extraction'}
+              description={
+                language === 'id'
+                  ? 'Ambil atau unggah foto label kemasan lalu klik Proses OCR, atau masukkan daftar bahan secara manual.'
+                  : 'Capture or upload a packaging label and click Submit for OCR, or parse an ingredient list manually.'
+              }
             />
           )}
 
@@ -563,12 +672,12 @@ export const UniversalScannerPage: React.FC = () => {
                 )}
               </div>
 
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                 <input
                   type="text"
                   value={unknownBrand}
                   onChange={(e) => setUnknownBrand(e.target.value)}
-                  placeholder="Optional Brand (if unknown product)..."
+                  placeholder="Optional Brand (if unknown)..."
                   className="rounded-clinical border border-border bg-surface px-3 py-1.5 text-xs"
                 />
                 <input
@@ -578,7 +687,38 @@ export const UniversalScannerPage: React.FC = () => {
                   placeholder="Optional Product Name..."
                   className="rounded-clinical border border-border bg-surface px-3 py-1.5 text-xs"
                 />
+                <select
+                  value={unknownCategory}
+                  onChange={(e) => setUnknownCategory(e.target.value as ProductRecord['category'])}
+                  aria-label="Product Category"
+                  className="rounded-clinical border border-border bg-surface px-3 py-1.5 text-xs"
+                >
+                  <option value="Cleanser">Cleanser / Micellar / Body Wash</option>
+                  <option value="Toner">Toner / Facial Mist</option>
+                  <option value="Serum">Serum / Essence / Ampoule / Spot</option>
+                  <option value="Moisturizer">Moisturizer / Eye / Hand / Body / Lip</option>
+                  <option value="Sunscreen">Sunscreen / UV Protection</option>
+                  <option value="Exfoliant">Exfoliant (AHA / BHA / PHA)</option>
+                  <option value="Mask">Facial Mask / Sheet Mask</option>
+                </select>
               </div>
+
+              {rawExtractedText && (
+                <div className="rounded-clinical border border-border bg-surface/60 p-2.5 text-[11px]">
+                  <button
+                    type="button"
+                    onClick={() => setShowRawText((v) => !v)}
+                    className="font-semibold text-[var(--sw-text-accent)] hover:underline"
+                  >
+                    {showRawText ? 'Hide Raw Packaging OCR Text' : 'View Raw Packaging OCR Text'}
+                  </button>
+                  {showRawText && (
+                    <pre className="mt-2 max-h-28 overflow-auto whitespace-pre-wrap font-mono text-[10px] text-[var(--sw-text-secondary)]">
+                      {rawExtractedText}
+                    </pre>
+                  )}
+                </div>
+              )}
 
               <div className="max-h-[380px] space-y-2.5 overflow-y-auto pr-1">
                 {tokens.map((tok, idx) => (
@@ -705,15 +845,25 @@ export const UniversalScannerPage: React.FC = () => {
               <button
                 type="button"
                 onClick={handleConfirmAll}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-clinical bg-[#A85F7C] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#D58AA6]"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-clinical bg-[#5369D9] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#35BDB5]"
               >
                 <Check className="h-4 w-4" />
-                <span>Confirm Ingredient List &amp; Analyze Formula</span>
+                <span>{copy.confirmAndAnalyze}</span>
               </button>
             </div>
           )}
         </section>
       </div>
+
+      {confirmedProduct && (
+        <ScanResultSummary
+          product={confirmedProduct}
+          profile={profile}
+          routines={routines}
+          language={language}
+          onOpenFullAnalysis={() => navigate('/formula-analysis')}
+        />
+      )}
     </div>
   );
 };

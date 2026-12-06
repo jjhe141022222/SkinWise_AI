@@ -5,8 +5,8 @@ import type { RoutineSafetyFindingDto } from '@/services/routine-service';
 const severityStyle: Record<string, string> = {
   INFO: 'border-border bg-beige/40 text-ink',
   CAUTION: 'border-[var(--sw-border)] bg-[var(--sw-surface-elevated)] text-[var(--sw-text-primary)]',
-  WARNING: 'border-[#A85F7C] bg-[var(--sw-surface-elevated)] text-[var(--sw-text-primary)]',
-  REVIEW_REQUIRED: 'border-[#A85F7C] bg-[var(--sw-surface-elevated)] text-[var(--sw-text-primary)]',
+  WARNING: 'border-[#5369D9] bg-[var(--sw-surface-elevated)] text-[var(--sw-text-primary)]',
+  REVIEW_REQUIRED: 'border-[#5369D9] bg-[var(--sw-surface-elevated)] text-[var(--sw-text-primary)]',
 };
 
 export const RoutineSafetyPanel: React.FC<{

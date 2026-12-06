@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Package, ScanLine, ShieldCheck } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Tabs } from '@/components/ui/Tabs';
+import { LumoIntelligenceCard } from '@/components/lumi/LumoIntelligenceCard';
 import { UniversalScannerPage } from '@/features/scanner/UniversalScannerPage';
 import { BpomVerificationPage } from '@/features/bpom/BpomVerificationPage';
 import { CollectionPage } from '@/features/collection/CollectionPage';
@@ -46,6 +47,15 @@ export const ProductScannerHubPage: React.FC<{ defaultTab?: ProductScannerTab }>
           { id: 'scanner', label: 'Label & Barcode Scanner', icon: <ScanLine className="h-3.5 w-3.5" /> },
           { id: 'bpom', label: 'BPOM Verification', icon: <ShieldCheck className="h-3.5 w-3.5" /> },
           { id: 'collection', label: 'My Collection & Expiry', icon: <Package className="h-3.5 w-3.5" /> },
+        ]}
+      />
+
+      <LumoIntelligenceCard
+        contextTitle="Product Scan Decoder"
+        insight="Scan an ingredient label or barcode above, and I can help interpret key actives, verification status, or compare two products side-by-side."
+        suggestedQuestions={[
+          'How do I read the first 5 ingredients on a label?',
+          'What does BPOM verification status mean?',
         ]}
       />
 

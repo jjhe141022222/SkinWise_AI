@@ -3,7 +3,7 @@ import { cn } from '@/lib/cn';
 import type { EvidenceClassification } from '@/types';
 
 const STYLE_MAP: Record<EvidenceClassification, string> = {
-  'Strong Clinical Evidence': 'bg-[var(--sw-surface-active)] text-[var(--sw-text-primary)] border-[#A85F7C]',
+  'Strong Clinical Evidence': 'bg-[var(--sw-surface-active)] text-[var(--sw-text-primary)] border-[#5369D9]',
   'Moderate Clinical Evidence': 'bg-[var(--sw-surface-elevated)] text-[var(--sw-text-accent)] border-[var(--sw-border-accent)]',
   'Limited Clinical Evidence': 'bg-[var(--sw-surface-elevated)] text-[var(--sw-text-lavender)] border-[var(--sw-border-accent)]',
   'Preclinical Evidence': 'bg-[var(--sw-surface)] text-[var(--sw-text-secondary)] border-[var(--sw-border)]',

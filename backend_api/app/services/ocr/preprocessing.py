@@ -68,7 +68,12 @@ class ImagePreprocessor:
 
     def assess_quality(self, img_bgr: np.ndarray) -> ImageQualityReport:
         h, w = img_bgr.shape[:2]
-        gray = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY)
+        # Downscale large images for fast quality & skew estimation while preserving original w/h
+        sample = img_bgr
+        if max(h, w) > 900:
+            s = 900.0 / float(max(h, w))
+            sample = cv2.resize(img_bgr, (int(w * s), int(h * s)), interpolation=cv2.INTER_AREA)
+        gray = cv2.cvtColor(sample, cv2.COLOR_BGR2GRAY)
         blur_score = float(cv2.Laplacian(gray, cv2.CV_64F).var())
         brightness = float(np.mean(gray))
         contrast = float(np.std(gray))
@@ -125,12 +130,27 @@ class ImagePreprocessor:
                     angles.append(deg)
         return float(np.median(angles)) if angles else 0.0
 
-    def normalize_and_enhance(self, img_bgr: np.ndarray, max_dim: int = 1800) -> Dict[str, np.ndarray]:
+    def build_sharpened_pass(self, enhanced_bgr: np.ndarray) -> np.ndarray:
+        gaussian = cv2.GaussianBlur(enhanced_bgr, (0, 0), sigmaX=1.2)
+        return cv2.addWeighted(enhanced_bgr, 1.35, gaussian, -0.35, 0)
+
+    def normalize_and_enhance(
+        self,
+        img_bgr: np.ndarray,
+        max_dim: int = 1800,
+        include_extra_passes: bool = False,
+    ) -> Dict[str, np.ndarray]:
         h, w = img_bgr.shape[:2]
         resized = img_bgr
         if max(h, w) > max_dim:
             scale = max_dim / float(max(h, w))
             resized = cv2.resize(img_bgr, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA)
+        elif max(h, w) < 1000:
+            # Gently upscale small packaging photos so tiny INCI print remains legible
+            scale = min(1.8, 1200.0 / float(max(1, max(h, w))))
+            resized = cv2.resize(
+                img_bgr, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_CUBIC
+            )
 
         gray = cv2.cvtColor(resized, cv2.COLOR_BGR2GRAY)
         angle = self.detect_skew_angle(gray)
@@ -149,12 +169,14 @@ class ImagePreprocessor:
         clahe = cv2.createCLAHE(clipLimit=2.2, tileGridSize=(8, 8)).apply(l_ch)
         enhanced_bgr = cv2.cvtColor(cv2.merge([clahe, a_ch, b_ch]), cv2.COLOR_LAB2BGR)
 
-        adaptive_bin = cv2.adaptiveThreshold(
-            clahe, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 21, 10
-        )
-        return {
+        result: Dict[str, np.ndarray] = {
             "original_resized": resized,
             "deskewed_bgr": deskewed,
             "enhanced_bgr": enhanced_bgr,
-            "adaptive_bin": adaptive_bin,
         }
+        if include_extra_passes:
+            result["sharpened_bgr"] = self.build_sharpened_pass(enhanced_bgr)
+            result["adaptive_bin"] = cv2.adaptiveThreshold(
+                clahe, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 21, 10
+            )
+        return result

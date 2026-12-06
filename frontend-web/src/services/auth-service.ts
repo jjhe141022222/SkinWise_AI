@@ -1,4 +1,4 @@
-import { apiRequest, setInMemoryAccessToken } from './api-client';
+import { apiRequest, setInMemoryAccessToken, setInMemoryRefreshToken } from './api-client';
 
 export interface AuthUserDto {
   id: string;
@@ -29,6 +29,17 @@ export const authService = {
       body: JSON.stringify({ email, password }),
     });
     setInMemoryAccessToken(tokens.access_token);
+    setInMemoryRefreshToken(tokens.refresh_token);
+    return tokens;
+  },
+
+  async refresh(refreshToken: string): Promise<TokenDto> {
+    const tokens = await apiRequest<TokenDto>('/auth/refresh', {
+      method: 'POST',
+      body: JSON.stringify({ refresh_token: refreshToken }),
+    });
+    setInMemoryAccessToken(tokens.access_token);
+    setInMemoryRefreshToken(tokens.refresh_token);
     return tokens;
   },
 
@@ -36,11 +47,15 @@ export const authService = {
     return apiRequest<AuthUserDto>('/auth/me');
   },
 
-  async logout(refreshToken: string): Promise<void> {
-    await apiRequest('/auth/logout', {
-      method: 'POST',
-      body: JSON.stringify({ refresh_token: refreshToken }),
-    });
-    setInMemoryAccessToken(null);
+  async logout(refreshToken?: string): Promise<void> {
+    try {
+      await apiRequest('/auth/logout', {
+        method: 'POST',
+        body: JSON.stringify(refreshToken ? { refresh_token: refreshToken } : {}),
+      });
+    } finally {
+      setInMemoryAccessToken(null);
+      setInMemoryRefreshToken(null);
+    }
   },
 };

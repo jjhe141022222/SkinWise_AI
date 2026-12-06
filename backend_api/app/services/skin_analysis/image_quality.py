@@ -12,12 +12,21 @@ MAX_BRIGHTNESS = 245.0
 MIN_LAPLACIAN_SHARPNESS = 45.0
 
 
+_FACE_CASCADE: Optional[cv2.CascadeClassifier] = None
+
+
 def _load_face_cascade() -> Optional[cv2.CascadeClassifier]:
+    global _FACE_CASCADE
+    if _FACE_CASCADE is not None:
+        return _FACE_CASCADE
     cascade_path = os.path.join(cv2.data.haarcascades, "haarcascade_frontalface_default.xml")
     if not os.path.exists(cascade_path):
         return None
     clf = cv2.CascadeClassifier(cascade_path)
-    return None if clf.empty() else clf
+    if clf.empty():
+        return None
+    _FACE_CASCADE = clf
+    return _FACE_CASCADE
 
 
 def assess_facial_image(raw_bytes: bytes) -> Dict[str, Any]:
@@ -67,11 +76,20 @@ def assess_facial_image(raw_bytes: bytes) -> Dict[str, Any]:
     face_count = 0
     cascade = _load_face_cascade()
     if cascade is not None:
+        det_gray = gray
+        inv_scale = 1.0
+        if max(width, height) > 640:
+            scale = 640.0 / float(max(width, height))
+            inv_scale = 1.0 / scale
+            det_gray = cv2.resize(
+                gray, (int(width * scale), int(height * scale)), interpolation=cv2.INTER_AREA
+            )
+        dh, dw = det_gray.shape[:2]
         faces = cascade.detectMultiScale(
-            gray,
+            det_gray,
             scaleFactor=1.1,
             minNeighbors=5,
-            minSize=(max(60, width // 6), max(60, height // 6)),
+            minSize=(max(48, dw // 6), max(48, dh // 6)),
         )
         face_count = len(faces)
         if face_count == 0:
@@ -89,7 +107,7 @@ def assess_facial_image(raw_bytes: bytes) -> Dict[str, Any]:
                 }
             )
         else:
-            x, y, w, h = [int(v) for v in faces[0]]
+            x, y, w, h = [int(round(v * inv_scale)) for v in faces[0]]
             face_bbox = {"x": x, "y": y, "w": w, "h": h}
 
     return {

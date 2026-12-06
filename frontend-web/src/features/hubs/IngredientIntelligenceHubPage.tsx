@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { BookOpen, FlaskConical, Microscope } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Tabs } from '@/components/ui/Tabs';
+import { LumoIntelligenceCard } from '@/components/lumi/LumoIntelligenceCard';
 import { IngredientIntelligencePage } from '@/features/ingredients/IngredientIntelligencePage';
 import { FormulaAnalysisPage } from '@/features/formula-analysis/FormulaAnalysisPage';
 import { EvidenceCenterPage } from '@/features/evidence/EvidenceCenterPage';
@@ -46,6 +47,15 @@ export const IngredientIntelligenceHubPage: React.FC<{ defaultTab?: IngredientHu
           { id: 'explorer', label: 'Ingredient Explorer', icon: <Microscope className="h-3.5 w-3.5" /> },
           { id: 'formula', label: 'Formula & Compatibility', icon: <FlaskConical className="h-3.5 w-3.5" /> },
           { id: 'evidence', label: 'Scientific Evidence Center', icon: <BookOpen className="h-3.5 w-3.5" /> },
+        ]}
+      />
+
+      <LumoIntelligenceCard
+        contextTitle="Ingredient Interpreter"
+        insight="Curious what an active actually does or whether it suits sensitive skin? Use Ingredient Detective in Lumo's Lab or ask a quick question."
+        suggestedQuestions={[
+          'What is the difference between AHA and BHA?',
+          'How does Niacinamide support the skin barrier?',
         ]}
       />
 

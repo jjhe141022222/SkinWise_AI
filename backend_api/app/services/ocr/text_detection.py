@@ -3,9 +3,52 @@ from typing import Dict, List, Optional
 
 
 HEADING_PATTERN = re.compile(
-    r"(?:^|\b)(active\s+ingredients?|other\s+ingredients?|ingredients?\s+list|ingredients?|inci|composition|komposisi)\s*[:\-]?\s*",
+    r"(?:^|\b)(active\s+ingredients?|other\s+ingredients?|ingredients?\s+list|ingredients?|inci|composition|komposisi|kandungan|bahan[\s\-]+bahan|bahan\s+aktif)\s*[:\-]?\s*",
     re.IGNORECASE,
 )
+
+SPF_PATTERN = re.compile(r"\bSPF\s*\d{1,3}\+?(?!\w)", re.IGNORECASE)
+PA_PATTERN = re.compile(r"\bPA\s*\+{1,4}(?!\w)", re.IGNORECASE)
+NET_WT_PATTERN = re.compile(r"\b\d+(?:[.,]\d+)?\s*(?:ml|l|g|gr|mg|oz|fl\.?\s*oz)\b", re.IGNORECASE)
+EXPIRY_PATTERN = re.compile(r"(?:exp(?:iry)?\.?\s*(?:date)?|best\s*before|bb)\s*[:\-]?\s*([0-9A-Za-z./\-]{4,12})", re.IGNORECASE)
+
+UNIVERSAL_CATEGORY_KEYWORDS = [
+    ("Sunscreen", re.compile(r"\b(sunscreen|sunblock|sun\s+gel|uv\s+shield|spf\s*\d+)\b", re.IGNORECASE)),
+    ("Micellar Water", re.compile(r"\b(micellar|cleansing\s+oil|cleansing\s+balm)\b", re.IGNORECASE)),
+    ("Cleanser", re.compile(r"\b(cleanser|face\s+wash|facial\s+wash|facial\s+foam|sabun\s+wajah)\b", re.IGNORECASE)),
+    ("Exfoliant", re.compile(r"\b(exfoliant|peeling|aha|bha|pha)\b", re.IGNORECASE)),
+    ("Toner", re.compile(r"\b(toner|skin\s+refiner)\b", re.IGNORECASE)),
+    ("Essence", re.compile(r"\b(essence|first\s+treatment)\b", re.IGNORECASE)),
+    ("Eye Cream", re.compile(r"\b(eye\s+cream|eye\s+serum|eye\s+gel)\b", re.IGNORECASE)),
+    ("Spot Treatment", re.compile(r"\b(spot\s+treatment|acne\s+patch|pimple\s+care)\b", re.IGNORECASE)),
+    ("Facial Mask", re.compile(r"\b(sheet\s+mask|clay\s+mask|sleeping\s+mask|face\s+mask)\b", re.IGNORECASE)),
+    ("Facial Mist", re.compile(r"\b(facial\s+mist|face\s+mist|hydrating\s+mist)\b", re.IGNORECASE)),
+    ("Lip Care", re.compile(r"\b(lip\s+balm|lip\s+care|lip\s+mask|lip\s+oil)\b", re.IGNORECASE)),
+    ("Hand Cream", re.compile(r"\b(hand\s+cream|hand\s+lotion)\b", re.IGNORECASE)),
+    ("Body Wash", re.compile(r"\b(body\s+wash|shower\s+gel)\b", re.IGNORECASE)),
+    ("Body Lotion", re.compile(r"\b(body\s+lotion|body\s+cream|body\s+butter)\b", re.IGNORECASE)),
+    ("Serum", re.compile(r"\b(serum|ampoule|booster|retinol|retinal|vitamin\s*c)\b", re.IGNORECASE)),
+    ("Moisturizer", re.compile(r"\b(moisturizer|moisturiser|face\s+cream|gel\s+cream|barrier\s+cream)\b", re.IGNORECASE)),
+]
+
+
+def extract_packaging_metadata(raw_text: str) -> Dict[str, Optional[str]]:
+    spf_m = SPF_PATTERN.search(raw_text or "")
+    pa_m = PA_PATTERN.search(raw_text or "")
+    wt_m = NET_WT_PATTERN.search(raw_text or "")
+    exp_m = EXPIRY_PATTERN.search(raw_text or "")
+    detected_category: Optional[str] = None
+    for label, pat in UNIVERSAL_CATEGORY_KEYWORDS:
+        if pat.search(raw_text or ""):
+            detected_category = label
+            break
+    return {
+        "spf_rating": spf_m.group(0).upper() if spf_m else None,
+        "pa_rating": pa_m.group(0).upper().replace(" ", "") if pa_m else None,
+        "net_weight": wt_m.group(0) if wt_m else None,
+        "expiry_hint": exp_m.group(1) if exp_m else None,
+        "detected_category": detected_category,
+    }
 
 STOP_SECTION_PATTERN = re.compile(
     r"(?:^|\b)("
@@ -182,13 +225,18 @@ class InciExtractor:
                 captured_lines = candidate_lines
                 detected_heading = "INFERRED_LIST (No Explicit Heading)"
 
-        # Merge wrapped lines cleanly (preserve hyphenated chemical splits like C15-19)
+        # Merge wrapped lines cleanly while supporting line-by-line (comma-less) INCI lists
+        comma_lines = sum(1 for ln in captured_lines if "," in ln or ";" in ln)
+        line_by_line_mode = len(captured_lines) >= 2 and (comma_lines / len(captured_lines)) < 0.3
+
         merged = ""
         for ln in captured_lines:
             if not merged:
                 merged = ln
             elif merged.endswith("-") and not merged.endswith(" -"):
-                merged = merged + ln
+                merged = merged[:-1] + ln
+            elif line_by_line_mode and not merged.endswith((",", ";", "(")):
+                merged = merged + ", " + ln
             else:
                 merged = merged + " " + ln
 
@@ -208,4 +256,5 @@ class InciExtractor:
             "ingredient_block_text": merged,
             "ignored_sections": ignored_sections,
             "tokens": clean_tokens,
+            "packaging_metadata": extract_packaging_metadata(raw_text),
         }

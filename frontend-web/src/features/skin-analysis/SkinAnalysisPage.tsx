@@ -4,11 +4,13 @@ import { AlertTriangle, Camera, RefreshCw, Sparkles, Trash2, Upload } from 'luci
 import { PageHeader } from '@/components/ui/PageHeader';
 import { LumiMascot } from '@/components/brand/LumiMascot';
 import { useAppState } from '@/store/useAppState';
+import { optimizeImageForUpload } from '@/services/camera-service';
 import { skinAnalysisService, type SkinAnalysisDto } from '@/services/skin-analysis-service';
 
 export const SkinAnalysisPage: React.FC = () => {
   const navigate = useNavigate();
-  const { pushToast } = useAppState();
+  const { pushToast, authUser, authInitializing, language } = useAppState();
+  const isId = language === 'id';
 
   const [consentGiven, setConsentGiven] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -34,7 +36,15 @@ export const SkinAnalysisPage: React.FC = () => {
   };
 
   useEffect(() => {
+    if (authInitializing) return;
+    if (!authUser) {
+      setHistory([]);
+      return;
+    }
     loadHistory();
+  }, [authUser, authInitializing]);
+
+  useEffect(() => {
     return () => {
       if (streamRef.current) {
         streamRef.current.getTracks().forEach((t) => t.stop());
@@ -112,8 +122,13 @@ export const SkinAnalysisPage: React.FC = () => {
     setSubmitting(true);
     setErrorMsg(null);
     try {
+      const optimized = await optimizeImageForUpload(selectedFile, 'skin_analysis');
+      const uploadFile =
+        optimized === selectedFile
+          ? selectedFile
+          : new File([optimized], selectedFile.name || 'facial-capture.jpg', { type: 'image/jpeg' });
       const session = await skinAnalysisService.create(true);
-      await skinAnalysisService.uploadImage(session.analysis_id, selectedFile);
+      await skinAnalysisService.uploadImage(session.analysis_id, uploadFile);
       const result = await skinAnalysisService.analyze(session.analysis_id);
       setCurrentAnalysis(result);
       pushToast('Facial image quality check and analysis pipeline completed.', 'success');
@@ -207,7 +222,7 @@ export const SkinAnalysisPage: React.FC = () => {
               <button
                 type="button"
                 onClick={capturePhoto}
-                className="rounded-clinical bg-[#A85F7C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#D58AA6]"
+                className="rounded-clinical bg-[#5369D9] px-4 py-2 text-xs font-semibold text-white hover:bg-[#35BDB5]"
               >
                 Capture Photo
               </button>
@@ -223,7 +238,7 @@ export const SkinAnalysisPage: React.FC = () => {
           )}
 
           {errorMsg && (
-            <div className="rounded-clinical border border-[#A85F7C] bg-[var(--sw-surface-elevated)] p-3 text-xs text-[var(--sw-text-primary)] flex items-start gap-2">
+            <div className="rounded-clinical border border-[#5369D9] bg-[var(--sw-surface-elevated)] p-3 text-xs text-[var(--sw-text-primary)] flex items-start gap-2">
               <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
               <span>{errorMsg}</span>
             </div>
@@ -233,10 +248,18 @@ export const SkinAnalysisPage: React.FC = () => {
             type="button"
             onClick={handleRunAnalysis}
             disabled={submitting || !selectedFile}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-clinical bg-[#A85F7C] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#D58AA6] disabled:opacity-50"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-clinical bg-[#5369D9] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#35BDB5] disabled:opacity-50"
           >
             <Sparkles className="h-4 w-4" />
-            <span>{submitting ? 'Validating & Analyzing...' : 'Submit for Facial Analysis'}</span>
+            <span>
+              {submitting
+                ? isId
+                  ? 'Memvalidasi & Menganalisis...'
+                  : 'Validating & Analyzing...'
+                : isId
+                  ? 'Kirim untuk Analisis Wajah'
+                  : 'Submit for Facial Analysis'}
+            </span>
           </button>
         </section>
 

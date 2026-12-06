@@ -10,13 +10,19 @@ import { LoadingState } from '@/components/ui/LoadingState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { PrimaryButton } from '@/components/ui/Buttons';
 import { useAppState } from '@/store/useAppState';
-import { hasInMemoryAccessToken } from '@/services/api-client';
 import { collectionService } from '@/services/collection-service';
 import type { CollectionItem, ProductRecord } from '@/types';
 
 export const CollectionPage: React.FC = () => {
-  const { collection, toggleArchiveCollection, removeFromCollection, addToCollection, pushToast } =
-    useAppState();
+  const {
+    collection,
+    toggleArchiveCollection,
+    removeFromCollection,
+    addToCollection,
+    authUser,
+    authInitializing,
+    pushToast,
+  } = useAppState();
   const [search, setSearch] = useState('');
   const [showArchived, setShowArchived] = useState('active');
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
@@ -33,10 +39,11 @@ export const CollectionPage: React.FC = () => {
   const [newPao, setNewPao] = useState('12');
   const [saving, setSaving] = useState(false);
 
-  const isAuthenticated = hasInMemoryAccessToken();
+  const isAuthenticated = Boolean(authUser);
 
   const loadLiveCollection = useCallback(async () => {
-    if (!hasInMemoryAccessToken()) {
+    if (authInitializing) return;
+    if (!authUser) {
       setLiveItems(null);
       setErrorMsg(null);
       return;
@@ -66,7 +73,7 @@ export const CollectionPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [authUser, authInitializing]);
 
   useEffect(() => {
     loadLiveCollection();
@@ -92,7 +99,7 @@ export const CollectionPage: React.FC = () => {
     if (!newName.trim()) return;
     setSaving(true);
     try {
-      if (hasInMemoryAccessToken()) {
+      if (authUser) {
         await collectionService.create({
           custom_name: newName.trim(),
           custom_brand: newBrand.trim() || null,
@@ -131,7 +138,7 @@ export const CollectionPage: React.FC = () => {
   };
 
   const handleToggleArchive = async (item: CollectionItem) => {
-    if (hasInMemoryAccessToken() && liveItems !== null) {
+    if (authUser && liveItems !== null) {
       try {
         await collectionService.toggleArchive(item.id);
         await loadLiveCollection();
@@ -147,7 +154,7 @@ export const CollectionPage: React.FC = () => {
 
   const handleConfirmDelete = async () => {
     if (!deleteTargetId) return;
-    if (hasInMemoryAccessToken() && liveItems !== null) {
+    if (authUser && liveItems !== null) {
       try {
         await collectionService.remove(deleteTargetId);
         await loadLiveCollection();

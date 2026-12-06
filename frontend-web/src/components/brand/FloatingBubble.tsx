@@ -7,10 +7,10 @@ export const FloatingBubble: React.FC<{
 }> = ({ size = 40, tone = 'blush', className = '' }) => {
   const bg =
     tone === 'blush'
-      ? 'bg-[#D58AA6]/15'
+      ? 'bg-[#35BDB5]/15'
       : tone === 'lavender'
       ? 'bg-[#C9B8DF]/15'
-      : 'bg-[#79445F]/25';
+      : 'bg-[#5369D9]/25';
 
   return (
     <span

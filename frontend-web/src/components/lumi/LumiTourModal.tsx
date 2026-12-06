@@ -5,7 +5,7 @@ import { LUMI_FEATURE_GUIDES } from '@/data/lumiFeatureGuides';
 import { useLumiGuide } from './useLumiGuide';
 import { LumiMascot } from '@/components/brand/LumiMascot';
 import { LumiSpeechBubble } from '@/components/brand/LumiSpeechBubble';
-import { CuteBubbles, FloatingSparkles, TinyHearts } from '@/components/brand/CuteOrnaments';
+import { CuteBubbles, FloatingSparkles } from '@/components/brand/CuteOrnaments';
 import { PrimaryButton, SecondaryButton } from '@/components/ui/Buttons';
 
 export const LumiTourModal: React.FC = () => {
@@ -24,7 +24,7 @@ export const LumiTourModal: React.FC = () => {
       ? 'border-[var(--sw-border-accent)] bg-[var(--sw-surface-active)] text-[var(--sw-text-accent)]'
       : guide.status === 'demo'
       ? 'border-[var(--sw-border-accent)] bg-[var(--sw-surface-elevated)] text-[var(--sw-text-lavender)]'
-      : 'border-[#A85F7C] bg-[var(--sw-surface-elevated)] text-[var(--sw-text-primary)]';
+      : 'border-[#5369D9] bg-[var(--sw-surface-elevated)] text-[var(--sw-text-primary)]';
 
   const handleStartFeature = () => {
     closeTour(isLast ? 'completed' : 'closed');
@@ -76,7 +76,7 @@ export const LumiTourModal: React.FC = () => {
         {/* Progress bar */}
         <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[var(--sw-canvas)]">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-[#A85F7C] via-[#D58AA6] to-[#C9B8DF] transition-all duration-300"
+            className="h-full rounded-full bg-gradient-to-r from-[#5369D9] via-[#35BDB5] to-[#C9B8DF] transition-all duration-300"
             style={{ width: `${((activeIndex + 1) / total) * 100}%` }}
           />
         </div>
@@ -84,7 +84,7 @@ export const LumiTourModal: React.FC = () => {
         {/* Lumi + Speech Bubble */}
         <div className="relative z-10 mt-5 grid grid-cols-1 items-center gap-4 md:grid-cols-12">
           <div className="relative flex flex-col items-center justify-center md:col-span-4">
-            <TinyHearts className="mb-1 opacity-85" />
+            <FloatingSparkles className="mb-1 opacity-85" />
             <LumiMascot size="lg" mood={guide.lumiPose} />
           </div>
 
@@ -183,7 +183,7 @@ export const LumiTourModal: React.FC = () => {
           <PrimaryButton
             type="button"
             onClick={handleStartFeature}
-            className="bg-[var(--sw-surface-active)] ring-1 ring-[var(--sw-focus-ring)]/60 hover:bg-[#79445F]"
+            className="bg-[var(--sw-surface-active)] ring-1 ring-[var(--sw-focus-ring)]/60 hover:bg-[#5369D9]"
           >
             <Sparkles className="h-3.5 w-3.5 text-[var(--sw-text-accent)]" />
             <span>Start Feature: {guide.title}</span>

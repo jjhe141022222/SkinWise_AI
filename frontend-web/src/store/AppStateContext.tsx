@@ -24,11 +24,28 @@ import {
   resolveTheme,
   type ThemePreference,
 } from './themeUtils';
+import {
+  persistLanguage,
+  readStoredLanguage,
+  type AppLanguage,
+} from '@/i18n/translations';
+import { authService, type AuthUserDto } from '@/services/auth-service';
+import { refreshSessionWithStatus } from '@/services/api-client';
 
 export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [themePreference, setThemePreferenceState] = useState<ThemePreference>(readStoredThemePreference);
   const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(getSystemPrefersDark);
   const theme = resolveTheme(themePreference, systemPrefersDark);
+  const [language, setLanguageState] = useState<AppLanguage>(readStoredLanguage);
+  const setLanguage = useCallback((lang: AppLanguage) => {
+    setLanguageState(lang);
+    persistLanguage(lang);
+  }, []);
+  const [authUser, setAuthUser] = useState<AuthUserDto | null>(null);
+  const [authInitializing, setAuthInitializing] = useState<boolean>(
+    () => typeof window !== 'undefined',
+  );
+  const [authRefreshToken, setAuthRefreshToken] = useState<string>('');
   const [demoMode] = useState(true);
   const [profile, setProfile] = useState<SkinProfile>(DEMO_SKIN_PROFILE);
   const [products, setProducts] = useState<ProductRecord[]>(DEMO_PRODUCTS);
@@ -38,6 +55,55 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [assessments, setAssessments] = useState<SkinAssessmentRecord[]>(DEMO_ASSESSMENTS);
   const [progressEntries, setProgressEntries] = useState<ProgressEntry[]>(DEMO_PROGRESS_ENTRIES);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+
+  // Restore persistent session from HttpOnly refresh cookie on app startup
+  useEffect(() => {
+    let active = true;
+    const restore = async () => {
+      const status = await refreshSessionWithStatus();
+      if (!active) return;
+      if (status === 'authenticated') {
+        try {
+          const me = await authService.me();
+          if (active) setAuthUser(me);
+        } catch {
+          if (active) setAuthUser(null);
+        }
+      } else if (status === 'unauthenticated') {
+        setAuthUser(null);
+      }
+      if (active) setAuthInitializing(false);
+    };
+    void restore();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const loginSession = useCallback(async (email: string, password: string) => {
+    const tokens = await authService.login(email, password);
+    setAuthRefreshToken(tokens.refresh_token);
+    const me = await authService.me();
+    setAuthUser(me);
+    return me;
+  }, []);
+
+  const registerAndLoginSession = useCallback(
+    async (email: string, password: string, fullName: string) => {
+      await authService.register(email, password, fullName);
+      return loginSession(email, password);
+    },
+    [loginSession],
+  );
+
+  const logoutSession = useCallback(async () => {
+    try {
+      await authService.logout(authRefreshToken || undefined);
+    } finally {
+      setAuthRefreshToken('');
+      setAuthUser(null);
+    }
+  }, [authRefreshToken]);
 
   useEffect(() => {
     applyThemeToDocument(theme);
@@ -118,6 +184,13 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       themePreference,
       setThemePreference,
       toggleTheme,
+      language,
+      setLanguage,
+      authUser,
+      authInitializing,
+      loginSession,
+      registerAndLoginSession,
+      logoutSession,
       demoMode,
       profile,
       updateProfile,
@@ -144,6 +217,13 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       themePreference,
       setThemePreference,
       toggleTheme,
+      language,
+      setLanguage,
+      authUser,
+      authInitializing,
+      loginSession,
+      registerAndLoginSession,
+      logoutSession,
       demoMode,
       profile,
       updateProfile,

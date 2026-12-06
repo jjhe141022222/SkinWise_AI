@@ -1,4 +1,4 @@
-import { apiRequest, getApiBaseUrl } from './api-client';
+import { apiRequest } from './api-client';
 
 export interface BarcodeLookupResponse {
   status: 'CATALOG_MATCHED' | 'UNKNOWN_BARCODE' | 'NO_BARCODE_DETECTED';
@@ -47,11 +47,10 @@ export const barcodeService = {
   async scanImage(file: Blob): Promise<BarcodeLookupResponse> {
     const form = new FormData();
     form.append('file', file, 'barcode.jpg');
-    const resp = await fetch(`${getApiBaseUrl()}/barcodes/scan-image`, {
+    return apiRequest<BarcodeLookupResponse>('/barcodes/scan-image', {
       method: 'POST',
       body: form,
+      timeoutMs: 25000,
     });
-    if (!resp.ok) throw new Error(`Barcode scan failed (${resp.status})`);
-    return (await resp.json()) as BarcodeLookupResponse;
   },
 };

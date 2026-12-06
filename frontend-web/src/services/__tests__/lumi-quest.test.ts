@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { CompanionMascot } from '@/components/brand/CompanionMascot';
+import {
+  compareProductsGrounded,
+  evaluateRoutineReadOnly,
+  LUMO_MYTH_BUSTERS,
+  LUMO_QUIZ_QUESTIONS,
+} from '@/features/lumo-lab/lumoLabHelpers';
+import { DEMO_PRODUCTS } from '@/mocks/products';
+import { DEMO_ROUTINE_STEPS } from '@/mocks/routines';
 import { LUMI_FEATURE_GUIDES, getFeatureGuideByRoute } from '@/data/lumiFeatureGuides';
+import { LUMI_INTRO_SCENES } from '@/data/lumiIntroScenes';
 import { NAV_ITEMS } from '@/components/layout/navigation';
 import {
   computeLumiAchievements,
@@ -37,8 +49,9 @@ describe("Lumi's Beauty Quest consolidated 6-feature guides", () => {
     expect(getFeatureGuideByRoute('/overview')).toBeUndefined();
   });
 
-  it('keeps sidebar navigation consolidated to 8 items', () => {
-    expect(NAV_ITEMS).toHaveLength(8);
+  it('keeps sidebar navigation consolidated with Lumo Lab included', () => {
+    expect(NAV_ITEMS).toHaveLength(9);
+    expect(NAV_ITEMS.some((item) => item.path === '/lumo-lab')).toBe(true);
   });
 
   it('derives time-aware greetings, inspiration, and real-activity achievements', () => {
@@ -64,5 +77,51 @@ describe("Lumi's Beauty Quest consolidated 6-feature guides", () => {
     expect(a.nextTab).toBe('analysis');
     expect(b.nextTab).toBe('progress');
     expect(c.nextTab).toBe('assessment');
+  });
+
+  it('defines all 9 interactive game-style Lumi intro scenes with 6 highlighted features', () => {
+    expect(LUMI_INTRO_SCENES).toHaveLength(9);
+    expect(LUMI_INTRO_SCENES[0].dialogue).toContain('Hiii! Welcome to SkinWise AI!');
+    expect(LUMI_INTRO_SCENES[8].isFinal).toBe(true);
+    expect(LUMI_INTRO_SCENES[8].dialogue).toContain("Let's discover your skin's story together!");
+
+    const highlighted = LUMI_INTRO_SCENES.filter((s) => Boolean(s.highlightPath)).map(
+      (s) => s.highlightPath,
+    );
+    expect(highlighted).toEqual([
+      '/skin-profile',
+      '/product-scanner',
+      '/ingredient-intelligence',
+      '/smart-recommendations',
+      '/skincare-routine',
+      '/lumi-assistant',
+    ]);
+  });
+
+  it('renders both Lumi and Lumo mascots with distinct identities via CompanionMascot', () => {
+    const lumiHtml = renderToStaticMarkup(
+      React.createElement(CompanionMascot, { companion: 'lumi', mood: 'welcome' }),
+    );
+    const lumoHtml = renderToStaticMarkup(
+      React.createElement(CompanionMascot, { companion: 'lumo', mood: 'thinking' }),
+    );
+    expect(lumiHtml).toContain('aria-label="Lumi skincare mascot (welcome)"');
+    expect(lumoHtml).toContain('aria-label="Lumo skincare companion (thinking)"');
+    expect(lumoHtml).not.toContain('FFB6E1');
+  });
+
+  it("supports Lumo's Lab grounded product comparison, routine evaluation, quiz, and myth buster", () => {
+    const comp = compareProductsGrounded(DEMO_PRODUCTS[0], DEMO_PRODUCTS[1]);
+    expect(comp.notes.length).toBeGreaterThan(0);
+    expect(comp.sharedIngredients.length + comp.onlyInA.length).toBe(
+      new Set(DEMO_PRODUCTS[0].inciList.map((i) => i.trim().toLowerCase()).filter(Boolean)).size,
+    );
+
+    const evalFindings = evaluateRoutineReadOnly(DEMO_ROUTINE_STEPS);
+    expect(evalFindings.some((f) => f.period === 'AM')).toBe(true);
+    expect(evalFindings.some((f) => f.period === 'PM')).toBe(true);
+
+    expect(LUMO_QUIZ_QUESTIONS).toHaveLength(5);
+    expect(LUMO_MYTH_BUSTERS.length).toBeGreaterThanOrEqual(5);
   });
 });

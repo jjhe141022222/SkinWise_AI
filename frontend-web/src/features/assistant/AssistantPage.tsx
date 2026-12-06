@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Bot, Send } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { LumiMascot } from '@/components/brand/LumiMascot';
-import { hasInMemoryAccessToken } from '@/services/api-client';
+import { useAppState } from '@/store/useAppState';
 import {
   assistantService,
   type AIStatusDto,
@@ -16,23 +16,35 @@ interface ChatMessage {
   content: string;
 }
 
-const SUGGESTED_QUESTIONS = [
-  'Explain how Niacinamide supports the stratum corneum barrier.',
-  'What are the limitations of 2D camera skin assessments?',
-  'Which ingredients in the catalog suit sensitive skin?',
-];
+const SUGGESTED_QUESTIONS_BY_LANG = {
+  id: [
+    'Bagaimana cara kerja Niacinamide untuk menjaga skin barrier?',
+    'Apa keterbatasan analisis kulit berbasis foto 2D?',
+    'Bahan apa saja yang cocok untuk kulit sensitif?',
+  ],
+  en: [
+    'Explain how Niacinamide supports the stratum corneum barrier.',
+    'What are the limitations of 2D camera skin assessments?',
+    'Which ingredients in the catalog suit sensitive skin?',
+  ],
+};
 
 export const AssistantPage: React.FC = () => {
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
+  const [lastSendStatus, setLastSendStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const [lastContext, setLastContext] = useState<AssistantChatResponseDto['context_attached'] | null>(
     null
   );
+  const { authUser, authInitializing, language } = useAppState();
+  const isId = language === 'id';
+  const suggestedQuestions = SUGGESTED_QUESTIONS_BY_LANG[language];
   const [aiStatus, setAiStatus] = useState<AIStatusDto | null>(null);
-  const isAuthenticated = hasInMemoryAccessToken();
+  const isAuthenticated = Boolean(authUser);
 
   useEffect(() => {
-    if (!hasInMemoryAccessToken()) {
+    if (authInitializing) return;
+    if (!authUser) {
       setAiStatus(null);
       return;
     }
@@ -40,7 +52,7 @@ export const AssistantPage: React.FC = () => {
       .getStatus()
       .then(setAiStatus)
       .catch(() => {});
-  }, [isAuthenticated]);
+  }, [authUser, authInitializing]);
 
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
@@ -57,10 +69,12 @@ export const AssistantPage: React.FC = () => {
     if (!q || sending) return;
     setMessages((prev) => [...prev, { id: `u-${Date.now()}`, role: 'user', content: q }]);
     setInput('');
+    setLastSendStatus('idle');
     setSending(true);
     try {
       const res = await assistantService.chat(q);
       setLastContext(res.context_attached);
+      setLastSendStatus('success');
       setMessages((prev) => [
         ...prev,
         {
@@ -74,6 +88,7 @@ export const AssistantPage: React.FC = () => {
         },
       ]);
     } catch (err) {
+      setLastSendStatus('error');
       setMessages((prev) => [
         ...prev,
         {
@@ -91,6 +106,16 @@ export const AssistantPage: React.FC = () => {
     }
   };
 
+  const lumiMood = sending
+    ? 'thinking'
+    : lastSendStatus === 'error'
+      ? 'warning'
+      : input.trim()
+        ? 'listening'
+        : lastSendStatus === 'success'
+          ? 'excited'
+          : 'happy';
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -103,11 +128,17 @@ export const AssistantPage: React.FC = () => {
       <div className="clinical-card p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-clinical border border-[var(--sw-border)] bg-[var(--sw-surface-elevated)] p-3">
           <div className="flex items-center gap-3">
-            <LumiMascot size="inline" mood="happy" className="shrink-0" />
+            <LumiMascot size="inline" mood={lumiMood} className="shrink-0" />
             <div>
               <div className="text-xs font-bold text-[var(--sw-text-primary)]">Lumi · Personal Skincare Companion</div>
               <p className="text-[11px] text-[var(--sw-text-secondary)]">
-                Ask about ingredients, routine layering, or your latest skin assessment.
+                {sending
+                  ? 'Lumi is analyzing your skincare question...'
+                  : input.trim()
+                    ? 'Lumi is listening closely — press Send when ready!'
+                    : lastSendStatus === 'error'
+                      ? 'Lumi noticed a connection or sign-in issue.'
+                      : 'Ask about ingredients, routine layering, or your latest skin assessment.'}
               </p>
             </div>
           </div>
@@ -141,7 +172,7 @@ export const AssistantPage: React.FC = () => {
               key={m.id}
               className={`rounded-clinical border p-3.5 text-xs ${
                 m.role === 'user'
-                  ? 'ml-auto max-w-xl border-[#A85F7C] bg-[#A85F7C] text-white'
+                  ? 'ml-auto max-w-xl border-[#5369D9] bg-[#5369D9] text-white'
                   : 'max-w-2xl border-border bg-beige/40 text-ink'
               }`}
             >
@@ -157,7 +188,7 @@ export const AssistantPage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap gap-1.5">
-          {SUGGESTED_QUESTIONS.map((q) => (
+          {suggestedQuestions.map((q) => (
             <button
               key={q}
               type="button"
@@ -180,16 +211,20 @@ export const AssistantPage: React.FC = () => {
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask about an ingredient, analysis result, or routine..."
+            placeholder={
+              isId
+                ? 'Tanyakan tentang bahan aktif, hasil scan, atau rutinitas...'
+                : 'Ask about an ingredient, analysis result, or routine...'
+            }
             className="flex-1 rounded-clinical border border-border bg-surface px-3 py-2 text-xs text-ink"
           />
           <button
             type="submit"
             disabled={sending || !input.trim()}
-            className="inline-flex items-center gap-1.5 rounded-clinical bg-[#A85F7C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#D58AA6] disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-clinical bg-[#5369D9] px-4 py-2 text-xs font-semibold text-white hover:bg-[#35BDB5] disabled:opacity-50"
           >
             <Send className="h-3.5 w-3.5" />
-            <span>{sending ? 'Sending...' : 'Send'}</span>
+            <span>{sending ? (isId ? 'Mengirim...' : 'Sending...') : isId ? 'Kirim' : 'Send'}</span>
           </button>
         </form>
       </div>

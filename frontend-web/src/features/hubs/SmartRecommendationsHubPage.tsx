@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Award, GitCompare, Search } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Tabs } from '@/components/ui/Tabs';
+import { LumoIntelligenceCard } from '@/components/lumi/LumoIntelligenceCard';
 import { RecommendationsPage } from '@/features/recommendations/RecommendationsPage';
 import { CatalogPage } from '@/features/catalog/CatalogPage';
 import { ProductComparisonPage } from '@/features/comparison/ProductComparisonPage';
@@ -46,6 +47,15 @@ export const SmartRecommendationsHubPage: React.FC<{ defaultTab?: SmartRecommend
           { id: 'recommendations', label: 'AI Recommendations', icon: <Award className="h-3.5 w-3.5" /> },
           { id: 'catalog', label: 'Product Catalog', icon: <Search className="h-3.5 w-3.5" /> },
           { id: 'comparison', label: 'Product Comparison', icon: <GitCompare className="h-3.5 w-3.5" /> },
+        ]}
+      />
+
+      <LumoIntelligenceCard
+        contextTitle="Recommendation Analyst"
+        insight="Recommendations are ranked using your Skin Profile, target concerns, and catalog verification completeness. Compare any two formulas in Lumo's Lab."
+        suggestedQuestions={[
+          'Why do gentle hydrating cleansers score well for barrier repair?',
+          'How should I compare two moisturizers?',
         ]}
       />
 

@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
 import type React from 'react';
+import type { PreferredCompanion } from '@/components/brand/CompanionMascot';
 
 export type WelcomeStatus = 'unseen' | 'started' | 'skipped';
 export type TourStatus = 'unseen' | 'completed' | 'skipped';
@@ -14,9 +15,15 @@ export interface LumiGuideContextValue {
   tourStatus: TourStatus;
   exploredRoutes: string[];
   soundEnabled: boolean;
+  musicEnabled: boolean;
+  musicVolume: number;
+  sfxVolume: number;
+  musicError: string | null;
+  clearMusicError: () => void;
   showLumiGreeting: boolean;
   showDecorations: boolean;
   reduceAnimations: boolean;
+  preferredCompanion: PreferredCompanion;
   dailyCheckedMissionIds: string[];
   replayingRoute: string | null;
   openSplash: () => void;
@@ -31,9 +38,13 @@ export interface LumiGuideContextValue {
   replayFeatureWelcome: (route: string) => void;
   clearReplayingRoute: () => void;
   toggleSound: () => void;
+  toggleMusic: () => void;
+  setMusicVolume: (vol: number) => void;
+  setSfxVolume: (vol: number) => void;
   toggleLumiGreeting: () => void;
   toggleDecorations: () => void;
   toggleReduceAnimations: () => void;
+  setPreferredCompanion: (companion: PreferredCompanion) => void;
   toggleDailyMission: (id: string) => void;
   resetQuest: () => void;
 }

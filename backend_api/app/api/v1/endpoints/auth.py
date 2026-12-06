@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta, timezone
-from fastapi import APIRouter, Depends, status
+from typing import Optional
+from fastapi import APIRouter, Body, Depends, Request, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -25,6 +26,30 @@ from app.schemas.schemas import (
 )
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+REFRESH_COOKIE_NAME = "skinwise_refresh_token"
+REFRESH_COOKIE_PATH = "/api/v1/auth"
+
+
+def _set_refresh_cookie(response: Response, request: Request, raw_refresh: str) -> None:
+    settings = get_settings()
+    is_https = (
+        request.url.scheme == "https"
+        or request.headers.get("x-forwarded-proto", "").lower() == "https"
+        or settings.APP_ENV.lower() == "production"
+    )
+    response.set_cookie(
+        key=REFRESH_COOKIE_NAME,
+        value=raw_refresh,
+        httponly=True,
+        secure=is_https,
+        samesite="lax",
+        path=REFRESH_COOKIE_PATH,
+        max_age=settings.REFRESH_TOKEN_EXPIRE_DAYS * 86400,
+    )
+
+
+def _clear_refresh_cookie(response: Response) -> None:
+    response.delete_cookie(key=REFRESH_COOKIE_NAME, path=REFRESH_COOKIE_PATH)
 
 
 def _issue_tokens(db: Session, user: User) -> TokenResponse:
@@ -66,21 +91,42 @@ def register(payload: UserRegisterRequest, db: Session = Depends(get_db)):
 
 
 @router.post("/login", response_model=TokenResponse)
-def login(payload: UserLoginRequest, db: Session = Depends(get_db)):
+def login(
+    payload: UserLoginRequest,
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+):
     user = db.query(User).filter(User.email == payload.email.lower()).first()
     if not user or not verify_password(payload.password, user.password_hash):
         raise unauthorized_error("Invalid email or password")
     if not user.is_active:
         raise unauthorized_error("Account is inactive")
-    return _issue_tokens(db, user)
+    tokens = _issue_tokens(db, user)
+    _set_refresh_cookie(response, request, tokens.refresh_token)
+    return tokens
 
 
 @router.post("/refresh", response_model=TokenResponse)
-def refresh_access_token(payload: RefreshTokenRequest, db: Session = Depends(get_db)):
-    hashed = hash_token(payload.refresh_token)
+def refresh_access_token(
+    request: Request,
+    response: Response,
+    payload: Optional[RefreshTokenRequest] = Body(default=None),
+    db: Session = Depends(get_db),
+):
+    raw_refresh = (
+        payload.refresh_token
+        if payload and payload.refresh_token
+        else request.cookies.get(REFRESH_COOKIE_NAME)
+    )
+    if not raw_refresh or len(raw_refresh) < 10:
+        _clear_refresh_cookie(response)
+        raise unauthorized_error("Refresh token is missing or invalid")
+    hashed = hash_token(raw_refresh)
     rt = db.query(RefreshToken).filter(RefreshToken.token_hash == hashed).first()
     now = datetime.now(timezone.utc)
     if not rt:
+        _clear_refresh_cookie(response)
         raise unauthorized_error("Refresh token is invalid or revoked")
     if rt.revoked_at is not None:
         # Refresh-token reuse detection: revoke the entire active token family for this user.
@@ -89,27 +135,44 @@ def refresh_access_token(payload: RefreshTokenRequest, db: Session = Depends(get
             RefreshToken.revoked_at.is_(None),
         ).update({"revoked_at": now}, synchronize_session=False)
         db.commit()
+        _clear_refresh_cookie(response)
         raise unauthorized_error("Refresh token reuse detected; session revoked")
     exp = rt.expires_at if rt.expires_at.tzinfo else rt.expires_at.replace(tzinfo=timezone.utc)
     if exp < now:
+        _clear_refresh_cookie(response)
         raise unauthorized_error("Refresh token expired")
 
     user = db.query(User).filter(User.id == rt.user_id, User.is_active.is_(True)).first()
     if not user:
+        _clear_refresh_cookie(response)
         raise unauthorized_error("User inactive or not found")
 
     rt.revoked_at = now
     db.add(rt)
-    return _issue_tokens(db, user)
+    tokens = _issue_tokens(db, user)
+    _set_refresh_cookie(response, request, tokens.refresh_token)
+    return tokens
 
 
 @router.post("/logout")
-def logout(payload: RefreshTokenRequest, db: Session = Depends(get_db)):
-    hashed = hash_token(payload.refresh_token)
-    rt = db.query(RefreshToken).filter(RefreshToken.token_hash == hashed).first()
-    if rt and rt.revoked_at is None:
-        rt.revoked_at = datetime.now(timezone.utc)
-        db.commit()
+def logout(
+    request: Request,
+    response: Response,
+    payload: Optional[RefreshTokenRequest] = Body(default=None),
+    db: Session = Depends(get_db),
+):
+    raw_refresh = (
+        payload.refresh_token
+        if payload and payload.refresh_token
+        else request.cookies.get(REFRESH_COOKIE_NAME)
+    )
+    if raw_refresh:
+        hashed = hash_token(raw_refresh)
+        rt = db.query(RefreshToken).filter(RefreshToken.token_hash == hashed).first()
+        if rt and rt.revoked_at is None:
+            rt.revoked_at = datetime.now(timezone.utc)
+            db.commit()
+    _clear_refresh_cookie(response)
     return {"status": "logged_out"}
 
 
