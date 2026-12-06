@@ -18,10 +18,17 @@ class AIUsageSummary(BaseModel):
     avg_latency_ms: float = 0.0
 
 
+class GeminiDiagnostics(BaseModel):
+    gemini_api_key_configured: bool
+    gemini_model: str
+    provider_status: Literal["configured", "unconfigured"]
+
+
 class AIStatusResponse(BaseModel):
     overall_status: Literal["ready", "fallback_only"]
     providers: List[ProviderAvailability]
     usage_summary: AIUsageSummary
+    diagnostics: Optional[GeminiDiagnostics] = None
 
 
 class AIChatMessage(BaseModel):

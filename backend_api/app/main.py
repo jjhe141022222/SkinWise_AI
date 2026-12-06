@@ -18,6 +18,7 @@ from app.middleware.security import (
     RequestSizeLimitMiddleware,
     SecurityHeadersMiddleware,
 )
+from app.services.ai import get_ai_orchestrator
 
 settings = get_settings()
 logger = configure_logging()
@@ -29,6 +30,14 @@ async def lifespan(_app: FastAPI):
     with SessionLocal() as db:
         seed_initial_data(db)
     logger.info("SkinWise AI FastAPI backend started in %s mode", settings.APP_ENV)
+    ai_status = get_ai_orchestrator().get_status()
+    if ai_status.diagnostics is not None:
+        logger.info(
+            "AI provider diagnostics: gemini_api_key_configured=%s gemini_model=%s provider_status=%s",
+            ai_status.diagnostics.gemini_api_key_configured,
+            ai_status.diagnostics.gemini_model,
+            ai_status.diagnostics.provider_status,
+        )
     yield
 
 

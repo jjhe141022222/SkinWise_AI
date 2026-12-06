@@ -146,6 +146,11 @@ def test_ai_status_requires_auth_and_assistant_isolates_user_context(client):
     body = st.json()
     assert body["overall_status"] in {"ready", "fallback_only"}
     assert "sk-" not in str(body)
+    assert "diagnostics" in body
+    assert isinstance(body["diagnostics"]["gemini_api_key_configured"], bool)
+    assert "gemini_api_key_length" not in body["diagnostics"]
+    assert body["diagnostics"]["gemini_model"]
+    assert body["diagnostics"]["provider_status"] in {"configured", "unconfigured"}
 
     # Create a routine only for User A
     r_routine = client.post(
@@ -332,6 +337,12 @@ def test_orchestrator_detects_gemini_from_env_even_if_settings_cached(monkeypatc
     assert gemini_provider.configured is True
     assert gemini_provider.status == "configured"
     assert gemini_provider.model == "gemini-2.5-flash"
+    assert status.diagnostics is not None
+    assert status.diagnostics.gemini_api_key_configured is True
+    assert not hasattr(status.diagnostics, "gemini_api_key_length")
+    assert status.diagnostics.gemini_model == "gemini-2.5-flash"
+    assert status.diagnostics.provider_status == "configured"
+    assert "gm-runtime-env-test-key" not in status.model_dump_json()
 
     class FakeResp:
         def raise_for_status(self):

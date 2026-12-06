@@ -12,6 +12,7 @@ from app.services.ai.schemas import (
     AIChatResult,
     AIStatusResponse,
     AIUsageSummary,
+    GeminiDiagnostics,
     ProviderAvailability,
 )
 
@@ -99,6 +100,8 @@ class AIOrchestrator:
     def get_status(self) -> AIStatusResponse:
         providers = self.get_provider_availability()
         any_llm = any(p.capability == "llm_chat" and p.configured for p in providers)
+        gemini_key = self._get_setting_value("GEMINI_API_KEY")
+        gemini_model = self._get_setting_value("GEMINI_MODEL", "gemini-2.5-flash")
         with self._lock:
             avg_ms = (
                 round(self._total_latency_ms / self._total_requests, 2)
@@ -116,6 +119,11 @@ class AIOrchestrator:
             overall_status="ready" if any_llm else "fallback_only",
             providers=providers,
             usage_summary=usage,
+            diagnostics=GeminiDiagnostics(
+                gemini_api_key_configured=bool(gemini_key),
+                gemini_model=gemini_model,
+                provider_status="configured" if gemini_key else "unconfigured",
+            ),
         )
 
     def _record_metrics(self, *, connected: bool, latency_ms: float, errored: bool) -> None:
