@@ -37,7 +37,16 @@ def autocomplete_products(
     )
     like = f"%{q.strip()}%"
     rows = (
-        query.filter(or_(Product.name.ilike(like), Product.brand.ilike(like)))
+        query.filter(
+            or_(
+                Product.name.ilike(like),
+                Product.brand.ilike(like),
+                Product.normalized_brand.ilike(like),
+                Product.category.ilike(like),
+                Product.normalized_category.ilike(like),
+                Product.raw_inci_text.ilike(like),
+            )
+        )
         .order_by(Product.completeness_score.desc(), Product.name.asc())
         .limit(limit)
         .all()

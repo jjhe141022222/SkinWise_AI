@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
   BookOpen,
@@ -48,13 +48,17 @@ const LAB_TABS: TabOption[] = [
   { id: 'myths', label: 'Myth Buster', icon: <BookOpen className="h-3.5 w-3.5" /> },
 ];
 
-const QUICK_INGREDIENTS = [
-  'Niacinamide',
-  'Salicylic Acid',
-  'Hyaluronic Acid',
-  'Ceramide',
-  'Retinol',
-  'Panthenol',
+const DETECTIVE_CATEGORIES = [
+  'All',
+  'Hydrating',
+  'Brightening',
+  'Acne Treatment',
+  'Exfoliating',
+  'Anti-Aging',
+  'Antioxidant',
+  'Barrier Repair',
+  'Soothing',
+  'UV Filter',
 ];
 
 export const LumosLabPage: React.FC = () => {
@@ -66,7 +70,7 @@ export const LumosLabPage: React.FC = () => {
   useEffect(() => {
     let active = true;
     productService
-      .list({ limit: 24 })
+      .list({ limit: 100 })
       .then((items) => {
         if (active && items.length > 0) {
           setLiveProducts(items.map(catalogDtoToProductRecord));
@@ -90,20 +94,39 @@ export const LumosLabPage: React.FC = () => {
     return combined;
   }, [products, liveProducts]);
 
-  // A. Ingredient Detective state
+  // A. Ingredient Detective state (with category filter + live autocomplete)
   const [query, setQuery] = useState('Niacinamide');
+  const [ingCategory, setIngCategory] = useState<string>('All');
   const [ingLoading, setIngLoading] = useState(false);
   const [ingError, setIngError] = useState<string | null>(null);
   const [ingResults, setIngResults] = useState<IngredientIntelligenceDto[]>([]);
   const [selectedIng, setSelectedIng] = useState<IngredientIntelligenceDto | null>(null);
+  const [productFilter, setProductFilter] = useState('');
 
-  const runIngredientSearch = async (term: string) => {
+  const filteredProducts = useMemo(() => {
+    const q = productFilter.trim().toLowerCase();
+    if (!q) return availableProducts;
+    return availableProducts.filter(
+      (p) =>
+        p.name.toLowerCase().includes(q) ||
+        p.brand.toLowerCase().includes(q) ||
+        p.category.toLowerCase().includes(q) ||
+        p.inciList.some((i: string) => i.toLowerCase().includes(q)),
+    );
+  }, [availableProducts, productFilter]);
+
+  const runIngredientSearch = useCallback(async (term: string, catOverride?: string) => {
     const q = term.trim();
-    if (!q) return;
+    const activeCat = catOverride ?? ingCategory;
+    if (!q && activeCat === 'All') return;
     setIngLoading(true);
     setIngError(null);
     try {
-      const res = await ingredientService.searchIntelligence({ q, limit: 8 });
+      const res = await ingredientService.searchIntelligence({
+        q: q || undefined,
+        category: activeCat === 'All' ? undefined : activeCat,
+        limit: 20,
+      });
       setIngResults(res.items);
       setSelectedIng(res.items[0] ?? null);
     } catch (err) {
@@ -117,11 +140,11 @@ export const LumosLabPage: React.FC = () => {
     } finally {
       setIngLoading(false);
     }
-  };
+  }, [ingCategory]);
 
   useEffect(() => {
     void runIngredientSearch('Niacinamide');
-  }, []);
+  }, [runIngredientSearch]);
 
   // B. Product Investigator state
   const [investigatedId, setInvestigatedId] = useState<string>(availableProducts[0]?.id ?? '');
@@ -264,18 +287,22 @@ export const LumosLabPage: React.FC = () => {
             </form>
 
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] font-semibold text-[var(--sw-text-muted)]">Quick picks:</span>
-              {QUICK_INGREDIENTS.map((item) => (
+              <span className="text-[11px] font-semibold text-[var(--sw-text-muted)]">Categories:</span>
+              {DETECTIVE_CATEGORIES.map((cat) => (
                 <button
-                  key={item}
+                  key={cat}
                   type="button"
                   onClick={() => {
-                    setQuery(item);
-                    void runIngredientSearch(item);
+                    setIngCategory(cat);
+                    void runIngredientSearch(query, cat);
                   }}
-                  className="rounded-full border border-[var(--sw-border)] bg-[var(--sw-surface-elevated)] px-2.5 py-1 text-[11px] font-semibold text-[var(--sw-text-secondary)] hover:border-[#63D6CE] hover:text-[var(--sw-text-primary)]"
+                  className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                    ingCategory === cat
+                      ? 'border-[#5369D9] bg-[#5369D9] text-white'
+                      : 'border-[var(--sw-border)] bg-[var(--sw-surface-elevated)] text-[var(--sw-text-secondary)] hover:border-[#63D6CE] hover:text-[var(--sw-text-primary)]'
+                  }`}
                 >
-                  {item}
+                  {cat}
                 </button>
               ))}
             </div>
@@ -321,8 +348,13 @@ export const LumosLabPage: React.FC = () => {
                     {selectedIng.common_name} <span className="text-xs font-medium text-[var(--sw-text-muted)]">({selectedIng.inci_name})</span>
                   </div>
                   <div className="mt-1 text-xs font-semibold text-[var(--sw-text-accent)]">
-                    Function: {selectedIng.cosmetic_function}
+                    Category: {selectedIng.ingredient_category} · Function: {selectedIng.cosmetic_function}
                   </div>
+                  {selectedIng.recognized_synonyms && selectedIng.recognized_synonyms.length > 0 && (
+                    <div className="mt-1 text-[11px] text-[var(--sw-text-muted)]">
+                      Synonyms: {selectedIng.recognized_synonyms.join(', ')}
+                    </div>
+                  )}
                 </div>
                 <StatusBadge tone="powder">Evidence: {selectedIng.evidence_level}</StatusBadge>
               </div>
@@ -357,16 +389,20 @@ export const LumosLabPage: React.FC = () => {
       {activeTab === 'investigator' && (
         <div className="clinical-card p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <label className="text-xs font-bold text-[var(--sw-text-primary)]">
-              Select a Product to Investigate:
-            </label>
+            <input
+              type="text"
+              value={productFilter}
+              onChange={(e) => setProductFilter(e.target.value)}
+              placeholder={`Filter ${availableProducts.length} products by name, brand, category, or INCI...`}
+              className="min-w-[240px] flex-1 rounded-clinical border border-[var(--sw-border)] bg-[var(--sw-canvas)] px-3 py-2 text-xs text-[var(--sw-text-primary)]"
+            />
             <select
               value={investigatedProduct?.id ?? ''}
               onChange={(e) => setInvestigatedId(e.target.value)}
               aria-label="Select product to investigate"
               className="min-w-[240px] rounded-clinical border border-[var(--sw-border)] bg-[var(--sw-canvas)] px-3 py-2 text-xs text-[var(--sw-text-primary)]"
             >
-              {availableProducts.map((p) => (
+              {filteredProducts.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.brand} — {p.name}
                 </option>

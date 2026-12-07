@@ -4,10 +4,17 @@ import os
 from sqlalchemy.orm import Session
 
 from app.core.security import hash_password
+from app.db.catalog_expansion import (
+    EXPANSION_INGREDIENTS,
+    EXPANSION_INTERACTIONS,
+    EXPANSION_PRODUCTS,
+    EXPANSION_SYNONYMS,
+)
 from app.models.tables import (
     EvidenceReference,
     Ingredient,
     IngredientInteraction,
+    IngredientSynonym,
     Product,
     ProductBarcode,
     ProductIngredient,
@@ -623,7 +630,7 @@ SEED_INGREDIENTS = [
 def seed_initial_data(db: Session) -> None:
     existing_by_id = {row.ingredient_id: row for row in db.query(Ingredient).all()}
     existing_by_inci = {row.inci_name.upper(): row for row in existing_by_id.values()}
-    for item in SEED_INGREDIENTS:
+    for item in [*SEED_INGREDIENTS, *EXPANSION_INGREDIENTS]:
         iid = item["ingredient_id"]
         inci_key = item["inci_name"].upper()
         if iid in existing_by_id or inci_key in existing_by_inci:
@@ -632,6 +639,22 @@ def seed_initial_data(db: Session) -> None:
         db.add(new_ing)
         existing_by_id[iid] = new_ing
         existing_by_inci[inci_key] = new_ing
+    db.flush()
+
+    existing_syns = {
+        (s.ingredient_id, s.normalized_text.lower()) for s in db.query(IngredientSynonym).all()
+    }
+    for syn_text, target_iid in EXPANSION_SYNONYMS:
+        norm_syn = syn_text.strip().lower()
+        if target_iid in existing_by_id and (target_iid, norm_syn) not in existing_syns:
+            db.add(
+                IngredientSynonym(
+                    ingredient_id=target_iid,
+                    synonym_text=syn_text.strip(),
+                    normalized_text=norm_syn,
+                )
+            )
+            existing_syns.add((target_iid, norm_syn))
     db.flush()
 
     existing_refs = {
@@ -683,6 +706,26 @@ def seed_initial_data(db: Session) -> None:
                 recommendation="Well-suited combination for compromised skin barrier support.",
             )
         )
+        existing_pairs.add(("niacinamide", "ceramide_np"))
+
+    for inter in EXPANSION_INTERACTIONS:
+        a_id, b_id = inter["a"], inter["b"]
+        if (
+            a_id in existing_by_id
+            and b_id in existing_by_id
+            and (a_id, b_id) not in existing_pairs
+            and (b_id, a_id) not in existing_pairs
+        ):
+            db.add(
+                IngredientInteraction(
+                    ingredient_a_id=a_id,
+                    ingredient_b_id=b_id,
+                    interaction_class=inter["cls"],
+                    mechanism=inter["mech"],
+                    recommendation=inter["rec"],
+                )
+            )
+            existing_pairs.add((a_id, b_id))
 
     if db.query(Product).count() == 0:
         demo_prod = Product(
@@ -800,6 +843,12 @@ def seed_initial_data(db: Session) -> None:
             catalog_items,
             source_name="Curated Reference Catalog v1",
             source_type="json",
+            update_existing=False,
+        )
+        CatalogIngestionService(db).ingest_items(
+            EXPANSION_PRODUCTS,
+            source_name="Curated Lumo's Lab Catalog v2",
+            source_type="curated_expansion",
             update_existing=False,
         )
         enrich_unlinked_product_ingredients(db)

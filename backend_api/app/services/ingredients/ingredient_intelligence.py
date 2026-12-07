@@ -1,8 +1,9 @@
+from difflib import get_close_matches
 from typing import Any, Dict, List, Optional
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
-from app.models.tables import EvidenceReference, Ingredient
+from app.models.tables import EvidenceReference, Ingredient, IngredientSynonym
 from app.services.ingredients.ingredient_classifier import classify_multi_categories
 from app.services.ingredients.ingredient_normalizer import KNOWN_SYNONYMS, normalize_inci_name, resolve_synonym
 
@@ -16,20 +17,55 @@ class IngredientIntelligenceService:
     def search(self, q: Optional[str] = None, category: Optional[str] = None, limit: int = 50, offset: int = 0) -> List[Dict[str, Any]]:
         query = self.db.query(Ingredient)
         if q and q.strip():
-            like = f"%{q.strip()}%"
-            resolved = resolve_synonym(q)
-            query = query.filter(
-                or_(
-                    Ingredient.inci_name.ilike(like),
-                    Ingredient.inci_name == resolved,
-                    Ingredient.common_name.ilike(like),
-                    Ingredient.cosmetic_function.ilike(like),
-                    Ingredient.ingredient_category.ilike(like),
-                )
-            )
+            raw_q = q.strip()
+            like = f"%{raw_q}%"
+            resolved = resolve_synonym(raw_q)
+            syn_ing_ids = [
+                row[0]
+                for row in self.db.query(IngredientSynonym.ingredient_id)
+                .filter(IngredientSynonym.normalized_text.ilike(like))
+                .all()
+            ]
+            conds = [
+                Ingredient.inci_name.ilike(like),
+                Ingredient.inci_name == resolved,
+                Ingredient.common_name.ilike(like),
+                Ingredient.cosmetic_function.ilike(like),
+                Ingredient.ingredient_category.ilike(like),
+                Ingredient.benefits.ilike(like),
+            ]
+            if syn_ing_ids:
+                conds.append(Ingredient.ingredient_id.in_(syn_ing_ids))
+            query = query.filter(or_(*conds))
         if category and category.strip():
             query = query.filter(Ingredient.ingredient_category.ilike(f"%{category.strip()}%"))
         rows = query.order_by(Ingredient.inci_name.asc()).offset(offset).limit(limit).all()
+
+        # Typo tolerance fallback when exact/LIKE search returns very few hits
+        if q and len(q.strip()) >= 4 and len(rows) < 2 and offset == 0:
+            all_ings = self.db.query(Ingredient).all()
+            candidates: Dict[str, Ingredient] = {}
+            for ing in all_ings:
+                candidates[ing.inci_name.lower()] = ing
+                candidates[ing.common_name.lower()] = ing
+            for syn_norm, ing_id in self.db.query(
+                IngredientSynonym.normalized_text, IngredientSynonym.ingredient_id
+            ).all():
+                match_ing = next((i for i in all_ings if i.ingredient_id == ing_id), None)
+                if match_ing and syn_norm:
+                    candidates[syn_norm.lower()] = match_ing
+            close_keys = get_close_matches(q.strip().lower(), list(candidates.keys()), n=8, cutoff=0.64)
+            seen_ids = {r.ingredient_id for r in rows}
+            for k in close_keys:
+                ing = candidates[k]
+                if ing.ingredient_id not in seen_ids and (
+                    not category or category.strip().lower() in (ing.ingredient_category or "").lower()
+                ):
+                    rows.append(ing)
+                    seen_ids.add(ing.ingredient_id)
+                    if len(rows) >= limit:
+                        break
+
         return [self.serialize_monograph(r) for r in rows]
 
     def get_detail(self, ingredient_id: str) -> Optional[Dict[str, Any]]:
@@ -74,7 +110,13 @@ class IngredientIntelligenceService:
             .filter(EvidenceReference.ingredient_id == ing.ingredient_id)
             .all()
         )
-        syns = [k.title() for k, v in KNOWN_SYNONYMS.items() if v == ing.inci_name]
+        db_syns = [
+            s.synonym_text
+            for s in self.db.query(IngredientSynonym)
+            .filter(IngredientSynonym.ingredient_id == ing.ingredient_id)
+            .all()
+        ]
+        syns = sorted({*[k.title() for k, v in KNOWN_SYNONYMS.items() if v == ing.inci_name], *db_syns})
         return {
             "ingredient_id": ing.ingredient_id,
             "inci_name": ing.inci_name,

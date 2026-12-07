@@ -41,6 +41,29 @@ def list_ingredients(
     return query.order_by(Ingredient.inci_name.asc()).offset(offset).limit(limit).all()
 
 
+@router.get("/autocomplete")
+def autocomplete_ingredients(
+    q: str = Query(..., min_length=1, max_length=120),
+    limit: int = Query(default=10, ge=1, le=30),
+    db: Session = Depends(get_db),
+):
+    svc = IngredientIntelligenceService(db)
+    items = svc.search(q=q, limit=limit, offset=0)
+    return {
+        "items": [
+            {
+                "ingredient_id": it["ingredient_id"],
+                "inci_name": it["inci_name"],
+                "common_name": it["common_name"],
+                "ingredient_category": it["ingredient_category"],
+                "cosmetic_function": it["cosmetic_function"],
+                "recognized_synonyms": it.get("recognized_synonyms", []),
+            }
+            for it in items
+        ]
+    }
+
+
 @router.get("/search")
 def search_ingredient_intelligence(
     q: Optional[str] = Query(default=None),

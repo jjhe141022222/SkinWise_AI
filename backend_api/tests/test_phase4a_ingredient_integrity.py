@@ -1,3 +1,4 @@
+from app.db.catalog_expansion import EXPANSION_INGREDIENTS
 from app.db.init_db import SEED_INGREDIENTS, seed_initial_data
 from app.models.tables import EvidenceReference, Ingredient, IngredientInteraction, ProductIngredient
 from app.services.ingredients.ingredient_normalizer import (
@@ -58,7 +59,10 @@ def test_idempotent_seeding_preserves_curated_data_and_relationships(db_session_
         before_ing_count = db.query(Ingredient).count()
         before_ref_count = db.query(EvidenceReference).count()
         before_int_count = db.query(IngredientInteraction).count()
-        assert before_ing_count == len(SEED_INGREDIENTS)
+        expected_ing_count = len(
+            {item["inci_name"].strip().upper() for item in SEED_INGREDIENTS + EXPANSION_INGREDIENTS}
+        )
+        assert before_ing_count == expected_ing_count
         assert before_ing_count >= 35
 
         # Simulate manual curation on an existing ingredient

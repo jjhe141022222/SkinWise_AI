@@ -63,6 +63,20 @@ export const ingredientService = {
     return apiRequest<IngredientDto[]>(`/ingredients${suffix}`);
   },
 
+  autocomplete(q: string, limit = 10): Promise<{
+    items: Array<{
+      ingredient_id: string;
+      inci_name: string;
+      common_name: string;
+      ingredient_category: string;
+      cosmetic_function: string;
+      recognized_synonyms: string[];
+    }>;
+  }> {
+    const qs = new URLSearchParams({ q, limit: String(limit) });
+    return apiRequest(`/ingredients/autocomplete?${qs.toString()}`);
+  },
+
   searchIntelligence(params: { q?: string; category?: string; limit?: number } = {}): Promise<IngredientSearchResponse> {
     const qs = new URLSearchParams();
     if (params.q) qs.set('q', params.q);
