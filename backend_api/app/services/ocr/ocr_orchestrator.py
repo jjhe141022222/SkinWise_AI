@@ -57,17 +57,55 @@ class OcrOrchestrator:
             extracted_pass = self.extractor.extract(p_res.raw_text)
             if (
                 p_res.available
-                and (len(extracted_pass["tokens"]) < 3 or (p_res.overall_confidence or 0.0) < 0.55)
+                and (q_rep["suitable"] or bool(p_res.raw_text.strip()))
+                and (len(extracted_pass["tokens"]) < 4 or (p_res.overall_confidence or 0.0) < 0.65)
             ):
-                # Lazy second pass on sharpened image only when first pass is sparse/low-confidence
+                candidates: List[OcrProviderResult] = [p_res]
                 sharpened = self.preprocessor.build_sharpened_pass(target_img)
-                sharp_res = self._recognize_with_fallback(sharpened)
-                sharp_extracted = self.extractor.extract(sharp_res.raw_text)
-                if len(sharp_extracted["tokens"]) > len(extracted_pass["tokens"]) or (
-                    len(sharp_extracted["tokens"]) == len(extracted_pass["tokens"])
-                    and (sharp_res.overall_confidence or 0.0) > (p_res.overall_confidence or 0.0)
-                ):
-                    p_res = sharp_res
+                candidates.append(self._recognize_with_fallback(sharpened))
+
+                adaptive = self.preprocessor.build_adaptive_threshold_pass(target_img)
+                candidates.append(self._recognize_with_fallback(adaptive))
+
+                # Also try single-column Tesseract PSM 4 for dense INCI blocks if primary wasn't strong
+                if p_res.engine_name == "tesseract":
+                    candidates.append(self.tesseract.recognize(target_img, psm=4))
+
+                # For tall dense labels, run overlapping horizontal strip OCR and merge lines
+                tiles = self.preprocessor.extract_horizontal_tiles(target_img, num_tiles=3)
+                if tiles:
+                    merged_lines = []
+                    seen_line_txt = set()
+                    for tile in tiles:
+                        t_res = self._recognize_with_fallback(tile)
+                        for ln in t_res.lines:
+                            norm_ln = ln.text.strip().lower()
+                            if norm_ln and norm_ln not in seen_line_txt:
+                                seen_line_txt.add(norm_ln)
+                                merged_lines.append(ln)
+                    if merged_lines:
+                        tile_confs = [ln.confidence for ln in merged_lines]
+                        candidates.append(
+                            OcrProviderResult(
+                                engine_name=p_res.engine_name,
+                                available=True,
+                                raw_text="\n".join(ln.text for ln in merged_lines),
+                                lines=merged_lines,
+                                overall_confidence=round(sum(tile_confs) / len(tile_confs), 4),
+                            )
+                        )
+
+                best_res = p_res
+                best_score = (len(extracted_pass["tokens"]), p_res.overall_confidence or 0.0)
+                for cand in candidates[1:]:
+                    if not cand.available or not cand.raw_text.strip():
+                        continue
+                    cand_ext = self.extractor.extract(cand.raw_text)
+                    cand_score = (len(cand_ext["tokens"]), cand.overall_confidence or 0.0)
+                    if cand_score > best_score:
+                        best_score = cand_score
+                        best_res = cand
+                p_res = best_res
 
             if compare_secondary:
                 secondary_results.append(self.easy.recognize(target_img))

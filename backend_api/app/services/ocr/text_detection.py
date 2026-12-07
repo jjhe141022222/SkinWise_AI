@@ -3,7 +3,7 @@ from typing import Dict, List, Optional
 
 
 HEADING_PATTERN = re.compile(
-    r"(?:^|\b)(active\s+ingredients?|other\s+ingredients?|ingredients?\s+list|ingredients?|inci|composition|komposisi|kandungan|bahan[\s\-]+bahan|bahan\s+aktif)\s*[:\-]?\s*",
+    r"(?:^|\b)(active\s+ingredients?|other\s+ingredients?|ingredients?\s+list|(?:in)?g?redients?|inci|composition|komposisi|kandungan|bahan[\s\-]+bahan|bahan\s+aktif)\s*[:\-]?\s*",
     re.IGNORECASE,
 )
 

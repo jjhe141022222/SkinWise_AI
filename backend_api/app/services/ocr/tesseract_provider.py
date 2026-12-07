@@ -27,7 +27,7 @@ class TesseractOcrProvider(OcrProvider):
             self._load_error = f"pytesseract unavailable: {exc}"
             return None
 
-    def recognize(self, image_bgr: np.ndarray) -> OcrProviderResult:
+    def recognize(self, image_bgr: np.ndarray, psm: int = 6) -> OcrProviderResult:
         pytesseract = self._get_module()
         if pytesseract is None:
             return OcrProviderResult(
@@ -41,7 +41,7 @@ class TesseractOcrProvider(OcrProvider):
             data = pytesseract.image_to_data(
                 rgb,
                 lang="eng",
-                config="--psm 6",
+                config=f"--psm {int(psm)}",
                 output_type=pytesseract.Output.DICT,
             )
             lines: list[OcrLine] = []
@@ -58,7 +58,11 @@ class TesseractOcrProvider(OcrProvider):
                 key = (int(data["block_num"][i]), int(data["par_num"][i]), int(data["line_num"][i]))
                 grouped.setdefault(key, []).append((txt, conf, box))
 
-            for _, words in grouped.items():
+            sorted_groups = sorted(
+                grouped.values(),
+                key=lambda words: (min(w[2][0][1] for w in words), min(w[2][0][0] for w in words)),
+            )
+            for words in sorted_groups:
                 line_text = " ".join(w[0] for w in words).strip()
                 if not line_text:
                     continue

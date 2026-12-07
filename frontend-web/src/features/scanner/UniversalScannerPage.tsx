@@ -29,6 +29,7 @@ import {
   cropImageCenterRegion,
   optimizeImageForUpload,
   rotateImageBlob90,
+  validateImageUploadInput,
   type CameraFacingMode,
   type ImageQualityReport,
 } from '@/services/camera-service';
@@ -45,6 +46,8 @@ interface QueuedPackagingImage {
   category: CaptureCategory;
   blob: Blob;
   previewUrl: string;
+  sourceBlob: Blob;
+  sourcePreviewUrl: string;
   name: string;
   quality?: ImageQualityReport | null;
 }
@@ -70,7 +73,10 @@ export const UniversalScannerPage: React.FC = () => {
   const [cameraActive, setCameraActive] = useState(false);
   const [facingMode, setFacingMode] = useState<CameraFacingMode>('environment');
   const [torchSupported, setTorchSupported] = useState(false);
+  const [autofocusSupported, setAutofocusSupported] = useState(false);
+  const [cameraResolution, setCameraResolution] = useState<string | null>(null);
   const [cameraError, setCameraError] = useState<string | null>(null);
+  const [qualityBlockedNotice, setQualityBlockedNotice] = useState<string | null>(null);
 
   const [captureCategory, setCaptureCategory] = useState<CaptureCategory>('ingredient_label');
   const [queuedImages, setQueuedImages] = useState<QueuedPackagingImage[]>([]);
@@ -143,9 +149,11 @@ export const UniversalScannerPage: React.FC = () => {
     }
     setFacingMode(res.facingMode);
     setTorchSupported(res.torchSupported);
+    setAutofocusSupported(Boolean(res.autofocusSupported));
+    setCameraResolution(res.resolutionLabel || null);
     setCameraActive(true);
     pushToast(
-      `Camera active (${res.facingMode === 'environment' ? 'Rear' : 'Front'}${res.initMs ? ` · ${res.initMs}ms` : ''}).`,
+      `Camera active (${res.facingMode === 'environment' ? 'Rear' : 'Front'}${res.resolutionLabel ? ` · ${res.resolutionLabel}` : ''}${res.initMs ? ` · ${res.initMs}ms` : ''}).`,
       'success',
     );
   };
@@ -163,8 +171,11 @@ export const UniversalScannerPage: React.FC = () => {
       category: captureCategory,
       blob: shot.blob,
       previewUrl: shot.previewUrl,
+      sourceBlob: shot.blob,
+      sourcePreviewUrl: shot.previewUrl,
       name: `${captureCategory}_${queuedImages.length + 1}.jpg`,
     };
+    setQualityBlockedNotice(null);
     setQueuedImages((prev) => {
       const next = [...prev, item];
       setActiveImageIdx(next.length - 1);
@@ -181,23 +192,59 @@ export const UniversalScannerPage: React.FC = () => {
     if (!files) return;
     const added: QueuedPackagingImage[] = [];
     Array.from(files).forEach((f, idx) => {
+      try {
+        validateImageUploadInput(f);
+      } catch (err) {
+        pushToast(err instanceof Error ? err.message : 'Invalid image file.', 'error');
+        return;
+      }
+      const id = `up-${Date.now()}-${idx}`;
+      const url = URL.createObjectURL(f);
       added.push({
-        id: `up-${Date.now()}-${idx}`,
+        id,
         category: captureCategory,
         blob: f,
-        previewUrl: URL.createObjectURL(f),
+        previewUrl: url,
+        sourceBlob: f,
+        sourcePreviewUrl: url,
         name: f.name,
       });
+      assessImageQuality(f).then((rep) => {
+        if (!rep) return;
+        setQueuedImages((prev) => prev.map((q) => (q.id === id ? { ...q, quality: rep } : q)));
+      });
     });
-    setQueuedImages((prev) => [...prev, ...added]);
+    if (added.length === 0) return;
+    setQualityBlockedNotice(null);
+    setQueuedImages((prev) => {
+      const next = [...prev, ...added];
+      setActiveImageIdx(next.length - 1);
+      return next;
+    });
     pushToast(`Queued ${added.length} packaging image(s).`, 'success');
+  };
+
+  const handleResetToOriginal = () => {
+    const target = queuedImages[activeImageIdx];
+    if (!target || target.blob === target.sourceBlob) return;
+    if (target.previewUrl.startsWith('blob:') && target.previewUrl !== target.sourcePreviewUrl) {
+      URL.revokeObjectURL(target.previewUrl);
+    }
+    setQueuedImages((prev) =>
+      prev.map((img, i) =>
+        i === activeImageIdx ? { ...img, blob: img.sourceBlob, previewUrl: img.sourcePreviewUrl } : img
+      )
+    );
+    pushToast(isId ? 'Gambar dikembalikan ke sumber asli.' : 'Restored original source image.', 'info');
   };
 
   const handleRotateActive = async () => {
     const target = queuedImages[activeImageIdx];
     if (!target) return;
     const rotated = await rotateImageBlob90(target.blob);
-    if (target.previewUrl.startsWith('blob:')) URL.revokeObjectURL(target.previewUrl);
+    if (target.previewUrl.startsWith('blob:') && target.previewUrl !== target.sourcePreviewUrl) {
+      URL.revokeObjectURL(target.previewUrl);
+    }
     setQueuedImages((prev) =>
       prev.map((img, i) =>
         i === activeImageIdx ? { ...img, blob: rotated.blob, previewUrl: rotated.previewUrl } : img
@@ -210,7 +257,9 @@ export const UniversalScannerPage: React.FC = () => {
     const target = queuedImages[activeImageIdx];
     if (!target) return;
     const cropped = await cropImageCenterRegion(target.blob, 0.78);
-    if (target.previewUrl.startsWith('blob:')) URL.revokeObjectURL(target.previewUrl);
+    if (target.previewUrl.startsWith('blob:') && target.previewUrl !== target.sourcePreviewUrl) {
+      URL.revokeObjectURL(target.previewUrl);
+    }
     setQueuedImages((prev) =>
       prev.map((img, i) =>
         i === activeImageIdx ? { ...img, blob: cropped.blob, previewUrl: cropped.previewUrl } : img
@@ -239,12 +288,22 @@ export const UniversalScannerPage: React.FC = () => {
     }
   };
 
-  const handleRunBackendOcr = async () => {
+  const handleRunBackendOcr = async (bypassQualityCheck = false) => {
     if (processing) return;
     if (queuedImages.length === 0) {
       pushToast('Capture or upload at least one packaging image first.', 'warning');
       return;
     }
+    if (!bypassQualityCheck) {
+      const poor = queuedImages.find((q) => q.quality && q.quality.suitableForOcr === false);
+      if (poor && poor.quality) {
+        setQualityBlockedNotice(
+          `${poor.quality.warnings.join(' ')} ${isId ? 'Ambil ulang foto jika diperlukan, atau klik Proses Tetap.' : 'Retake if needed, or click Process Anyway.'}`,
+        );
+        return;
+      }
+    }
+    setQualityBlockedNotice(null);
     const currentSig = queuedImages.map((q) => `${q.id}:${q.blob.size}:${q.category}`).join('|');
     if (lastProcessedSig === currentSig && tokens.length > 0 && activeScanId) {
       pushToast('Reusing existing OCR extraction for unchanged images.', 'info');
@@ -287,7 +346,12 @@ export const UniversalScannerPage: React.FC = () => {
       setLastProcessedSig(currentSig);
       if (latestTokens.length === 0) {
         setBackendError(
-          'OCR completed but could not confidently detect an ingredient list. Try rotating/cropping closer to the INCI label, uploading a sharper photo, or entering ingredients manually.',
+          'Beberapa tulisan belum terbaca dengan jelas. Silakan periksa atau ambil foto ulang.',
+        );
+      } else if (latestTokens.some((t) => t.needs_review || (t.ocr_confidence ?? 1) < 0.7)) {
+        pushToast(
+          'Beberapa tulisan belum terbaca dengan jelas. Silakan periksa atau ambil foto ulang.',
+          'warning',
         );
       } else {
         pushToast(`OCR extracted ${latestTokens.length} INCI candidate(s).`, 'success');
@@ -484,6 +548,18 @@ export const UniversalScannerPage: React.FC = () => {
                 <ErrorState title="Camera Notice" message={cameraError} onRetry={() => startCamera()} />
               )}
 
+              {cameraActive && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-clinical border border-[#63D6CE]/45 bg-[#EAF7FF]/80 px-3 py-1.5 text-[11px] text-[#17234F] dark:bg-[#17234F]/80 dark:text-[#DDF5FF]">
+                  <span>
+                    {autofocusSupported ? 'Autofocus Continuous Aktif' : 'Fokus Standar'}
+                    {cameraResolution ? ` · ${cameraResolution}` : ''}
+                  </span>
+                  <span className="font-medium">
+                    Pastikan tulisan berada dalam fokus · Jangan terlalu dekat · Hindari pantulan cahaya
+                  </span>
+                </div>
+              )}
+
               <div className="flex flex-wrap gap-2">
                 {!cameraActive ? (
                   <button
@@ -642,6 +718,16 @@ export const UniversalScannerPage: React.FC = () => {
                     <RotateCw className="h-3 w-3" />
                     <span>Rotate 90°</span>
                   </button>
+                  {activeImg.blob !== activeImg.sourceBlob && (
+                    <button
+                      type="button"
+                      onClick={handleResetToOriginal}
+                      className="inline-flex items-center gap-1 rounded border border-border px-2 py-1 text-[11px] hover:bg-beige/60"
+                    >
+                      <RefreshCw className="h-3 w-3" />
+                      <span>Original</span>
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -658,6 +744,31 @@ export const UniversalScannerPage: React.FC = () => {
                 <div className="rounded-clinical border border-amber-400/70 bg-amber-50/90 p-2.5 text-[11px] text-amber-900 dark:bg-amber-950/50 dark:text-amber-200">
                   <strong>Quality Check: </strong>
                   {activeImg.quality.warnings.join(' ')}
+                </div>
+              )}
+
+              {qualityBlockedNotice && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-clinical border border-amber-500 bg-amber-50 p-2.5 text-[11px] text-amber-950 dark:bg-amber-950/70 dark:text-amber-100">
+                  <span>{qualityBlockedNotice}</span>
+                  <button
+                    type="button"
+                    onClick={() => void handleRunBackendOcr(true)}
+                    className="rounded-full bg-[#5369D9] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#35BDB5]"
+                  >
+                    {isId ? 'Proses Tetap' : 'Process Anyway'}
+                  </button>
+                </div>
+              )}
+
+              {cameraActive && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-clinical border border-[#63D6CE]/45 bg-[#EAF7FF]/80 px-3 py-1.5 text-[11px] text-[#17234F] dark:bg-[#17234F]/80 dark:text-[#DDF5FF]">
+                  <span>
+                    {autofocusSupported ? 'Autofocus Continuous Aktif' : 'Fokus Standar'}
+                    {cameraResolution ? ` · ${cameraResolution}` : ''}
+                  </span>
+                  <span className="font-medium">
+                    Pastikan tulisan berada dalam fokus · Jangan terlalu dekat · Hindari pantulan cahaya
+                  </span>
                 </div>
               )}
 
@@ -678,6 +789,12 @@ export const UniversalScannerPage: React.FC = () => {
                         if (img.previewUrl.startsWith('blob:')) {
                           URL.revokeObjectURL(img.previewUrl);
                         }
+                        if (
+                          img.sourcePreviewUrl.startsWith('blob:') &&
+                          img.sourcePreviewUrl !== img.previewUrl
+                        ) {
+                          URL.revokeObjectURL(img.sourcePreviewUrl);
+                        }
                         setQueuedImages((prev) => prev.filter((q) => q.id !== img.id));
                       }}
                       aria-label="Remove queued image"
@@ -692,7 +809,7 @@ export const UniversalScannerPage: React.FC = () => {
               <button
                 type="button"
                 disabled={processing}
-                onClick={handleRunBackendOcr}
+                onClick={() => void handleRunBackendOcr(false)}
                 className="w-full rounded-clinical bg-[#5369D9] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#35BDB5] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {processing
@@ -739,7 +856,7 @@ export const UniversalScannerPage: React.FC = () => {
                   {activeScanId && (
                     <button
                       type="button"
-                      onClick={handleRunBackendOcr}
+                      onClick={() => void handleRunBackendOcr(false)}
                       className="inline-flex items-center gap-1 text-xs font-semibold text-forest hover:underline"
                     >
                       <RefreshCw className="h-3.5 w-3.5" />

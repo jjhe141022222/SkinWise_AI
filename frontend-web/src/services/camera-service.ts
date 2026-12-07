@@ -4,6 +4,8 @@ export interface CameraStartResult {
   ok: boolean;
   facingMode: CameraFacingMode;
   torchSupported: boolean;
+  autofocusSupported?: boolean;
+  resolutionLabel?: string;
   initMs?: number;
   errorTitle?: string;
   errorMessage?: string;
@@ -12,9 +14,13 @@ export interface CameraStartResult {
 export interface ImageQualityReport {
   brightness: number;
   blurScore: number;
+  width?: number;
+  height?: number;
+  isLowResolution?: boolean;
   isTooDark: boolean;
   isTooBright: boolean;
   isBlurry: boolean;
+  suitableForOcr?: boolean;
   warnings: string[];
 }
 
@@ -65,6 +71,7 @@ export class BrowserCameraController {
     }
 
     const attempts: MediaStreamConstraints[] = [
+      { audio: false, video: { width: { ideal: 1920 }, height: { ideal: 1080 }, facingMode: { ideal: facingMode } } },
       { audio: false, video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: { ideal: facingMode } } },
       { audio: false, video: { facingMode: { ideal: facingMode } } },
       { audio: false, video: true },
@@ -174,13 +181,40 @@ export class BrowserCameraController {
       // Ignore autoplay promise restrictions
     }
 
+    const autofocusSupported = await this.enableContinuousAutofocusIfSupported();
+    const resolutionLabel =
+      videoEl.videoWidth && videoEl.videoHeight
+        ? `${videoEl.videoWidth}x${videoEl.videoHeight}`
+        : undefined;
+
     const initMs = Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0);
     return {
       ok: true,
       facingMode: this.facingMode,
       torchSupported: this.isTorchSupported(),
+      autofocusSupported,
+      resolutionLabel,
       initMs,
     };
+  }
+
+  private async enableContinuousAutofocusIfSupported(): Promise<boolean> {
+    const track = this.stream?.getVideoTracks?.()[0];
+    if (!track || typeof track.getCapabilities !== 'function' || typeof track.applyConstraints !== 'function') {
+      return false;
+    }
+    try {
+      const caps = track.getCapabilities() as MediaTrackCapabilities & { focusMode?: string[] };
+      if (Array.isArray(caps?.focusMode) && caps.focusMode.includes('continuous')) {
+        await track.applyConstraints({
+          advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet],
+        });
+        return true;
+      }
+    } catch {
+      // Safely ignore on devices/drivers that reject focusMode constraints
+    }
+    return false;
   }
 
   isTorchSupported(): boolean {
@@ -199,11 +233,11 @@ export class BrowserCameraController {
     return next;
   }
 
-  async captureBlob(videoEl: HTMLVideoElement, maxDim = 1600): Promise<{ blob: Blob; previewUrl: string } | null> {
+  async captureBlob(videoEl: HTMLVideoElement, maxDim = 0): Promise<{ blob: Blob; previewUrl: string } | null> {
     if (!videoEl.videoWidth || !videoEl.videoHeight) return null;
     let w = videoEl.videoWidth;
     let h = videoEl.videoHeight;
-    if (Math.max(w, h) > maxDim) {
+    if (maxDim > 0 && Math.max(w, h) > maxDim) {
       const s = maxDim / Math.max(w, h);
       w = Math.round(w * s);
       h = Math.round(h * s);
@@ -214,8 +248,8 @@ export class BrowserCameraController {
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
     ctx.drawImage(videoEl, 0, 0, w, h);
-    // Single JPEG encode via toBlob + ObjectURL (avoids redundant base64 toDataURL encoding)
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+    // Single high-quality JPEG encode via toBlob + ObjectURL (preserves native camera resolution)
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.95));
     if (!blob) return null;
     const previewUrl = URL.createObjectURL(blob);
     return { blob, previewUrl };
@@ -288,8 +322,10 @@ export async function assessImageQuality(blob: Blob): Promise<ImageQualityReport
   }
   try {
     const bitmap = await createImageBitmap(blob);
-    const targetW = Math.min(160, Math.max(32, bitmap.width));
-    const targetH = Math.max(32, Math.round((bitmap.height / Math.max(1, bitmap.width)) * targetW));
+    const origW = bitmap.width;
+    const origH = bitmap.height;
+    const targetW = Math.min(480, Math.max(64, origW));
+    const targetH = Math.max(48, Math.round((origH / Math.max(1, origW)) * targetW));
     const canvas = document.createElement('canvas');
     canvas.width = targetW;
     canvas.height = targetH;
@@ -328,15 +364,41 @@ export async function assessImageQuality(blob: Blob): Promise<ImageQualityReport
     const meanLap = lapCount ? lapSum / lapCount : 0;
     const blurScore = Math.round(lapCount ? lapSqSum / lapCount - meanLap * meanLap : 0);
 
+    const isLowResolution = Math.min(origW, origH) < 420;
     const isTooDark = brightness < 45;
-    const isTooBright = brightness > 238;
+    const isTooBright = brightness > 235;
     const isBlurry = blurScore < 35;
+    const suitableForOcr = !isLowResolution && !isTooDark && !isTooBright && !isBlurry;
     const warnings: string[] = [];
-    if (isTooDark) warnings.push('Photo looks too dark — move to brighter, even lighting.');
-    if (isTooBright) warnings.push('Photo is overexposed — reduce direct glare or flash.');
-    if (isBlurry) warnings.push('Photo may be blurry — hold steady and tap to retake for sharper results.');
+    if (isLowResolution) {
+      warnings.push(
+        `Resolusi foto rendah (${origW}×${origH}px) — dekatkan kamera secara perlahan agar tulisan kecil terbaca.`,
+      );
+    }
+    if (isTooDark) {
+      warnings.push('Foto terlalu gelap — gunakan pencahayaan cukup atau nyalakan lampu/flash.');
+    }
+    if (isTooBright) {
+      warnings.push('Foto terlalu terang / silau — hindari bayangan dan pantulan cahaya langsung.');
+    }
+    if (isBlurry) {
+      warnings.push(
+        'Foto terlihat buram — pastikan tulisan berada dalam fokus, tahan kamera stabil, dan ambil ulang foto jika diperlukan.',
+      );
+    }
 
-    return { brightness, blurScore, isTooDark, isTooBright, isBlurry, warnings };
+    return {
+      brightness,
+      blurScore,
+      width: origW,
+      height: origH,
+      isLowResolution,
+      isTooDark,
+      isTooBright,
+      isBlurry,
+      suitableForOcr,
+      warnings,
+    };
   } catch {
     return null;
   }
@@ -348,8 +410,8 @@ const TASK_PRESETS: Record<
   ImageOptimizationTask,
   { maxDim: number; quality: number; passthroughBytes: number }
 > = {
-  // Preserve crisp small INCI text for OCR; avoid aggressive compression
-  ingredient_label: { maxDim: 1800, quality: 0.9, passthroughBytes: 900 * 1024 },
+  // Preserve crisp small INCI text for OCR; pass through original up to 2.5 MB / 2400px
+  ingredient_label: { maxDim: 2400, quality: 0.95, passthroughBytes: 2500 * 1024 },
   packaging: { maxDim: 1280, quality: 0.82, passthroughBytes: 450 * 1024 },
   skin_analysis: { maxDim: 1024, quality: 0.82, passthroughBytes: 450 * 1024 },
 };

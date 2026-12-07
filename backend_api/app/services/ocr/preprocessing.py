@@ -134,10 +134,34 @@ class ImagePreprocessor:
         gaussian = cv2.GaussianBlur(enhanced_bgr, (0, 0), sigmaX=1.2)
         return cv2.addWeighted(enhanced_bgr, 1.35, gaussian, -0.35, 0)
 
+    def build_adaptive_threshold_pass(self, enhanced_bgr: np.ndarray) -> np.ndarray:
+        gray = cv2.cvtColor(enhanced_bgr, cv2.COLOR_BGR2GRAY)
+        clahe = cv2.createCLAHE(clipLimit=2.4, tileGridSize=(8, 8)).apply(gray)
+        binary = cv2.adaptiveThreshold(
+            clahe, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 25, 11
+        )
+        return cv2.cvtColor(binary, cv2.COLOR_GRAY2BGR)
+
+    def extract_horizontal_tiles(
+        self, img_bgr: np.ndarray, num_tiles: int = 3, overlap_ratio: float = 0.16
+    ) -> list[np.ndarray]:
+        h, w = img_bgr.shape[:2]
+        if h < 420 or num_tiles < 2:
+            return []
+        step = h / float(num_tiles)
+        pad = int(step * overlap_ratio)
+        tiles: list[np.ndarray] = []
+        for idx in range(num_tiles):
+            y0 = max(0, int(idx * step) - (pad if idx > 0 else 0))
+            y1 = min(h, int((idx + 1) * step) + (pad if idx < num_tiles - 1 else 0))
+            if y1 - y0 >= 80:
+                tiles.append(img_bgr[y0:y1, 0:w])
+        return tiles
+
     def normalize_and_enhance(
         self,
         img_bgr: np.ndarray,
-        max_dim: int = 1800,
+        max_dim: int = 2400,
         include_extra_passes: bool = False,
     ) -> Dict[str, np.ndarray]:
         h, w = img_bgr.shape[:2]
@@ -145,9 +169,9 @@ class ImagePreprocessor:
         if max(h, w) > max_dim:
             scale = max_dim / float(max(h, w))
             resized = cv2.resize(img_bgr, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA)
-        elif max(h, w) < 1000:
+        elif max(h, w) < 1400:
             # Gently upscale small packaging photos so tiny INCI print remains legible
-            scale = min(1.8, 1200.0 / float(max(1, max(h, w))))
+            scale = min(2.2, 1600.0 / float(max(1, max(h, w))))
             resized = cv2.resize(
                 img_bgr, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_CUBIC
             )
